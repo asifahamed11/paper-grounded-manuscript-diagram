@@ -53,84 +53,6 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'process': '#0072B2',
         },
     },
-    'paul-tol-muted': {
-        'name': 'paul-tol-muted',
-        'text_color': '#111827',
-        'header_text_color': '#FFFFFF',
-        'detail_color': '#374151',
-        'detail_font_pt': 8.0,
-        'title_detail_gap_pt': 2.2,
-        'connector_color': '#2D3748',
-        'connector_width_pt': 1.15,
-        'line_width_pt': 0.85,
-        'corner_radius_pt': 4.5,
-        'arrow_scale': 7.0,
-        'shadow': False,
-        'container_fill': '#F9FAFB',
-        'fills': {
-            'process': '#FFFFFF',
-            'data': '#EDF7FC',
-            'input': '#EDF7F5',
-            'decision': '#FBF8EA',
-            'terminator': '#E9F4EC',
-            'header': '#332288',
-        },
-        'strokes': {
-            'process': '#4A5568',
-            'data': '#332288',
-            'input': '#44AA99',
-            'decision': '#999933',
-            'terminator': '#117733',
-            'header': '#332288',
-            'group': '#6B7280',
-        },
-        'accents': {
-            'data': '#332288',
-            'input': '#44AA99',
-            'decision': '#CC6677',
-            'terminator': '#117733',
-            'process': '#882255',
-        },
-    },
-    'paul-tol-pale': {
-        'name': 'paul-tol-pale',
-        'text_color': '#0F172A',
-        'header_text_color': '#0F172A',
-        'detail_color': '#334155',
-        'detail_font_pt': 8.0,
-        'title_detail_gap_pt': 2.2,
-        'connector_color': '#1E293B',
-        'connector_width_pt': 1.15,
-        'line_width_pt': 0.85,
-        'corner_radius_pt': 4.0,
-        'arrow_scale': 7.0,
-        'shadow': False,
-        'container_fill': '#F8FAFC',
-        'fills': {
-            'process': '#FFFFFF',
-            'data': '#CCEEFF',
-            'input': '#AACCEE',
-            'decision': '#EEEEBB',
-            'terminator': '#BBDDBB',
-            'header': '#AACCEE',
-        },
-        'strokes': {
-            'process': '#475569',
-            'data': '#2B6CB0',
-            'input': '#334155',
-            'decision': '#856404',
-            'terminator': '#1E6B4B',
-            'header': '#334155',
-            'group': '#64748B',
-        },
-        'accents': {
-            'data': '#2B6CB0',
-            'input': '#334155',
-            'decision': '#9B4D6B',
-            'terminator': '#1E6B4B',
-            'process': '#334155',
-        },
-    },
     'print-mono': {
         'name': 'print-mono',
         'text_color': '#111827',
@@ -197,7 +119,7 @@ def resolve_font(requested_font: str = 'DejaVu Sans') -> tuple[str, str]:
         return 'DejaVu Sans', font_path
 
 
-def apply_theme(spec: dict) -> dict:
+def apply_theme(spec: dict, theme_override: str | None = None) -> dict:
     """Apply theme defaults to a specification copy without modifying explicit overrides."""
     if not isinstance(spec, dict):
         return spec
@@ -205,10 +127,12 @@ def apply_theme(spec: dict) -> dict:
     if not isinstance(resolved.get('style', {}), dict):
         return resolved
     style = resolved.setdefault('style', {})
+    if theme_override is not None:
+        style['theme'] = theme_override
     theme_name = style.get('theme')
     if not theme_name:
         return resolved
-    if theme_name not in THEMES:
+    if not isinstance(theme_name, str) or theme_name not in THEMES:
         valid = ', '.join(sorted(THEMES.keys()))
         raise ValueError(f"Unknown theme: {theme_name}. Valid themes: {valid}")
     theme = THEMES[theme_name]
@@ -218,6 +142,11 @@ def apply_theme(spec: dict) -> dict:
                 'detail_color', 'detail_font_pt', 'title_detail_gap_pt'):
         if key in theme and key not in style:
             style[key] = theme[key]
+            canvas = resolved.get('canvas', {})
+            if key == 'detail_font_pt' and isinstance(canvas, dict):
+                canvas_font = canvas.get('font_pt')
+                if isinstance(canvas_font, (int, float)) and not isinstance(canvas_font, bool) and canvas_font > 0:
+                    style[key] = min(style[key], canvas_font)
 
     # Node defaults
     nodes = resolved.get('nodes', [])

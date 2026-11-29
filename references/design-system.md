@@ -2,17 +2,7 @@
 
 ## 1. Palette
 
-Follow the user or journal palette when specified. Otherwise, choose the palette that suits the figure.
-
-| Palette | Use |
-|---|---|
-| Paul Tol Muted | Research frameworks, methodology diagrams, and conceptual models with several categories. |
-| Okabe–Ito | General default for scientific figures, especially statistical comparisons, experimental results, and labelled categories. |
-| Paul Tol Pale | Light fills for text-heavy PRISMA diagrams, research workflows, and methodology flowcharts. Keep labels and connectors dark. |
-
-### Paul Tol Muted
-
-`#CC6677` · `#332288` · `#DDCC77` · `#117733` · `#88CCEE` · `#882255` · `#44AA99` · `#999933` · `#AA4499`
+Use the venue or project palette when specified. Otherwise use Okabe–Ito or the monochrome print theme.
 
 ### Okabe–Ito
 
@@ -27,27 +17,19 @@ Follow the user or journal palette when specified. Otherwise, choose the palette
 | Secondary category | Reddish purple | `#CC79A7` |
 | Caution accent | Yellow | `#F0E442` |
 
-### Paul Tol Pale
-
-`#AACCEE` · `#CCEEFF` · `#BBDDBB` · `#EEEEBB` · `#FFBBCC` · `#EEBBDD` · `#DDDDDD`
-
-Use these hex values in the renderer's colour fields.
-
 ### Scientific Palette Themes
 
-The system provides 4 flat, WCAG-compliant (`>= 4.5:1` contrast, `shadow: false`) scientific palette themes:
+The two themes set flat defaults. Check the actual text, background and connector colors in each figure.
 
 | Theme | Best For | Role Fills (`process`, `data`, `input`, `decision`, `terminator`) | Text / Detail / Connectors | Card Polish (All `shadow: false`, `arrow_scale: 7.0`) |
 |---|---|---|---|---|
 | `okabe-ito` | General scientific default — ML/AI pipelines, experimental workflows, labelled comparisons | `#FFFFFF`, `#EAF4FA`, `#F0F8FD`, `#FEF5E6`, `#E6F5F0` | `#0F172A` / `#334155` / `#1E293B` | Flat vector, 0.85 pt borders, 4.5 pt corners, Okabe–Ito strokes |
-| `paul-tol-muted` | Research frameworks, conceptual models, multi-category architectures | `#FFFFFF`, `#EDF7FC`, `#EDF7F5`, `#FBF8EA`, `#E9F4EC` | `#111827` / `#374151` / `#2D3748` | Flat vector, 0.85 pt borders, 4.5 pt corners, Paul Tol Muted strokes |
-| `paul-tol-pale` | Text-heavy PRISMA diagrams, screening workflows, decision flowcharts, methodology pipelines | `#FFFFFF`, `#CCEEFF`, `#AACCEE`, `#EEEEBB`, `#BBDDBB` | `#0F172A` / `#334155` / `#1E293B` | Flat vector, dark structural borders, 0.85 pt lines, 4.0 pt corners |
 | `print-mono` | Grayscale & B&W print proceedings | `#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`, `#F3F4F6` | `#111827` / `#4B5563` / `#111827` | Grayscale-only, flat vector, 0.85 pt borders, 3.5 pt corners |
 
 ### Palette rules
 
 - Use two to four colors in most figures; use more only when categories require them.
-- Keep text dark and high contrast.
+- Keep text dark and high contrast. The renderer checks text at 4.5:1 and samples connectors at 3:1 against their background.
 - Avoid yellow text or thin yellow lines on white.
 - Do not rely on color alone to distinguish categories.
 - Use the same semantic color consistently across related panels.

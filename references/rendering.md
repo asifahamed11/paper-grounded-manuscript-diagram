@@ -18,7 +18,7 @@ The whole renderer defaults to soft corners and smooth connector bends. Process 
 
 Connectors follow the supplied orthogonal corridors but replace each bend with a quadratic fillet. Short segments automatically limit the radius to half the adjacent segment lengths. Caps and joins are rounded. If a venue explicitly requires hard elbows, set `connector_style` to `orthogonal`; set `corner_radius_pt` to zero only for a deliberate square-shape override. Do not mix arbitrary per-node styles.
 
-Use `style.connector_width_pt` to adjust connector weight independently of box borders. Omit it to use `style.line_width_pt` for both. Use `style.connector_color` for the main paths and set optional `edge.color` to a palette name or `#RRGGBB` when an accent clarifies a route. Pair colour with visible labels, route geometry or line style. The native draw.io export carries both overrides.
+Use `style.connector_width_pt` to adjust connector weight independently of box borders. Omit it to use `style.line_width_pt` for both. Use `style.connector_color` for the main paths and set optional `edge.color` to a palette name or `#RRGGBB` when an accent clarifies a route. Pair colour with visible labels, route geometry or line style. The renderer checks each route at 3:1 against the white canvas or filled group. The native Draw.io export carries both overrides.
 
 Specify ports on the named bounding-box edges. The renderer intersects that corridor with the **actual** rounded/sloping outline, preserving the horizontal/vertical direction. This prevents visible gaps at parallelograms, softened diamond tips and cylinder caps. The resolved ports are recorded in QA. A corridor that misses the shape fails instead of silently inventing a connection.
 
@@ -86,15 +86,13 @@ Mathematical formulas use Matplotlib mathtext (100% free, zero external LaTeX in
 - Set `"math": true` on a node, edge or annotation (or `canvas.math: true` across the figure).
 - Or use explicit inline delimiters: `\( \alpha + \beta \)`. The renderer safely translates `\( ... \)` to `$...$` while preserving literal `$` outside formulas.
 
-## Colorblind-safe scientific themes and typography
+## Scientific themes and typography
 
 The renderer includes 4 flat, WCAG-compliant (`>= 4.5:1` contrast) academic themes:
 - `okabe-ito` *(General scientific default)*: Deep ink (`#0F172A`), muted slate detail (`#334155`, `8.0 pt`), header `#0072B2` with white text, clean white/tint fills (`process`: `#FFFFFF`, `data`: `#EAF4FA`, `input`: `#F0F8FD`, `decision`: `#FEF5E6`, `terminator`: `#E6F5F0`), Okabe–Ito strokes (`#475569`, `#0072B2`, `#D55E00`, `#009E73`), connectors `#1E293B` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 4.5`.
-- `paul-tol-muted` *(Frameworks & conceptual models)*: Charcoal ink (`#111827`), muted detail (`#374151`, `8.0 pt`), header `#332288` with white text, soft fills (`#FFFFFF`, `#EDF7FC`, `#EDF7F5`, `#FBF8EA`, `#E9F4EC`), Paul Tol Muted strokes (`#4A5568`, `#332288`, `#44AA99`, `#999933`, `#117733`), connectors `#2D3748` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 4.5`.
-- `paul-tol-pale` *(Text-heavy PRISMA, screening & methodology workflows)*: Dark ink (`#0F172A`), dark header text (`#0F172A`), detail (`#334155`, `8.0 pt`), Paul Tol Pale fills (`process`: `#FFFFFF`, `data`: `#CCEEFF`, `input`: `#AACCEE`, `decision`: `#EEEEBB`, `terminator`: `#BBDDBB`), crisp dark borders (`#475569`, `#2B6CB0`, `#334155`, `#856404`, `#1E6B4B`), connectors `#1E293B` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 4.0`.
 - `print-mono` *(B&W print proceedings)*: 100% grayscale publication theme with ink (`#111827`), detail (`#4B5563`, `8.0 pt`), fills (`#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`), strokes (`#374151`, `#111827`), connectors `#111827` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 3.5`.
 
-Specify a theme in the spec via `"style": {"theme": "okabe-ito"}` or on the CLI via `--theme <name>`. Theme colors provide defaults; any explicit node or style attributes in the JSON specification always take precedence. The renderer also supports `style.detail_color` and `style.detail_font_pt` (default `8.0 pt` across all 4 themes) to tune subtitle typography independently.
+Specify a theme in the spec via `"style": {"theme": "okabe-ito"}` or on the CLI via `--theme <name>`. An explicit CLI theme selects the preset. Explicit per-node and style values in the JSON continue to override preset defaults. For an older specification, set `style.theme` to `okabe-ito` or `print-mono`. Set `style.detail_color` and `style.detail_font_pt` to tune subtitles. Unknown keys in `style` are rejected.
 
 Set `"canvas": {"font_family": "auto"}` to automatically detect and select the best installed sans-serif font from `['Inter', 'IBM Plex Sans', 'Liberation Sans', 'Arial', 'Helvetica', 'Segoe UI', 'DejaVu Sans']`.
 
@@ -118,7 +116,7 @@ Specify a top-level `legend` object to render a clean horizontal legend:
   "box": [40, 220, 300, 24],
   "frame": false,
   "items": [
-    {"label": "Input Data", "fill": "#F0F8FD", "stroke_color": "#0072B2", "kind": "node"},
+    {"label": "Input Data", "fill": "#EAF4F8", "stroke_color": "#0072B2", "kind": "node"},
     {"label": "Evaluation Flow", "color": "#1E293B", "kind": "edge", "shape": "line", "dashes": [3, 2]}
   ]
 }
@@ -142,6 +140,8 @@ Vector icons scale losslessly in SVG/PDF/EPS exports without triggering raster w
 
 Successful geometry emits `figure-01.svg` (text retained, local sans-serif fallback stack), `figure-01-outlined.svg` (stable glyph paths), `.pdf` (vector, local font embedded where supported), `.png` (600 DPI by default), `-preview.png`, `-print-size.png` (96 DPI), `-source.json`, and `-qa.json`. `--preview-only` exports the inspection PNGs and receipt for quick comparisons. Pass `--eps` to additionally export vector EPS (`figure-01.eps`).
 
+Pass `--topology-preview` for a 96-DPI copy with text hidden. Before publishing, the renderer reads the staged exports. The QA receipt records the measured vector dimensions, raster pixels and DPI, PDF/EPS fonts and Draw.io image cells. PDF inspection uses `pypdf`. SVG and PDF exports use stable identifiers or metadata for repeated renders in the same environment.
+
 The outlined SVG keeps exact label geometry when Word or another machine lacks the plotting font. Its letters are paths, not editable text; keep the editable SVG and JSON alongside it. A fallback font can change text metrics, so inspect the editable SVG in the target viewer or use the outlined export for embedding. No remote font download is used.
 
 Use `--drawio` for native diagrams.net objects. Group nodes are exported as containers with child relative coordinates and matching corner radius. Use `--tiff` for an RGB LZW TIFF at the chosen resolution. Use `--profile` to validate journal figure constraints:
@@ -149,15 +149,25 @@ Use `--drawio` for native diagrams.net objects. Group nodes are exported as cont
 - `ieee-single`: width <= 252.0 pt (3.5 in), min font >= 8.0 pt, 300–600 DPI.
 - `ieee-double`: width <= 515.52 pt (7.16 in), min font >= 8.0 pt, 300–600 DPI.
 - `springer-lncs`: width <= 345.83 pt (122 mm), height <= 547.09 pt (193 mm), min font >= 8.0 pt, 300–600 DPI.
-- `nature-single`: width <= 252.28 pt (89 mm), min font >= 7.0 pt, 300–600 DPI.
-- `nature-double`: width <= 518.74 pt (183 mm), min font >= 7.0 pt, 300–600 DPI.
+- `nature-single`: width up to 89 mm, height up to 170 mm, 5–7 pt text, 300–600 DPI for the local raster export.
+- `nature-double`: width up to 183 mm, height up to 170 mm, 5–7 pt text, 300–600 DPI for the local raster export.
 - `elsevier-double`: width <= 538.58 pt (190 mm), min font >= 7.0 pt, 300–600 DPI.
 
 Geometry failure writes a diagnostic PNG, the attempted JSON and a failed QA receipt and returns exit status 1. Input and export errors publish a failed receipt and return 2. Each run stages its files before publishing the current receipt. When reusing a stem, the renderer keeps previous generated files inside `.history/`. If a previous generated file was edited, removed or supplemented, choose a new stem. Unrelated files stay in place. Check the current receipt's status, spec hash and artifact hashes before delivery.
 
 `--check-only` validates schema/geometry inputs without importing Matplotlib; it does not measure rendered labels. `validate_svg.py` checks standalone SVG structure and active/external resources; it cannot measure fonts or certify the figure's science.
 `--require-sources` enforces that substantive nodes and edges have valid `source_refs` pointing to records in `spec["sources"]`.
-`--require-paper-figures` enforces that `spec["sources"]` contains deeply analyzed published figure sources (`kind: "figure"` with nonempty `title`, exact `locator`, verifiable `doi`/`url`/`pdf_url`, and nonempty `takeaway` or `notes` capturing the visual insight). Default threshold is **at least 5** (`--min-paper-figures 5`), ensuring that new diagrams synthesize genuine peer-reviewed visual conventions.
+`--require-paper-figures` checks distinct documented inspections whose source records declare `published` status. Each needs a DOI or stable URL, figure locator, takeaway and inspection location. The default is five. Verify the paper and figure yourself. Source locators and counts in the receipt describe supplied records.
+
+## Native Draw.io check
+
+Pass `--drawio` to save native editable nodes, relationships, labels, icons and math. Re-render the generated file through the local Desktop app.
+
+```sh
+python scripts/verify_drawio.py demo/multiscale.drawio
+```
+
+The command matches the input against its successful render receipt, renders a PNG, and records its size. Inspect the native preview for icon visibility, math, branch labels and connector placement. Draw.io may use different fonts and arrow geometry. Use `--drawio-bin` when the app is in a custom location. A new `--output-dir` preserves earlier native previews.
 
 ## Choosing another authoring method
 

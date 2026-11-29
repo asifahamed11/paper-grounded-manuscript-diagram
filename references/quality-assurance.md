@@ -35,6 +35,12 @@ When icons are used, follow [icon QA](icon-workflow.md): inspect raw assets, tra
 
 ## 3. Export checks
 
+Read `export_checks` in the renderer receipt. Check each delivered file's
+physical dimensions, raster resolution and embedded fonts. When Draw.io is
+required, open the Desktop preview made by `scripts/verify_drawio.py` and
+compare its visible labels, math, icon roles and endpoints against the
+print-size preview. The renderer reports which checks and tools ran.
+
 - [ ] SVG/PDF/PNG opens successfully.
 - [ ] Canvas size and aspect ratio are correct.
 - [ ] No unexpected blank page or clipping.
@@ -44,6 +50,11 @@ When icons are used, follow [icon QA](icon-workflow.md): inspect raw assets, tra
 - [ ] Final render has been visually inspected.
 
 ## 4. Reader and literature checks
+
+Open the `--topology-preview` rendering with labels hidden. Check that a
+reader can distinguish the main path, any split or merge, and any nested
+system boundaries. Restore the labels to assess the scientific meaning.
+Compare at the physical width in the Figure Contract.
 
 For a new design, answer the reader checks from the rendered figure at its
 intended physical width. Trace each required relation from its source through

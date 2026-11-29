@@ -50,7 +50,8 @@ class SpecTests(unittest.TestCase):
         self.assertTrue(all(0<=x<=10 and 0<=y<=20 for x,y in samples))
 
     def test_bad_visual_style_is_rejected(self):
-        for style in [{'connector_style':'unknown'},{'connector_radius_pt':-1},{'line_width_pt':0}]:
+        for style in [{'connector_style':'unknown'},{'connector_radius_pt':-1},{'line_width_pt':0},
+                      {'connector_colour':'blue'}]:
             spec=minimal();spec['style']=style
             with self.assertRaises(ValueError):R.validate_spec(spec)
 
@@ -76,11 +77,55 @@ class RenderTests(unittest.TestCase):
         self.assertIn('sans-serif',svg.read_text(encoding='utf-8'))
         outlined=ET.parse(self.out/'figure-01-outlined.svg').getroot()
         self.assertEqual(len(list(outlined.iter('{http://www.w3.org/2000/svg}text'))),0)
+        self.assertEqual(outlined.find('{http://www.w3.org/2000/svg}title').text, 'Test method')
         self.assertFalse(report['outlined_svg_label_text_editable'])
         from PIL import Image
         with Image.open(self.out/'figure-01.png') as image:
             self.assertEqual(image.size,(525,333))
         self.assertTrue((self.out/'figure-01.pdf').read_bytes().startswith(b'%PDF'))
+
+    def test_invisible_connector_is_rejected(self):
+        spec = minimal()
+        spec['style'] = {'connector_color': 'white'}
+        report = self.draw(spec)
+        self.assertFalse(report['passed_geometry_checks'])
+        self.assertEqual(report['connector_contrast'][0]['minimum_ratio'], 1)
+        self.assertTrue(any('route background' in error for error in report['errors']))
+
+    def test_reproducible_vectors_and_actual_export_inventory(self):
+        from PIL import Image, ImageChops
+        spec = minimal()
+        spec['nodes'][0]['label'] = r'\(x_{t+1}\)'
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            report = R.render(spec, out, dpi=150, drawio=True, eps=True, topology_preview=True)
+            self.assertTrue(report['passed_geometry_checks'], report['errors'])
+            self.assertEqual(report['export_checks']['figure-01.svg']['size_pt'], [252, 160])
+            self.assertEqual(report['export_checks']['figure-01.drawio']['math_typesetting'], True)
+            if importlib.util.find_spec('pypdf'):
+                fonts = report['export_checks']['figure-01.pdf']['fonts']
+                self.assertTrue(fonts and all(font['embedded'] for font in fonts))
+            math_cell = ET.parse(out/'figure-01.drawio').find('.//mxCell[@id="node-0-text-0"]')
+            self.assertIn(r'\({x_{t+1}}\)', math_cell.get('value'))
+            with Image.open(out/'figure-01-print-size.png') as printed, Image.open(out/'figure-01-topology.png') as topology:
+                self.assertEqual(printed.size, topology.size)
+                self.assertIsNotNone(ImageChops.difference(printed.convert('RGB'), topology.convert('RGB')).getbbox())
+            rerun = R.render(spec, out, dpi=150, drawio=True, eps=True, topology_preview=True)
+            for extension in ('.svg', '-outlined.svg', '.pdf', '.eps'):
+                name = 'figure-01' + extension
+                self.assertEqual(rerun['artifacts'][name], report['artifacts'][name], name)
+
+    def test_nature_profile_checks_5_to_7_point_fonts_and_height(self):
+        spec = minimal()
+        spec['canvas'].update(font_pt=6, min_font_pt=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = R.render(spec, tmp, dpi=300, profile='nature-single', preview_only=True)
+            self.assertTrue(report['passed_geometry_checks'], report['errors'])
+            spec['canvas'].update(font_pt=9, height_pt=500)
+            report = R.render(spec, tmp, dpi=300, profile='nature-single', preview_only=True)
+            self.assertFalse(report['passed_geometry_checks'])
+            self.assertTrue(any('height at most' in error for error in report['errors']))
+            self.assertTrue(any('maximum 7 pt' in error for error in report['errors']))
 
     def test_long_text_fails_without_fake_final_exports(self):
         spec=minimal();spec['nodes'][0]['label']='UnbreakableIdentifier'*30

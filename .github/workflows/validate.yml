@@ -33,18 +33,25 @@ jobs:
           python scripts/plan_diagram.py --list-shapes
           python scripts/render_diagram.py templates/multiscale-architecture.json --check-only --require-sources --require-paper-figures --require-shape-review
           python scripts/prepare_icon.py --help
+          python scripts/verify_drawio.py --help
           python scripts/render_diagram.py templates/parallel-study.json --check-only
           python scripts/render_diagram.py templates/parallel-study.json --layout-only
 
   render:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - name: Install pinned rendering test dependencies
-        run: python -m pip install matplotlib==3.10.7 Pillow==11.3.0 PyMuPDF==1.26.6
+        run: python -m pip install -r requirements-render-locked.txt PyMuPDF==1.26.6
       - name: Exercise actual exports and failure cases
         run: python -m unittest discover -s tests -v
       - name: Render the parallel example
@@ -61,12 +68,12 @@ jobs:
           python scripts/validate_svg.py diagram-output/ml-arch.svg
           python scripts/render_diagram.py templates/multi-panel-method.json --output-dir diagram-output --stem multi-panel --drawio
           python scripts/validate_svg.py diagram-output/multi-panel.svg
-          python scripts/render_diagram.py templates/multiscale-architecture.json --output-dir diagram-output --stem multiscale --require-sources --require-paper-figures --require-shape-review --profile ieee-double --drawio
+          python scripts/render_diagram.py templates/multiscale-architecture.json --output-dir diagram-output --stem multiscale --require-contract --require-sources --require-paper-figures --require-shape-review --profile ieee-double --drawio --topology-preview
           python scripts/validate_svg.py diagram-output/multiscale.svg
           python scripts/render_diagram.py templates/scientific-shapes.json --output-dir diagram-output --stem shapes --require-sources --require-shape-review --profile ieee-double --drawio
           python scripts/validate_svg.py diagram-output/shapes.svg
       - name: Build a figure directly from sourced method stages
         run: |
           python scripts/plan_diagram.py --doctor
-          python scripts/plan_diagram.py templates/review-selection-method.json --output-dir diagram-output --stem selection --drawio --tiff --require-sources
+          python scripts/plan_diagram.py templates/review-selection-method.json --output-dir diagram-output --stem selection --drawio --tiff --require-contract --require-sources --compare-layouts
           python scripts/validate_svg.py diagram-output/selection.svg

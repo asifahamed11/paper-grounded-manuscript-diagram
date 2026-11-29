@@ -103,8 +103,10 @@ class ScientificShapeRenderTests(unittest.TestCase):
         spec['legend'] = {
             'box': [8, 246, 441, 18],
             'items': [
-                {'shape': 'tensor', 'label': 'Feature pair', 'color': '#E8F3FB', 'stroke_color': '#0072B2'},
-                {'shape': 'event', 'label': 'Review trigger', 'color': '#E5F3EF', 'stroke_color': '#009E73'},
+                {'shape': 'tensor', 'label': 'Feature pair', 'color': '#E8F3FB', 'stroke_color': '#0072B2',
+                 'role': 'presentation'},
+                {'shape': 'event', 'label': 'Review trigger', 'color': '#E5F3EF', 'stroke_color': '#009E73',
+                 'role': 'presentation'},
             ],
         }
         with TemporaryDirectory() as output:

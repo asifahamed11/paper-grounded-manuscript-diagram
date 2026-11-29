@@ -247,7 +247,7 @@ class RendererHardeningTests(unittest.TestCase):
         self.assertIn('&amp;lt;', content)
         self.assertIn('&amp;amp;', content)
         # Check vector icon data uri
-        self.assertIn('data:image/svg+xml;base64,', content)
+        self.assertIn('data:image/svg+xml,', content)
 
     @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
     def test_plan_supports_vector_icons(self):
@@ -344,7 +344,7 @@ class CustomSvgIconsTests(unittest.TestCase):
 
         # Check Draw.io embed
         drawio_content = (self.dir / 'out' / 'pure-vector.drawio').read_text(encoding='utf-8')
-        self.assertIn('data:image/svg+xml;base64,', drawio_content)
+        self.assertIn('data:image/svg+xml,', drawio_content)
 
         # Check asset directory copying
         assets_dir = self.dir / 'out' / 'pure-vector-assets'
@@ -660,11 +660,12 @@ def _make_figure_sources(count, with_takeaway=True, with_link=True):
             'kind': 'figure',
             'title': f'Published Paper {idx}',
             'locator': f'Fig. {idx}, p. {idx + 1}',
+            'inspection': {'location': f'Synthetic test page {idx + 1}', 'publication': 'published'},
         }
         if with_link:
-            rec['doi'] = f'10.1234/paper.{idx}' if idx % 2 else ''
+            rec['doi'] = f'10.1234/paper.{idx}'
             if idx % 2 == 0:
-                rec['url'] = f'https://arxiv.org/abs/2401.0000{idx}'
+                rec['url'] = f'https://example.org/articles/{idx}'
         if with_takeaway:
             key = 'takeaway' if idx % 2 else 'notes'
             rec[key] = f'Adopted clear grouped lanes from figure {idx}'
@@ -689,14 +690,14 @@ class PaperFigureGroundingEnforcementTests(unittest.TestCase):
         # 1. Zero sources -> rejected (< 5)
         with self.assertRaises(ValueError) as cm:
             self.draw(spec, require_paper_figures=True)
-        self.assertIn("Paper-grounded mode needs 5 distinct paper figure records", str(cm.exception))
+        self.assertIn("Paper-grounded mode needs 5 distinct reported inspections of published paper figures", str(cm.exception))
 
         # 2. 2 and 4 fully analyzed figure sources -> rejected (< 5)
         for n in (2, 4):
             spec['sources'] = _make_figure_sources(n)
             with self.assertRaises(ValueError) as cm:
                 self.draw(spec, require_paper_figures=True)
-            self.assertIn("Paper-grounded mode needs 5 distinct paper figure records", str(cm.exception))
+            self.assertIn("Paper-grounded mode needs 5 distinct reported inspections of published paper figures", str(cm.exception))
 
         # 3. 5 figure sources, but one lacks takeaway/notes -> rejected
         spec['sources'] = _make_figure_sources(5)
@@ -704,7 +705,7 @@ class PaperFigureGroundingEnforcementTests(unittest.TestCase):
         spec['sources'][4].pop('notes', None)
         with self.assertRaises(ValueError) as cm:
             self.draw(spec, require_paper_figures=True)
-        self.assertIn("Paper-grounded mode needs 5 distinct paper figure records", str(cm.exception))
+        self.assertIn("Paper-grounded mode needs 5 distinct reported inspections of published paper figures", str(cm.exception))
 
         # 4. 5 figure sources, but one lacks doi/url/pdf_url -> rejected
         spec['sources'] = _make_figure_sources(5)
@@ -712,7 +713,7 @@ class PaperFigureGroundingEnforcementTests(unittest.TestCase):
         spec['sources'][0].pop('url', None)
         with self.assertRaises(ValueError) as cm:
             self.draw(spec, require_paper_figures=True)
-        self.assertIn("Paper-grounded mode needs 5 distinct paper figure records", str(cm.exception))
+        self.assertIn("Paper-grounded mode needs 5 distinct reported inspections of published paper figures", str(cm.exception))
 
         # 5. Non-positive min_paper_figures rejected
         with self.assertRaises(ValueError):
@@ -748,7 +749,7 @@ class PaperFigureGroundingEnforcementTests(unittest.TestCase):
                 capture_output=True, text=True
             )
             self.assertEqual(res_bad.returncode, 2)
-            self.assertIn("Paper-grounded mode needs 5 distinct paper figure records", res_bad.stderr)
+            self.assertIn("Paper-grounded mode needs 5 distinct reported inspections of published paper figures", res_bad.stderr)
         finally:
             if p_bad.exists():
                 p_bad.unlink()
@@ -773,7 +774,7 @@ class PaperFigureGroundingEnforcementTests(unittest.TestCase):
                 capture_output=True, text=True
             )
             self.assertEqual(res_min6.returncode, 2)
-            self.assertIn("Paper-grounded mode needs 6 distinct paper figure records", res_min6.stderr)
+            self.assertIn("Paper-grounded mode needs 6 distinct reported inspections of published paper figures", res_min6.stderr)
         finally:
             if p_good.exists():
                 p_good.unlink()

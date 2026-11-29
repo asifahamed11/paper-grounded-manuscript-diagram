@@ -2,14 +2,12 @@
 
 <h1>Paper-Grounded Manuscript Diagram</h1>
 
-<p><strong>Stop fighting PowerPoint for 6 hours—and stop submitting AI-slop flowcharts to peer review.</strong><br>
-Turn any methods section or codebase into a <strong>publication-ready, vector-exact scientific figure</strong> grounded in real peer-reviewed literature—from a single prompt.</p>
+<p>Build editable scientific diagrams from study evidence, inspect them at their intended print width, and export them locally.</p>
 
 <p>
   <a href="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml"><img src="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml/badge.svg" alt="CI Validation"></a>
   <img src="https://img.shields.io/badge/100%25_Free_%26_Local-Python-10B981?style=flat-square" alt="100% Free and Local">
   <img src="https://img.shields.io/badge/Zero_Paid_APIs-No_Cloud_Lock--in-0072B2?style=flat-square" alt="Zero Paid APIs">
-  <img src="https://img.shields.io/badge/Palettes-Colorblind--Safe-009E73?style=flat-square" alt="Colorblind-Safe Palettes">
   <img src="https://img.shields.io/badge/Exports-SVG_%C2%B7_PDF_%C2%B7_Draw.io-334155?style=flat-square" alt="Editable SVG PDF Draw.io">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square" alt="License: MIT"></a>
 </p>
@@ -27,15 +25,13 @@ Turn any methods section or codebase into a <strong>publication-ready, vector-ex
 
 ---
 
-<h2 id="before-vs-after">Before vs. After: Same Prompt, Same Paper, Same Code</h2>
+<h2 id="before-vs-after">Illustrated Comparison</h2>
 
-An AI agent received the exact same [prompt brief](assets/readme/comparison-prompt.txt), [methods draft](examples/manuscript-to-figure/manuscript.md), and [runnable Python implementation](examples/manuscript-to-figure/retrieval.py). Left: raw one-shot Matplotlib generation. Right: full **Paper-Grounded Manuscript Diagram** output inspected against **five peer-reviewed retrieval architectures** and verified with automated geometry, contrast, and source checks.
-
-<p align="center">
-  <a href="assets/readme/hero-comparison.png">
-    <img src="assets/readme/hero-comparison.png" alt="Side-by-side comparison showing raw baseline Matplotlib diagram versus crisp Okabe-Ito publication diagram grounded in five inspected paper figures" width="100%">
-  </a>
-</p>
+The [archived comparison image](assets/readme/hero-comparison.png) shows one
+synthetic retrieval example. Both runs began with the same prompt, method and
+code. The figure-review record describes the published figures consulted for
+the skill-guided run. Use the [quickstart](#quickstart) to regenerate the
+current diagrams from complete JSON specifications.
 
 <p align="center">
   <em>Inspect the inputs:</em>
@@ -47,17 +43,12 @@ An AI agent received the exact same [prompt brief](assets/readme/comparison-prom
 
 ---
 
-<h2>Why Researchers Never Go Back</h2>
+## What the skill checks
 
-| Feature | Standard AI / LLM | Manual (Illustrator / BioRender) | Paper-Grounded Manuscript Diagram |
-|---|---|---|---|
-| **Literature grounding** | Guesses generic box layouts blindly | Hours of manual PDF hunting | Auto-fetches OA PDFs via OpenAlex &amp; arXiv and deeply analyzes **&ge; 5 matching published diagrams** |
-| **Visual quality** | AI-slop SaaS cards &amp; crooked arrows | Hours of manual snapping &amp; alignment | Flat Illustrator / TikZ-grade geometry, rounded corridors &amp; measured grids |
-| **Scientific fidelity** | Hallucinates layers, splits, or connections | Error-prone manual transcription | Every substantive node and edge linked to manuscript &amp; code via `--require-sources` |
-| **Typography &amp; Math** | Broken `$` glyphs &amp; clipped box labels | Manual equation screenshots &amp; pastes | Crisp sans-serif LaTeX mathtext (`\mathbf{h} \in \mathbb{R}^d`) with math-aware wrapping |
-| **Accessibility &amp; Print QA** | Clashing neon fills &amp; tiny unread fonts | Manual eye-balling &amp; journal rejections | **Okabe–Ito** &amp; **Paul Tol** palettes + automated WCAG contrast, overlap &amp; print-scale QA |
-| **Cost &amp; Privacy** | Paid API credits; uploads drafts to cloud | Expensive annual SaaS subscriptions | **100% free local Python** — unpublished manuscripts never leave your machine |
-| **Deliverables** | Uneditable flat raster PNG | Proprietary tool lock-in | Editable **SVG**, Outlined **SVG**, Vector **PDF**, **600-DPI PNG**, **1:1 Print PNG**, **Draw.io**, **EPS**, **TIFF** |
+- **Study evidence.** The Figure Contract records the claim, target width and visual cues. Source checks cover scientific nodes, edges, annotations and legend items.
+- **Paper precedents.** Search helpers write candidate metadata and available access links. Inspect the selected figures and record the exact conventions they informed.
+- **Print and exports.** Check text fit, connector contrast, physical dimensions, exported fonts and raster DPI. Compare the full and label-free previews at print size.
+- **Local workflow.** The CLI uses free local packages. Start with a supplied specification and PDFs to work offline. Agent hosting, if used, follows the selected host's terms.
 
 ---
 
@@ -95,24 +86,21 @@ Every figure below was rendered directly from editable JSON specifications in [`
   <strong>ML / AI Architecture &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong> — Shaded dashed containers, sans-serif LaTeX math, leakage-free held-out test route, and validation loop (<a href="templates/ml-architecture.json">source JSON</a>).
 </p>
 
-<table>
-  <tr>
-    <td width="53%" valign="top" align="center">
-      <a href="assets/readme/showcase-framework.png">
-        <img src="assets/readme/showcase-framework.png" alt="Parallel study framework rendered with paul-tol-muted palette" width="100%">
-      </a><br>
-      <strong>Parallel Research Framework &middot; <code>paul-tol-muted</code></strong><br>
-      Coordinated retrospective &amp; prospective tracks with dashed context boundaries (<a href="templates/parallel-study.json">source JSON</a>).
-    </td>
-    <td width="47%" valign="top" align="center">
-      <a href="assets/readme/showcase-prisma.png">
-        <img src="assets/readme/showcase-prisma.png" alt="PRISMA screening and eligibility workflow planned cleanly with paul-tol-pale palette" width="100%">
-      </a><br>
-      <strong>PRISMA &amp; Screening Flowchart &middot; <code>paul-tol-pale</code></strong><br>
-      Auto-planned layered lanes, decision diamonds, and exclusion exits (<a href="templates/review-selection-method.json">source JSON</a>).
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <a href="assets/readme/showcase-framework.png">
+    <img src="assets/readme/showcase-framework.png" alt="Parallel study framework with matched paths and dashed context links" width="640">
+  </a><br>
+  <strong>Parallel Research Framework &middot; <code>okabe-ito</code></strong><br>
+  Coordinated retrospective and prospective tracks with dashed context boundaries (<a href="templates/parallel-study.json">source JSON</a>).
+</p>
+
+<p align="center">
+  <a href="assets/readme/showcase-prisma.png">
+    <img src="assets/readme/showcase-prisma.png" alt="Selection workflow showing screening, eligibility and recorded exits" width="560">
+  </a><br>
+  <strong>PRISMA-style Selection Flowchart &middot; <code>okabe-ito</code></strong><br>
+  Planned screening lanes, an eligibility decision and recorded exits (<a href="templates/review-selection-method.json">source JSON</a>).
+</p>
 
 ---
 
@@ -121,11 +109,9 @@ Every figure below was rendered directly from editable JSON specifications in [`
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>Colorblind-Safe Scientific Palettes</h3>
+      <h3>Scientific Palettes</h3>
       <ul>
         <li><code>okabe-ito</code> — General scientific default (ML/AI pipelines, experimental workflows, labelled comparisons)</li>
-        <li><code>paul-tol-muted</code> — Research frameworks, conceptual models &amp; multi-category architectures</li>
-        <li><code>paul-tol-pale</code> — Text-heavy PRISMA screening &amp; clinical decision flowcharts</li>
         <li><code>print-mono</code> — High-contrast black &amp; white print proceedings</li>
       </ul>
     </td>
@@ -180,17 +166,24 @@ Rendering uses Python 3.10+, Matplotlib and Pillow. PDF review uses optional PyM
 ```sh
 python -m pip install -r requirements-render.txt
 python scripts/plan_diagram.py --doctor
-python scripts/plan_diagram.py templates/review-selection-method.json --output-dir demo --drawio --require-sources
+python scripts/plan_diagram.py templates/review-selection-method.json --output-dir demo --drawio --require-contract --require-sources --compare-layouts --topology-preview
 ```
 
-Inspect `demo/method-print-size.png`, `demo/method.svg`, and `demo/method.drawio`
-with the provenance receipt `demo/method-qa.json`. For a reproducible
+Inspect `demo/method-print-size.png`, `demo/method-topology.png`, `demo/method.svg`,
+and `demo/method.drawio` with the provenance and export receipt `demo/method-qa.json`.
+For a reproducible
 [architecture overview and detail](templates/multiscale-architecture.json),
 render the synthetic four-scale example:
 
 ```sh
-python scripts/render_diagram.py templates/multiscale-architecture.json --output-dir demo --stem multiscale --drawio --require-sources --require-paper-figures --require-shape-review
+python scripts/render_diagram.py templates/multiscale-architecture.json --output-dir demo --stem multiscale --drawio --require-contract --require-sources --require-paper-figures --require-shape-review --topology-preview
+python scripts/verify_drawio.py demo/multiscale.drawio
 ```
+
+The last command uses the optional free Draw.io Desktop app and produces a
+native preview for visual inspection. Reproduce the 224-pt single-column
+example with `python scripts/render_diagram.py templates/linear-workflow.json --output-dir demo --stem single --require-contract`.
+For the Python 3.12 reference environment, install from `requirements-render-locked.txt`.
 
 The [shape guide](references/scientific-shapes.md) explains how to inventory the
 shapes in each inspected paper figure, then map the conventions to study-backed
@@ -203,7 +196,7 @@ all seven additional shapes in a comparison pipeline and system handoff.
 
 - **Local-First Privacy:** Unpublished manuscripts, codebases, and extracted PDF figures stay strictly on your local machine — never uploaded to third-party diagram SaaS platforms or external image models.
 - **Evidence checks** `--require-sources` requires method, code or dataset
-  references for substantive nodes and edges. `--require-design-review` checks
+  references for substantive nodes, edges, annotations and legend claims. `--require-design-review` checks
   the mappings from reader questions and figure precedents to elements.
   Combined with `--require-paper-figures`, it counts distinct papers with
   recorded inspection and publication status. DOI/URL normalization and these

@@ -1,6 +1,27 @@
 {
   "title": "Multiscale paired encoder and decoder",
   "description": "Synthetic four-level method with shape conventions drawn from five inspected published figures. Panel A gives the overview. Panel B shows each paired feature tensor, comparison, and decoder skip.",
+  "figure_contract": {
+    "claim": "Paired features contribute an absolute-difference skip at each of four decoder scales.",
+    "reader_takeaway": "Panel A establishes the shared encoder. Panel B traces the four skips.",
+    "target_width_pt": 457.2,
+    "formats": [
+      "svg",
+      "pdf",
+      "png"
+    ],
+    "encodings": [
+      {
+        "cue": "Matched rows connect each feature stack through its difference operator to the decoder.",
+        "elements": [
+          "nodes:pair-1",
+          "nodes:difference-1",
+          "edges:difference-1-to-decoder-1",
+          "nodes:decoder-1"
+        ]
+      }
+    ]
+  },
   "canvas": {
     "width_pt": 457.2,
     "height_pt": 368,

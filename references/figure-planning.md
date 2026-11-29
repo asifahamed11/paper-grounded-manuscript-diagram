@@ -44,6 +44,36 @@ assigning forms to supported roles. Keep that selection in the editable source.
    native form needs a quantitative axis, geographic projection, or scientific
    image processing.
 
+## Record the Figure Contract
+
+Add a `figure_contract` to the method or layout JSON before drawing a new
+figure. State one study-supported claim, what the reader should see first,
+the exact physical width, the deliverable formats and the visual cues that
+communicate the claim. Use the study's evidence records for scientific content.
+
+```json
+{
+  "figure_contract": {
+    "claim": "Paired features contribute a difference at each decoder scale.",
+    "reader_takeaway": "Trace each feature pair into the matching decoder stage.",
+    "target_width_pt": 457.2,
+    "formats": ["svg", "pdf", "png"],
+    "encodings": [
+      {
+        "cue": "One row aligns a paired stack, a difference operator and its decoder stage.",
+        "elements": ["nodes:pair-1", "nodes:difference-1", "edges:difference-1-to-decoder-1"]
+      }
+    ]
+  }
+}
+```
+
+Use `--require-contract` to check the record and check that every named
+element exists. The full render enforces `formats`. Add `--drawio`, `--eps`
+or `--tiff` when the contract calls for those formats. Preview mode lets you
+compare layouts before exporting final formats. The author or agent verifies
+the claim against the study and writes the manuscript caption.
+
 ## Store the reader and precedent checks
 
 Use the [method specification](method-to-figure.md) and the

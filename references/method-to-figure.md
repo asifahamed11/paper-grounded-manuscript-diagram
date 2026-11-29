@@ -28,7 +28,7 @@ Open `demo/method-print-size.png`, `demo/method.drawio` and `demo/method-qa.json
 | Optional `sources`, `source_refs` | Put the document or code identity and locator beside the stages and links they support. |
 
 The planner measures wrapping and sizes nodes for the requested font. It lays out adjacent tiers of an acyclic workflow, skip-rank DAG corridors, and cyclic feedback loops with outer return routes. Ranks can hold branches, aligned lanes, or horizontal left-to-right pipelines with vector icons and labels. Branch labels are dynamically spaced to prevent overlap with connector lines and nodes. Use `--drawio`, `--tiff`, `--eps`, or `--profile` (e.g. `ieee-single`, `springer-lncs`, `plos-one`) to generate matching manuscript exports. A geometry error includes the attempted specification for revision. The CLI tries bounded alternatives such as input order or a different skip
-corridor. Use `--fixed-width` to enforce the requested physical width.
+corridor. Use `--fixed-width` to enforce the requested physical width. For dense methods, `--compare-layouts` compares feasible candidates at that width. It prioritizes fewer crossings, fewer spacing advisories, shorter links and lower height, in that order. Inspect the result against the reader checks.
 Check the attempted JSON and diagnostics when none of the candidates pass.
 Preserve the relationships while rerouting or splitting the figure into
 linked panels.
@@ -40,7 +40,7 @@ If a draft already has `box` for each node and `points` for each edge, use `rend
 Each `sources` record needs an `id`, `title` and `locator`. Optional `kind` distinguishes `method`, `figure`, `dataset`, `code` and `asset`. Use `source_refs` on a node or edge to name the records that support it. Record a paper's DOI or public URL when applicable. For style references add the actual figure locator and the specific convention adopted.
 
 `--require-sources` requires method, code, or dataset references on
-substantive nodes and edges. A figure precedent can supply a design cue.
+substantive nodes, edges, annotations and legend items. Set `role: "presentation"` on a heading or key that only explains the display. A figure precedent can supply a design cue.
 Check the study locators for the operation, numbers, and direction of flow.
 
 For a new design use `--require-design-review` and a record like this:
@@ -93,15 +93,11 @@ the chosen shape and study role. List any borrowed conventions by source ID
 and observed shape ID. Use `--require-shape-review` to validate coverage in a
 new figure. [Shape inventory and placement](scientific-shapes.md)
 
-`--require-paper-figures` counts distinct paper identities based on supplied
-DOIs or stable URLs and figure notes. Its default minimum is five. With
-either review flag, figures count toward the minimum when their mapped
-source includes an inspection location and reported `published` status.
-Use the review checklist to verify identities, access, and visible decisions.
+`--require-paper-figures` counts distinct figure inspections reported as `published`. Its default minimum is five. With either review flag, the gate checks the mapped design decisions for those figures. The receipt lists candidates, inspections and reported published papers as distinct counts. Verify the publication status and the figure before recording an inspection.
 
 ## Prefer a clean starting composition
 
-Choose a flat, colorblind-safe scientific theme (`okabe-ito` for general workflows/ML pipelines, `paul-tol-muted` for conceptual/framework models, `paul-tol-pale` for text-heavy PRISMA/flowcharts, or `print-mono` for B&W print) via `"style": {"theme": "..."}` or `--theme`. Keep the primary path recognisable in grayscale, pair strong accents with readable dark ink, and reserve ordinary steps for quiet backgrounds. Review the visual order of branches and use a borderless horizontal `legend` or annotation when explaining line styles or shared roles. Use `--preview-only` for comparing alternatives. Give each candidate its own stem.
+Choose `okabe-ito` for color diagrams or `print-mono` for grayscale. Set `style.theme` or pass `--theme`. Use labels, shapes or dash patterns to carry meaning. Inspect the actual print-size figure, then try `--topology-preview` to see whether the paths remain clear with the labels hidden.
 
 Compare the full composition at the intended width. Keep room between parallel branches, around arrowheads and near branch labels. Choose the layout that reads most naturally, even if another candidate has a higher occupancy fraction.
 

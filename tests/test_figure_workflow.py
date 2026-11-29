@@ -1,7 +1,7 @@
 import copy
 from contextlib import redirect_stderr
 from importlib.util import find_spec
-from io import StringIO
+from io import BytesIO, StringIO
 import json
 from pathlib import Path
 import subprocess
@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 
 from scripts import fetch_papers, plan_diagram, render_diagram
 from scripts.score_papers import calculate_scores
@@ -37,6 +38,42 @@ def figure(identifier, doi, *, url='', publication='published'):
 
 
 class GroundedDesignTests(unittest.TestCase):
+    def test_metadata_and_preprints_cannot_meet_published_figure_minimum(self):
+        spec = source()
+        candidate = figure('candidate', '10.2222/candidate')
+        candidate.pop('inspection')
+        spec['sources'].extend([candidate, figure('preprint', '10.48550/arxiv.2401.00001', publication='preprint')])
+        report = render_diagram.provenance(spec)
+        self.assertEqual(report['paper_figure_records'], 2)
+        self.assertEqual(report['paper_figures_inspected'], 1)
+        self.assertEqual(report['reported_published_papers'], 0)
+        with self.assertRaisesRegex(ValueError, 'found 0'):
+            render_diagram.enforce_review(report, require_paper_figures=True, min_paper_figures=1)
+        render_diagram.enforce_review(report, require_design_review=False)
+
+    def test_scientific_annotation_and_legend_require_method_sources(self):
+        spec = source()
+        source_id = spec['sources'][0]['id']
+        spec['annotations'] = [{'label': '120 screened'}]
+        spec['legend'] = {'items': [{'label': 'Comparison marker', 'role': 'presentation'},
+                                    {'label': 'Threshold of 5'}]}
+        with self.assertRaisesRegex(ValueError, 'annotations:0, legend:1'):
+            render_diagram.enforce_review(render_diagram.provenance(spec), require_sources=True)
+        spec['annotations'][0]['source_refs'] = [source_id]
+        spec['legend']['items'][1]['source_refs'] = [source_id]
+        render_diagram.enforce_review(render_diagram.provenance(spec), require_sources=True)
+
+    def test_figure_contract_binds_encodings_and_physical_width(self):
+        spec = source()
+        render_diagram.enforce_review(render_diagram.provenance(spec), require_contract=True)
+        spec['figure_contract']['target_width_pt'] += 1
+        with self.assertRaisesRegex(ValueError, 'target_width_pt'):
+            render_diagram.validate_spec(spec)
+        spec['figure_contract']['target_width_pt'] = spec['canvas']['width_pt']
+        spec['figure_contract']['encodings'][0]['elements'] = ['edges:unknown']
+        with self.assertRaisesRegex(ValueError, 'existing diagram elements'):
+            render_diagram.validate_spec(spec)
+
     def test_duplicate_and_malformed_records_cannot_meet_paper_minimum(self):
         spec = source()
         spec.pop('design_review')
@@ -111,6 +148,33 @@ class GroundedDesignTests(unittest.TestCase):
 
 
 class ShortlistAndLayoutTests(unittest.TestCase):
+    def test_crossref_provider_returns_paper_metadata_only(self):
+        article = {'type': 'journal-article', 'DOI': '10.2222/example', 'title': ['Workflow'],
+                   'published': {'date-parts': [[2025, 2]]}, 'author': [{'given': 'A', 'family': 'Author'}]}
+        component = {'type': 'component', 'DOI': '10.2222/example/fig-1', 'title': ['Figure one']}
+        response = BytesIO(json.dumps({'message': {'items': [article, component]}}).encode('utf-8'))
+        with patch.object(fetch_papers.urllib.request, 'urlopen', return_value=response) as mocked:
+            papers = fetch_papers.search_papers('workflow', sources=['crossref'])
+        params = parse_qs(urlparse(mocked.call_args.args[0].full_url).query)
+        self.assertIn('type:journal-article', params['filter'][0])
+        self.assertEqual([paper['doi'] for paper in papers], ['10.2222/example'])
+        self.assertEqual(papers[0]['figure_inspected'], 'no')
+        self.assertEqual(papers[0]['pdf_url'], '')
+        self.assertEqual(papers[0]['oa_status'], '')
+
+    @unittest.skipUnless(HAS_MPL, 'Local rendering dependencies unavailable')
+    def test_compare_layouts_inspects_feasible_directions_at_equal_width(self):
+        method = {'title': 'Short method', 'canvas': {'width_pt': 360},
+                  'nodes': [{'id': key, 'label': key.upper()} for key in ('a', 'b', 'c')],
+                  'edges': [{'id': 'first', 'from': 'a', 'to': 'b'}, {'id': 'second', 'from': 'b', 'to': 'c'}]}
+        selected = plan_diagram.choose_layout(method, dpi=150, compare_layouts=True)
+        attempts = [entry for entry in selected['layout_plan']['attempts'] if entry['passed']]
+        self.assertGreaterEqual(len(attempts), 2)
+        self.assertTrue(all(entry['width_pt'] == 360 for entry in attempts))
+        self.assertEqual([edge['id'] for edge in selected['edges']], ['first', 'second'])
+        ranked = min(attempts, key=lambda entry: tuple(entry['comparison'].values()))
+        self.assertEqual(selected['layout_plan']['selected_strategy'], ranked['strategy'])
+
     def test_unrated_topics_use_metadata_without_claiming_inspection(self):
         ranked = calculate_scores([
             {'title': 'Popular history survey', 'year': 2026, 'citations': 10000},

@@ -48,7 +48,7 @@ class VisualEngineTests(unittest.TestCase):
 
     # 1. Themes
     def test_themes_definitions_and_application(self):
-        expected = {'okabe-ito', 'paul-tol-muted', 'paul-tol-pale', 'print-mono'}
+        expected = {'okabe-ito', 'print-mono'}
         self.assertEqual(set(themes.THEMES.keys()), expected)
         for theme_name in sorted(expected):
             theme = themes.THEMES[theme_name]
@@ -97,15 +97,15 @@ class VisualEngineTests(unittest.TestCase):
     @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
     def test_theme_recorded_in_report(self):
         spec = minimal_spec()
-        spec['style'] = {'theme': 'paul-tol-muted'}
+        spec['style'] = {'theme': 'okabe-ito'}
         report = self.draw(spec)
         self.assertTrue(report['passed_geometry_checks'])
-        self.assertEqual(report['style']['theme'], 'paul-tol-muted')
+        self.assertEqual(report['style']['theme'], 'okabe-ito')
         self.assertFalse(report['style']['shadow'])
 
         # Explicit shadow=True
         spec_shadow = minimal_spec()
-        spec_shadow['style'] = {'theme': 'paul-tol-pale', 'shadow': True}
+        spec_shadow['style'] = {'theme': 'print-mono', 'shadow': True}
         report_shadow = self.draw(spec_shadow)
         self.assertTrue(report_shadow['style']['shadow'])
 
@@ -298,7 +298,7 @@ class VisualEngineTests(unittest.TestCase):
         content = drawio_file.read_text(encoding='utf-8')
         self.assertIn('shadow=1;', content)
         self.assertIn('fillColor=#F0F4F8', content)
-        self.assertIn('data:image/svg+xml;base64,', content)
+        self.assertIn('data:image/svg+xml,', content)
         self.assertIn('legend-frame', content)
 
     # 11. Showcase Templates Pass Geometry Checks

@@ -21,18 +21,21 @@ from itertools import combinations
 from pathlib import Path
 
 try:
-    from .figure_review import METHOD_KINDS, paper_records, validate_design_review
+    from .figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
+    from .export_review import check_exports
     from .node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
     from .themes import apply_theme, resolve_font, THEMES
     from .vector_icons import draw_matplotlib as draw_vector_icon, list_icons, as_data_uri as vector_as_data_uri, load_local_svg, draw_svg_file
 except ImportError:
     try:
-        from scripts.figure_review import METHOD_KINDS, paper_records, validate_design_review
+        from scripts.figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
+        from scripts.export_review import check_exports
         from scripts.node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
         from scripts.themes import apply_theme, resolve_font, THEMES
         from scripts.vector_icons import draw_matplotlib as draw_vector_icon, list_icons, as_data_uri as vector_as_data_uri, load_local_svg, draw_svg_file
     except ImportError:
-        from figure_review import METHOD_KINDS, paper_records, validate_design_review
+        from figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
+        from export_review import check_exports
         from node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
         from themes import apply_theme, resolve_font, THEMES
         from vector_icons import draw_matplotlib as draw_vector_icon, list_icons, as_data_uri as vector_as_data_uri, load_local_svg, draw_svg_file
@@ -173,9 +176,13 @@ def provenance(spec):
         if source.get('kind', 'method') not in ('method', 'figure', 'dataset', 'code', 'asset'):
             raise ValueError('Unknown source kind')
     linked, uncovered, elements, supported = {}, [], set(), set()
-    for kind in ('nodes', 'edges', 'annotations', 'icons'):
-        for index, item in enumerate(spec.get(kind, [])):
+    items = [(kind, spec.get(kind, [])) for kind in ('nodes', 'edges', 'annotations', 'icons')]
+    items.append(('legend', spec.get('legend', {}).get('items', [])))
+    for kind, records in items:
+        for index, item in enumerate(records):
             identifier = f'{kind}:{item.get("id", index)}'
+            if identifier in elements:
+                raise ValueError(f'Duplicate diagram element: {identifier}')
             elements.add(identifier)
             refs = item.get('source_refs', [])
             if not isinstance(refs, list) or any(not isinstance(ref, str) or ref not in by_id for ref in refs):
@@ -185,28 +192,47 @@ def provenance(spec):
             has_method = any(by_id[ref].get('kind', 'method') in METHOD_KINDS for ref in refs)
             if has_method:
                 supported.add(identifier)
-            elif kind == 'edges' or (kind == 'nodes' and item.get('shape') not in ('header', 'group')):
+            needs_evidence = (kind == 'edges' or (kind == 'nodes' and item.get('shape') not in ('header', 'group')))
+            if kind in ('annotations', 'legend'):
+                role = item.get('role', 'scientific')
+                if role not in ('scientific', 'presentation'):
+                    raise ValueError(f'{identifier}.role must be scientific or presentation')
+                needs_evidence = role == 'scientific'
+            if needs_evidence and not has_method:
                 uncovered.append(identifier)
     papers, incomplete = paper_records(sources)
+    inspections = reported_inspections(by_id, papers)
+    inspected = [next((sid for sid in group if sid in inspections), None) for group in papers]
+    inspected = [sid for sid in inspected if sid is not None]
+    published = sum(any(inspections.get(sid) == 'published' for sid in group) for group in papers)
     review = None
     if 'design_review' in spec:
         shapes = {node['id']: node.get('shape', 'process') for node in spec['nodes']}
-        review = validate_design_review(spec['design_review'], elements, supported, by_id, papers, shapes)
+        review = validate_design_review(spec['design_review'], elements, supported, inspections, papers, shapes)
+    contract = (validate_contract(spec['figure_contract'], elements, spec['canvas']['width_pt'])
+                if 'figure_contract' in spec else None)
     return {'sources': sources, 'linked_elements': linked, 'unlinked_method_elements': uncovered,
-            'paper_figures_inspected': len(papers),
-            'paper_figure_ids': [group[0] for group in papers],
+            'paper_figure_records': len(papers),
+            'paper_figures_inspected': len(inspected),
+            'paper_figure_ids': inspected,
+            'reported_published_papers': published,
+            'reported_inspection_status': inspections,
             'duplicate_paper_sources': [group for group in papers if len(group) > 1],
             'incomplete_figure_sources': incomplete, 'design_review': review,
-            'review': 'Counts use supplied records and offline identity checks. Verify publication, inspection and claim support separately.'}
+            'figure_contract': contract,
+            'review': 'Publication and inspection states are reported by the author or agent. The renderer checks the records offline.'}
 
 
 def enforce_review(prov, require_sources=False, require_paper_figures=False,
-                   min_paper_figures=5, require_design_review=False, require_shape_review=False):
+                   min_paper_figures=5, require_design_review=False, require_shape_review=False,
+                   require_contract=False):
     if isinstance(min_paper_figures, bool) or not isinstance(min_paper_figures, int) or min_paper_figures < 1:
         raise ValueError('min_paper_figures must be a positive integer')
     if require_sources and prov['unlinked_method_elements']:
         raise ValueError('Missing source references from method, code, or dataset on: '
                          + ', '.join(prov['unlinked_method_elements']))
+    if require_contract and prov['figure_contract'] is None:
+        raise ValueError('Add a figure_contract with the claim, target width, formats and visual encodings')
     design_review = prov['design_review']
     require_design_review = require_design_review or require_shape_review
     if require_design_review and design_review is None:
@@ -226,12 +252,12 @@ def enforce_review(prov, require_sources=False, require_paper_figures=False,
                              + ', '.join(shape_review['nodes_without_shape_choice']))
     if require_paper_figures:
         count = (design_review['reported_published_papers'] if require_design_review
-                 else prov['paper_figures_inspected'])
+                  else prov['reported_published_papers'])
         if count < min_paper_figures:
             raise ValueError(
-                f'Paper-grounded mode needs {min_paper_figures} distinct paper figure records; found {count}. '
-                'Supply a valid DOI or stable URL, figure locator, and takeaway. '
-                'When design review is required, only mapped records reported as inspected and published count.'
+                f'Paper-grounded mode needs {min_paper_figures} distinct reported inspections of published paper figures; found {count}. '
+                'Supply a DOI or stable URL, figure locator, takeaway and inspection with publication status. '
+                'When design review is required, include the design decision for each inspection.'
             )
 
 
@@ -245,8 +271,8 @@ def validate_spec(spec):
     height = number(canvas.get("height_pt"), "canvas.height_pt")
     minimum = number(canvas.get("min_font_pt", 8.5), "canvas.min_font_pt")
     font_size = number(canvas.get("font_pt", 9), "canvas.font_pt")
-    if width <= 0 or height <= 0 or not 6 <= minimum <= font_size <= 36:
-        raise ValueError("Positive canvas and 6 <= min_font_pt <= font_pt <= 36 required")
+    if width <= 0 or height <= 0 or not 5 <= minimum <= font_size <= 36:
+        raise ValueError("Positive canvas and 5 <= min_font_pt <= font_pt <= 36 required")
     if not isinstance(spec.get('title'), str) or not spec['title'].strip():
         raise ValueError("A descriptive title is required")
     if 'description' in spec and not isinstance(spec['description'], str):
@@ -257,6 +283,12 @@ def validate_spec(spec):
         raise ValueError('canvas.math must be true or false')
     style=spec.get('style',{})
     if not isinstance(style,dict):raise ValueError('style must be an object')
+    style_keys = {'corner_radius_pt', 'connector_radius_pt', 'line_width_pt', 'connector_width_pt',
+                  'connector_style', 'stroke_color', 'connector_color', 'title_detail_gap_pt',
+                  'theme', 'arrow_scale', 'shadow', 'crossing_jump', 'detail_color', 'detail_font_pt'}
+    unknown_styles = style.keys() - style_keys
+    if unknown_styles:
+        raise ValueError(f'Unknown style field(s): {", ".join(sorted(unknown_styles))}')
     for key, default in [('corner_radius_pt', 5), ('connector_radius_pt', 5)]:
         if number(style.get(key, default), f'style.{key}') < 0:
             raise ValueError(f'style.{key} must be nonnegative')
@@ -638,6 +670,18 @@ def contrast(fg, bg):
     return (b+.05)/(a+.05)
 
 
+def route_contrast(samples, foreground, backdrops):
+    """Sample the route over the actual group silhouettes and white canvas."""
+    backgrounds = set()
+    for a, b in zip(samples, samples[1:]):
+        subdivisions = max(1, math.ceil(math.dist(a, b) / 3))
+        for index in range(subdivisions):
+            t = (index + .5) / subdivisions
+            point = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+            backgrounds.add(next((fill for outline, fill in backdrops if outline.contains_point(point)), '#FFFFFF'))
+    return min(contrast(foreground, fill) for fill in backgrounds)
+
+
 def rectangle_union_area(rectangles):
     """Exact union of axis-aligned boxes, not coloured-pixel or ink coverage."""
     if not rectangles:return 0.
@@ -736,7 +780,8 @@ def bleed_transparent_rgb(image):
 
 PROFILES = {
     'plos-one': {
-        'reference': 'PLOS One guidelines (66.8–190.5 mm width, ≤222.3 mm height, 8–12 pt text, Arial/Times/Symbol, 300–600 DPI)',
+        'reference': 'https://journals.plos.org/plosone/s/figures',
+        'reviewed_on': '2026-11-29',
     },
     'ieee-single': {
         'width_max': 252.0,
@@ -761,18 +806,24 @@ PROFILES = {
         'reference': 'Springer LNCS (122 × 193 mm)',
     },
     'nature-single': {
-        'width_max': 252.28,
-        'min_font': 7.0,
+        'width_max': 89 * 72 / 25.4,
+        'height_max': 170 * 72 / 25.4,
+        'min_font': 5.0,
+        'max_font': 7.0,
         'dpi_min': 300,
         'dpi_max': 600,
-        'reference': 'Nature single-column (89 mm)',
+        'reference': 'https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/',
+        'reviewed_on': '2026-11-29',
     },
     'nature-double': {
-        'width_max': 518.74,
-        'min_font': 7.0,
+        'width_max': 183 * 72 / 25.4,
+        'height_max': 170 * 72 / 25.4,
+        'min_font': 5.0,
+        'max_font': 7.0,
         'dpi_min': 300,
         'dpi_max': 600,
-        'reference': 'Nature double-column (183 mm)',
+        'reference': 'https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/',
+        'reviewed_on': '2026-11-29',
     },
     'elsevier-double': {
         'width_max': 538.58,
@@ -786,7 +837,7 @@ PROFILES = {
 
 def artifact_names(stem):
     extensions = ('.svg', '-outlined.svg', '.png', '.pdf', '.tiff', '.drawio', '.eps',
-                  '-preview.png', '-print-size.png', '-diagnostic.png', '-source.json', '-attempt.json',
+                  '-preview.png', '-print-size.png', '-topology.png', '-diagnostic.png', '-source.json', '-attempt.json',
                   '-qa.json', '-assets')
     return {stem + extension for extension in extensions}
 
@@ -855,7 +906,8 @@ def publish_run(staged, output_dir, stem, report):
 def render(spec, output_dir, stem="figure-01", dpi=600, asset_dir=None, *,
            preview_only=False, drawio=False, tiff=False, require_sources=False,
            require_paper_figures=False, min_paper_figures=5, require_design_review=False,
-           require_shape_review=False, profile=None, eps=False, theme=None):
+           require_shape_review=False, profile=None, eps=False, theme=None, require_contract=False,
+           topology_preview=False):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", stem):
         raise ValueError("stem must be a filename without paths or extensions")
     destination = Path(output_dir).resolve()
@@ -878,16 +930,22 @@ def render(spec, output_dir, stem="figure-01", dpi=600, asset_dir=None, *,
                     raise ValueError('Preview mode only writes inspection images and QA')
                 if callable(spec):
                     spec = spec()
-                if theme and 'theme' not in spec.get('style', {}):
-                    spec.setdefault('style', {})['theme'] = theme
-                spec = apply_theme(spec)
+                spec = apply_theme(spec, theme)
                 validate_spec(spec)
                 sources = provenance(spec)
                 enforce_review(sources, require_sources, require_paper_figures, min_paper_figures,
-                               require_design_review, require_shape_review)
+                               require_design_review, require_shape_review, require_contract)
+                enabled_formats = {'svg', 'pdf', 'png'}
+                enabled_formats.update(fmt for fmt, enabled in
+                                       [('drawio', drawio), ('tiff', tiff or profile == 'plos-one'), ('eps', eps)] if enabled)
+                contract = sources['figure_contract']
+                if contract is not None and not preview_only:
+                    missing = set(contract['formats']) - enabled_formats
+                    if missing:
+                        raise ValueError(f'Figure Contract requires additional export formats: {", ".join(sorted(missing))}')
                 report = render_figure(spec, staging, stem, dpi, asset_dir,
                                        preview_only=preview_only, drawio=drawio, tiff=tiff or profile == 'plos-one',
-                                       profile=profile, eps=eps)
+                                       profile=profile, eps=eps, topology_preview=topology_preview)
             except (ValueError, OSError, ImportError) as error:
                 failure_dir = staging / 'failure'
                 failure_dir.mkdir()
@@ -904,10 +962,10 @@ def render(spec, output_dir, stem="figure-01", dpi=600, asset_dir=None, *,
         lock.unlink()
 
 
-def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawio, tiff, profile, eps=False):
+def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawio, tiff, profile, eps=False,
+                  topology_preview=False):
     import matplotlib
     matplotlib.use("Agg")
-    matplotlib.rcParams['ps.fonttype'] = 42
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
     from matplotlib.ft2font import FT2Font
@@ -942,7 +1000,15 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
     if 'layout_plan' in spec:
         report['layout_plan'] = spec['layout_plan']
     if requested_font != 'auto' and font != requested_font:report['warnings'].append(f'Font unavailable; substituted {font}')
-    rc={'font.family':font,'svg.fonttype':'none','pdf.fonttype':42,'ps.fonttype':42,'savefig.facecolor':'white','svg.image_inline':True,'mathtext.fontset':'dejavusans'}
+    salt = hashlib.sha256(json.dumps(spec, sort_keys=True).encode('utf-8')).hexdigest()
+    rc={'font.family':font,'svg.fonttype':'none','pdf.fonttype':42,'ps.fonttype':42,'savefig.facecolor':'white',
+        'svg.image_inline':True,'svg.hashsalt':salt,'mathtext.fontset':'dejavusans'}
+    if profile == 'plos-one':
+        rc.update({'mathtext.fontset': 'custom', 'mathtext.fallback': None,
+                   'mathtext.rm': font, 'mathtext.it': f'{font}:italic', 'mathtext.bf': f'{font}:bold',
+                   'mathtext.cal': font, 'mathtext.sf': font, 'mathtext.tt': font})
+        if 'mathtext.bfit' in matplotlib.rcParams:
+            rc['mathtext.bfit'] = f'{font}:italic:bold'
     with plt.rc_context(rc):
         fig=plt.figure(figsize=(width/72,height/72),dpi=144,facecolor='white')
         ax=fig.add_axes([0,0,1,1]);ax.set(xlim=(0,width),ylim=(height,0));ax.set_axis_off()
@@ -980,6 +1046,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
         try:
             # Build semantic silhouettes first; z-order keeps connectors behind them.
             shape_paths={}
+            backdrops = []
             for n in spec['nodes']:
                 x,y,w,h=n['box'];shape=n.get('shape','process');fill=color(n.get('fill','white'))
                 stroke = color(n.get('stroke_color', design.get('stroke_color', 'black')))
@@ -1047,6 +1114,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     shape_paths[n['id']] = [patch.get_path()]
                 if shape == 'data':
                     shape_paths[n['id']].append(cap.get_path().transformed(cap.get_patch_transform()))
+                if shape == 'group' and n.get('container_fill'):
+                    backdrops.append((shape_paths[n['id']][0], g_face))
 
                 if shape != 'group' and n.get('accent') in ('left', 'top'):
                     accent_side = n['accent']
@@ -1092,6 +1161,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         'text': badge_str,
                         'font_pt': badge_font,
                         'bounds_pt': list(badge_bounds),
+                        'badge_colors': {'fill': badge_bg, 'text': badge_fg},
                         'contrast': round(b_ratio, 3)
                     })
 
@@ -1185,6 +1255,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     'bounds_pt':list(bounds),'native_dpi':round(native_dpi,2),'background_review':'pending human inspection'})
             labels=[]
             report['resolved_ports']=[]
+            report['connector_contrast'] = []
+            backdrops.reverse()
             for i,e in enumerate(spec.get('edges',[])):
                 points=[tuple(p) for p in e['points']];eid=str(e.get('id',i))
                 if not on_boundary(points[0],nodes[e['from']]['box']) or not on_boundary(points[-1],nodes[e['to']]['box']):
@@ -1200,9 +1272,14 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 style=(0,(3,2)) if e.get('style')=='dashed' else 'solid'
                 commands,samples=rounded_route(points,bend);routes.append((e,samples))
                 edge_routes_by_id[eid] = (e, commands, samples)
+                stroke = color(e.get('color', connector_color))
+                ratio = route_contrast(samples, stroke, backdrops)
+                report['connector_contrast'].append({'id': eid, 'minimum_ratio': round(ratio, 3)})
+                if ratio < 3.0:
+                    report['errors'].append(f'Edge {eid} contrast is {ratio:.2f}, below 3.0 against its route background')
                 arrow_scale = number(design.get('arrow_scale', 6.0), 'style.arrow_scale')
                 ax.add_patch(FancyArrowPatch(path=plot_path(commands),arrowstyle={'end':'-|>,head_length=0.55,head_width=0.28','both':'<|-|>,head_length=0.55,head_width=0.28','none':'-'}[e.get('arrow','end')],mutation_scale=arrow_scale,
-                    color=color(e.get('color', connector_color)),linewidth=connector_width,linestyle=style,
+                     color=stroke,linewidth=connector_width,linestyle=style,
                     shrinkA=0,shrinkB=.4,zorder=1,joinstyle='round',capstyle='round'))
                 if e.get('label') and e['label'].strip():
                     raw_edge_label = e['label'].strip()
@@ -1242,6 +1319,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         'id': f'edge:{eid}:label',
                         'node_id': None,
                         'text': raw_edge_label,
+                        'display_text': edge_label_text,
+                        'math': edge_use_math,
                         'font_pt': edge_label_size,
                         'bounds_pt': list(edge_bounds),
                         'contrast': round(contrast(edge_text_color, '#FFFFFF'), 3)
@@ -1367,7 +1446,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 ratio=contrast(color(record.get('text_color','black')),color(bg))
                 if ratio < 4.5:report['errors'].append(f'Label {identifier} contrast is {ratio:.2f}, below 4.5')
                 labels.append((identifier,b,text))
-                report['text'].append({'id':identifier,'node_id':record.get('id'),'text':wrapped,'font_pt':size,'bounds_pt':list(b),'contrast':round(ratio,3)})
+                report['text'].append({'id':identifier,'node_id':record.get('id'),'text':wrapped,'math':use_math,
+                                       'font_pt':size,'bounds_pt':list(b),'contrast':round(ratio,3)})
             def content_box(n):
                 x,y,w,h=n['box'];pad=n.get('padding_pt',5);shape=n.get('shape','process')
                 x,y,w,h=text_box(shape,(x,y,w,h))
@@ -1523,8 +1603,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     ax.add_patch(leg_patch)
                 items = leg.get('items', [])
                 if items:
-                    p_min = PROFILES[profile].get('min_font', 8.0 if profile == 'plos-one' else 0.0) if (profile and profile in PROFILES) else 0.0
+                    profile_rules = PROFILES.get(profile, {})
+                    p_min = profile_rules.get('min_font', 8.0 if profile == 'plos-one' else 0.0)
                     leg_font_size = max(p_min, 7.5 if minimum <= 8.5 else max(7.5, min(8.0, minimum - 0.5)))
+                    leg_font_size = min(leg_font_size, profile_rules.get('max_font', leg_font_size))
                     line_swatch_w = 22.0
                     node_swatch_w = 11.0
                     node_swatch_h = 6.5
@@ -1679,7 +1761,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             if profile == 'plos-one':
                 report['export_profile'] = {
                     'name': 'plos-one', 'reference': 'https://journals.plos.org/plosone/s/figures',
-                    'scope': 'Canvas dimensions, resolution, actual font, text sizes and TIFF size'
+                    'reviewed_on': PROFILES['plos-one']['reviewed_on'],
+                    'scope': 'Canvas dimensions, resolution, text sizes, vector font resources and TIFF size'
                 }
                 if not 189.36 - 1e-6 <= width <= 540 or height > 630:
                     report['errors'].append('PLOS One profile expects 66.8–190.5 mm width and at most 222.3 mm height')
@@ -1694,8 +1777,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 report['export_profile'] = {
                     'name': profile,
                     'reference': p_info['reference'],
-                    'scope': 'Canvas dimensions, resolution and minimum font size'
+                    'scope': 'Canvas dimensions, preview font sizes and raster resolution'
                 }
+                if 'reviewed_on' in p_info:
+                    report['export_profile']['reviewed_on'] = p_info['reviewed_on']
                 if width > p_info['width_max'] + 1e-6:
                     report['errors'].append(f'{profile} profile expects width at most {p_info["width_max"]:.2f} pt')
                 if 'height_max' in p_info and height > p_info['height_max'] + 1e-6:
@@ -1704,32 +1789,51 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     report['errors'].append(f'{profile} profile expects {p_info["dpi_min"]}–{p_info["dpi_max"]} DPI')
                 if any(text['font_pt'] < p_info['min_font'] - 1e-6 for text in report['text']):
                     report['errors'].append(f'{profile} profile expects minimum {p_info["min_font"]:g} pt text')
+                if 'max_font' in p_info and any(text['font_pt'] > p_info['max_font'] + 1e-6 for text in report['text']):
+                    report['errors'].append(f'{profile} profile expects maximum {p_info["max_font"]:g} pt text')
             report['errors']=list(dict.fromkeys(report['errors']))
             report['passed_geometry_checks']=not report['errors']
+            if not report['errors'] and topology_preview:
+                visible_text = [artist for artist in ax.texts if artist.get_visible()]
+                try:
+                    for artist in visible_text:
+                        artist.set_visible(False)
+                    fig.savefig(output_dir / f'{stem}-topology.png', dpi=96)
+                finally:
+                    for artist in visible_text:
+                        artist.set_visible(True)
+                report['topology_preview'] = f'{stem}-topology.png'
             if not report['errors'] and preview_only:
                 report['exports'] = [f'{stem}-preview.png', f'{stem}-print-size.png']
                 fig.savefig(output_dir / report['exports'][0], dpi=150)
                 fig.savefig(output_dir / report['exports'][1], dpi=96)
                 report['status'] = 'preview'
             elif not report['errors']:
-                svg=output_dir/f'{stem}.svg';fig.savefig(svg)
-                # Standalone editable SVG: no external DTD; local glyphs, no remote resources.
-                raw=re.sub(r'<!DOCTYPE[^>]*>','',svg.read_text(encoding='utf-8'),flags=re.S)
-                root=ET.fromstring(raw);ns='{http://www.w3.org/2000/svg}'
-                # A local plotting font may not exist on the reader's machine. Do not
-                # let a single-family declaration silently fall back to Times/serif.
-                for e in root.iter():
-                    if 'font-family:' in e.get('style',''):
-                        e.set('style',re.sub(r'font-family:([^;]+)',r"font-family:\1, 'Liberation Sans', Arial, sans-serif",e.get('style')))
-                root.set('role','img');root.set('aria-labelledby','diagram-title diagram-description')
-                title=ET.Element(ns+'title',{'id':'diagram-title'});title.text=spec['title'];root.insert(0,title)
-                desc=ET.Element(ns+'desc',{'id':'diagram-description'});desc.text=spec.get('description',spec['title'])
-                if report['icons']:desc.text+=' Icons: '+'; '.join(i['alt'] for i in report['icons'])
-                root.insert(1,desc)
-                ET.register_namespace('',ns[1:-1]);svg.write_text(ET.tostring(root,encoding='unicode'),encoding='utf-8')
-                with plt.rc_context({'svg.fonttype':'path'}):
-                    fig.savefig(output_dir/f'{stem}-outlined.svg')
-                for ext,res in [('pdf',dpi),('png',dpi)]:fig.savefig(output_dir/f'{stem}.{ext}',dpi=res)
+                for suffix, fonttype in (('.svg', 'none'), ('-outlined.svg', 'path')):
+                    svg = output_dir / f'{stem}{suffix}'
+                    with plt.rc_context({'svg.fonttype': fonttype}):
+                        fig.savefig(svg, metadata={'Date': None})
+                    raw = re.sub(r'<!DOCTYPE[^>]*>', '', svg.read_text(encoding='utf-8'), flags=re.S)
+                    root = ET.fromstring(raw)
+                    ns = '{http://www.w3.org/2000/svg}'
+                    for element in root.iter():
+                        if 'font-family:' in element.get('style', ''):
+                            element.set('style', re.sub(r'font-family:([^;]+)',
+                                        r"font-family:\1, 'Liberation Sans', Arial, sans-serif", element.get('style')))
+                    root.set('role', 'img')
+                    root.set('aria-labelledby', 'diagram-title diagram-description')
+                    title = ET.Element(ns+'title', {'id': 'diagram-title'})
+                    title.text = spec['title']
+                    root.insert(0, title)
+                    desc = ET.Element(ns+'desc', {'id': 'diagram-description'})
+                    desc.text = spec.get('description') or spec['title']
+                    if report['icons']:
+                        desc.text += ' Icons: ' + '; '.join(icon['alt'] for icon in report['icons'])
+                    root.insert(1, desc)
+                    ET.register_namespace('', ns[1:-1])
+                    svg.write_text(ET.tostring(root, encoding='unicode'), encoding='utf-8')
+                fig.savefig(output_dir/f'{stem}.pdf', dpi=dpi, metadata={'CreationDate': None, 'ModDate': None})
+                fig.savefig(output_dir/f'{stem}.png', dpi=dpi)
                 fig.savefig(output_dir/f'{stem}-preview.png',dpi=150)
                 fig.savefig(output_dir/f'{stem}-print-size.png',dpi=96)
                 report['exports']=[f'{stem}.{ext}' for ext in ['svg','pdf','png']]+[f'{stem}-outlined.svg']
@@ -1763,6 +1867,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 if eps:
                     eps_path = output_dir / f'{stem}.eps'
                     fig.savefig(eps_path, format='eps')
+                    eps_path.write_bytes(re.sub(rb'^%%CreationDate:[^\r\n]*\r?\n', b'',
+                                               eps_path.read_bytes(), count=1, flags=re.M))
                     report['exports'].append(eps_path.name)
                 if drawio:
                     try:
@@ -1780,6 +1886,16 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 (output_dir/f'{stem}-attempt.json').write_text(
                     json.dumps(spec, indent=2, ensure_ascii=False), encoding='utf-8')
                 report['status'] = 'geometry-or-profile-error'
+            if report['passed_geometry_checks']:
+                filenames = report['exports'] + [f'{stem}-preview.png', f'{stem}-print-size.png']
+                if topology_preview:
+                    filenames.append(report['topology_preview'])
+                report['export_checks'] = check_exports(output_dir, filenames, (width, height), dpi, profile=profile)
+                for filename, result in report['export_checks'].items():
+                    if result['status'] == 'unavailable':
+                        report['warnings'].append(f'{filename}: {result["reason"]}')
+                if drawio and report['export_checks'][f'{stem}.drawio']['embedded_images'] != len(report['icons']):
+                    raise ValueError('Draw.io image cell count does not match the rendered icons')
         finally:
             plt.close(fig)
     return report
@@ -1792,6 +1908,7 @@ def main():
     p.add_argument('--check-only',action='store_true',help='Validate the specification without Matplotlib or exports')
     p.add_argument('--layout-only',action='store_true',help='Report box occupancy/spacing without packages, rendering or changing the source')
     p.add_argument('--preview-only', action='store_true', help='Render inspection PNGs and QA without final formats')
+    p.add_argument('--topology-preview', action='store_true', help='Also export a label-free print-size PNG for checking flow')
     p.add_argument('--drawio', action='store_true', help='Also export native editable diagrams.net XML')
     p.add_argument('--tiff', action='store_true', help='Also export lossless LZW TIFF at the requested DPI')
     p.add_argument('--eps', action='store_true', help='Also export vector EPS via Matplotlib')
@@ -1808,6 +1925,7 @@ def main():
                    help='Require evidence-backed reader checks and a decision for each reviewed figure')
     p.add_argument('--require-shape-review', action='store_true',
                    help='Require shape inventories and mapped choices for the method nodes')
+    p.add_argument('--require-contract', action='store_true', help='Require a Figure Contract')
     args=p.parse_args()
     if args.list_icons:
         for name in list_icons():
@@ -1824,22 +1942,22 @@ def main():
             return json.loads(args.spec.read_text(encoding='utf-8-sig'))
         if args.layout_only or args.check_only:
             spec = load()
-            if args.theme and 'theme' not in spec.get('style', {}):
-                spec.setdefault('style', {})['theme'] = args.theme
-            spec = apply_theme(spec)
+            spec = apply_theme(spec, args.theme)
             validate_spec(spec)
             prov = provenance(spec)
             enforce_review(prov, args.require_sources, args.require_paper_figures, args.min_paper_figures,
-                           args.require_design_review, args.require_shape_review)
+                           args.require_design_review, args.require_shape_review, args.require_contract)
             if args.layout_only:print(json.dumps(layout_metrics(spec),indent=2));return 0
             print('Specification valid. Rendering and visual review have not run.');return 0
         report=render(load,args.output_dir,args.stem,args.dpi,asset_dir=args.spec.parent, preview_only=args.preview_only,
                       drawio=args.drawio, tiff=args.tiff, profile=args.profile, require_sources=args.require_sources,
                       require_paper_figures=args.require_paper_figures, min_paper_figures=args.min_paper_figures,
                       require_design_review=args.require_design_review, require_shape_review=args.require_shape_review,
-                      eps=args.eps, theme=args.theme)
+                       eps=args.eps, theme=args.theme, require_contract=args.require_contract,
+                       topology_preview=args.topology_preview)
         print(json.dumps({'passed_geometry_checks':report['passed_geometry_checks'],'errors':report['errors'],
                           'layout_advisories':report['layout']['advisories'],
+                          **({'topology_preview': report['topology_preview']} if 'topology_preview' in report else {}),
                           'status':report['status'],'visual_review':report['visual_review'],'exports':report['exports']},indent=2))
         return 0 if report['passed_geometry_checks'] else 1
     except (ValueError,OSError,ImportError) as exc:

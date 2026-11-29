@@ -12,6 +12,12 @@ Classify the user's requested diagram type first (`workflow`, `architecture`, `s
 python scripts/fetch_papers.py "<topic>" --diagram-type <type> --oa-only --limit 20 --output papers.csv
 ```
 
+For keyless bibliographic discovery, use `--sources crossref` without
+`--oa-only`. Check access at the DOI landing page or an authorized repository.
+The helper reports metadata and access hints. To work offline, start from
+supplied PDFs and populate `templates/paper-matrix.csv` with local findings.
+Run the scorer on that matrix to avoid repeating public queries.
+
 If the shortlist misses the important visual relationship, broaden or re-query using these patterns.
 
 - exact research topic + requested figure type;

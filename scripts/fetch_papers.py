@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""100% Free Automated Scholarly Paper Fetcher.
-
-Fetches open-access papers and metadata from OpenAlex and arXiv using Python standard library only.
-Outputs CSV matching the templates/paper-matrix.csv schema for scripts/score_papers.py.
-"""
+"""Find public paper metadata and available access links using the standard library."""
 from __future__ import annotations
 
 import argparse
@@ -64,12 +60,15 @@ def _validate_diagram_type(diagram_type: str | None) -> str | None:
 
 
 def build_targeted_query(query: str, diagram_type: str | None = None, source: str = 'openalex') -> str:
-    """Append concise diagram-type keywords tailored to OpenAlex or arXiv search syntax."""
+    """Append diagram-type terms using the provider's query syntax."""
     cleaned = query.strip()
     dt = _validate_diagram_type(diagram_type)
     if not dt:
         return cleaned
     terms = DIAGRAM_TYPE_TERMS[dt]
+    if source == 'crossref':
+        plain_terms = terms.replace('"', '').replace(' OR ', ' ')
+        return f'{cleaned} {plain_terms}'.strip()
     if source == 'arxiv':
         phrases = [p.strip() for p in terms.split(' OR ') if p.strip()]
         tokens = [t for t in re.findall(r'"[^"]+"|\S+', cleaned) if t.upper() not in ('AND', 'OR')]
@@ -225,6 +224,40 @@ def fetch_arxiv(query: str, limit: int = 10) -> list[dict]:
     return results
 
 
+def fetch_crossref(query: str, limit: int = 10) -> list[dict]:
+    """Find bibliographic candidates. A DOI and publisher link do not establish open access."""
+    work_types = ('journal-article', 'proceedings-article', 'posted-content')
+    params = urllib.parse.urlencode({'query.bibliographic': query, 'rows': min(limit, 50),
+                                     'filter': ','.join(f'type:{kind}' for kind in work_types),
+                                     'select': 'DOI,title,author,container-title,published,URL,is-referenced-by-count,type'})
+    request = urllib.request.Request(f'https://api.crossref.org/works?{params}',
+                                     headers={'User-Agent': USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            items = json.load(response)['message']['items']
+    except (OSError, ValueError, KeyError) as exc:
+        raise RuntimeError(f'Crossref request failed: {exc}') from exc
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    records = []
+    for item in items:
+        if item.get('type') not in work_types:
+            continue
+        title = next(iter(item.get('title') or []), '').strip()
+        if not title:
+            continue
+        date_parts = item.get('published', {}).get('date-parts') or []
+        year = date_parts[0][0] if date_parts and date_parts[0] else ''
+        authors = [' '.join(filter(None, (author.get('given'), author.get('family'))))
+                   for author in item.get('author', [])]
+        records.append({'title': title, 'authors': ', '.join(filter(None, authors)), 'year': str(year),
+                        'venue': next(iter(item.get('container-title') or []), ''),
+                        'doi': normalize_doi(item.get('DOI') or ''), 'url': item.get('URL') or '',
+                        'citation_source': 'Crossref', 'citations': str(item.get('is-referenced-by-count', '')),
+                        'citation_checked_on': today, 'oa_status': '', 'pdf_url': '',
+                        'downloaded_full_text': 'no', 'figure_inspected': 'no'})
+    return records
+
+
 def deduplicate_papers(papers: list[dict]) -> list[dict]:
     """Deduplicate DOI/title aliases and keep access links supplied by another provider."""
     known = {}
@@ -260,7 +293,7 @@ def search_papers(query: str, limit: int = 20, sources: list[str] | None = None,
     dt = _validate_diagram_type(diagram_type)
     if sources is None:
         sources = ['openalex', 'arxiv']
-    providers = {'openalex': fetch_openalex, 'arxiv': fetch_arxiv}
+    providers = {'openalex': fetch_openalex, 'arxiv': fetch_arxiv, 'crossref': fetch_crossref}
     streams = []
     errors = []
     fetch_limit = min(50, max(limit * 3, 25)) if oa_only else limit
@@ -300,7 +333,7 @@ def main():
     parser.add_argument('query', help='Search query for papers (e.g. "hybrid retrieval BM25 dense fusion")')
     parser.add_argument('--limit', type=int, default=20, help='Maximum number of papers to retrieve (default: 20)')
     parser.add_argument('--sources', default='openalex,arxiv',
-                        help='Comma-separated sources: openalex, arxiv (default: openalex,arxiv)')
+                        help='Comma-separated sources: openalex, arxiv, crossref (default: openalex,arxiv)')
     parser.add_argument('--diagram-type', choices=sorted(DIAGRAM_TYPE_TERMS.keys()), default=None,
                         help='Bias search toward papers containing a matching published diagram type')
     parser.add_argument('--oa-only', action='store_true', help='Only shortlist records with reported open access or a PDF link; verify access separately')

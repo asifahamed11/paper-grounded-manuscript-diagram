@@ -1,6 +1,26 @@
 {
   "title": "Paired imagery comparison and review handoff",
   "description": "Synthetic method. Panel A compares encoded imagery tokens. Panel B shows the checklist handoff and review state.",
+  "figure_contract": {
+    "claim": "The example presents token comparison and a separate review handoff in two panels.",
+    "reader_takeaway": "Follow the token comparison in panel A and the checklist handoff in panel B.",
+    "target_width_pt": 457.2,
+    "formats": [
+      "svg",
+      "pdf",
+      "png"
+    ],
+    "encodings": [
+      {
+        "cue": "An external actor passes a document through the review boundary.",
+        "elements": [
+          "nodes:steward",
+          "edges:submit",
+          "nodes:checklist"
+        ]
+      }
+    ]
+  },
   "canvas": {
     "width_pt": 457.2,
     "height_pt": 245,
@@ -292,6 +312,7 @@
         19
       ],
       "label": "(b) Review handoff",
+      "role": "presentation",
       "align": "left",
       "bold": true
     }

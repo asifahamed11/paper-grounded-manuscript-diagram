@@ -1,6 +1,26 @@
 {
   "title": "Study selection in a systematic review",
   "description": "An authoring example showing the screening, retrieval and eligibility stages of the PRISMA 2020 study selection workflow. The main path is on the left, with documented exits on the right.",
+  "figure_contract": {
+    "claim": "Screening, retrieval and eligibility each lead to documented selection exits.",
+    "reader_takeaway": "The left lane continues screening. The right lane records excluded or unavailable material.",
+    "target_width_pt": 348,
+    "formats": [
+      "svg",
+      "pdf",
+      "png"
+    ],
+    "encodings": [
+      {
+        "cue": "The eligibility diamond routes studies to the inclusion and exclusion branches.",
+        "elements": [
+          "nodes:assess",
+          "edges:eligible",
+          "edges:ineligible"
+        ]
+      }
+    ]
+  },
   "canvas": {
     "width_pt": 348,
     "font_pt": 9.2,
@@ -35,7 +55,7 @@
       "lane": "selection",
       "label": "Screen records",
       "detail": "Review titles and abstracts",
-      "fill": "#CCEEFF",
+      "fill": "#EAF4FA",
       "stroke_color": "#2B6CB0",
       "source_refs": [
         "prisma-reporting"
@@ -58,8 +78,8 @@
       "id": "screen-out",
       "lane": "recorded exits",
       "label": "Excluded at screening",
-      "fill": "#FFBBCC",
-      "stroke_color": "#9B4D6B",
+      "fill": "#FBE9E8",
+      "stroke_color": "#9A3E55",
       "source_refs": [
         "prisma-selection"
       ],
@@ -70,7 +90,7 @@
       "lane": "selection",
       "shape": "decision",
       "label": "Eligible?",
-      "fill": "#EEEEBB",
+      "fill": "#FEF5E6",
       "stroke_color": "#856404",
       "source_refs": [
         "prisma-selection"
@@ -81,8 +101,8 @@
       "id": "unavailable",
       "lane": "recorded exits",
       "label": "Reports not retrieved",
-      "fill": "#FFBBCC",
-      "stroke_color": "#9B4D6B",
+      "fill": "#FBE9E8",
+      "stroke_color": "#9A3E55",
       "source_refs": [
         "prisma-selection"
       ],
@@ -94,7 +114,7 @@
       "shape": "terminator",
       "label": "Include studies",
       "detail": "Record associated reports",
-      "fill": "#BBDDBB",
+      "fill": "#E6F5F0",
       "source_refs": [
         "prisma-selection"
       ],
@@ -106,8 +126,8 @@
       "lane": "recorded exits",
       "label": "Exclude reports",
       "detail": "Document reasons",
-      "fill": "#FFBBCC",
-      "stroke_color": "#9B4D6B",
+      "fill": "#FBE9E8",
+      "stroke_color": "#9A3E55",
       "source_refs": [
         "prisma-reporting"
       ],
@@ -168,7 +188,7 @@
     }
   ],
   "style": {
-    "theme": "paul-tol-pale",
+    "theme": "okabe-ito",
     "detail_font_pt": 8.5,
     "title_detail_gap_pt": 2.4,
     "arrow_scale": 7.0,

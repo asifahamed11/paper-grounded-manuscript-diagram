@@ -1,3 +1,5 @@
 # Local drawing and icon preparation.
 matplotlib>=3.8,<4
 Pillow>=10.0
+# Inspect dimensions and embedded fonts in rendered PDFs.
+pypdf>=5,<8

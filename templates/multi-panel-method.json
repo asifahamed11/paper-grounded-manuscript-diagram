@@ -10,7 +10,7 @@
     "math": true
   },
   "style": {
-    "theme": "paul-tol-muted",
+    "theme": "okabe-ito",
     "corner_radius_pt": 5,
     "line_width_pt": 0.75,
     "connector_width_pt": 1.15,
@@ -214,18 +214,18 @@
     "items": [
       {
         "label": "Clinical Registry",
-        "fill": "#EDF7FC",
-        "stroke_color": "#332288"
+        "fill": "#EAF4FA",
+        "stroke_color": "#0072B2"
       },
       {
         "label": "Molecular Assay",
         "fill": "#FFFFFF",
-        "stroke_color": "#4A5568"
+        "stroke_color": "#475569"
       },
       {
         "label": "Replicated Findings",
-        "fill": "#E9F4EC",
-        "stroke_color": "#117733"
+        "fill": "#E6F5F0",
+        "stroke_color": "#007B59"
       }
     ]
   }

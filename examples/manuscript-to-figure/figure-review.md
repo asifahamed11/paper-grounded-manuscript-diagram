@@ -27,4 +27,8 @@ The code ran on both example queries. Changing the fixed judgments changed the e
 
 ## Icons and export checks
 
-Five crisp pure-vector symbols (`database`, `search`, `layers`, `table`, `check`) identify the shared archive, lexical and dense retrieval, fused ranking, and evaluation metrics. Placing the icons beside the node titles keeps explanations balanced. The skill diagram is rendered with `scripts/render_diagram.py` (`--theme okabe-ito --require-sources --require-paper-figures`, `paper_figures_inspected >= 5`) at 6.5 inches width with 0 geometry errors, verified against SVG structural checks, and inspected alongside the baseline AI output in `assets/readme/hero-comparison.png`.
+Five vector symbols (`database`, `search`, `layers`, `table`, `check`)
+identify the inputs and operations in the archived comparison. The archived
+image records the two illustrated outputs. Use the commands in the
+[current quickstart](../../README.md#quickstart) to regenerate examples with
+complete sources and current QA receipts.

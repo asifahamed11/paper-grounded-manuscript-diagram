@@ -1,6 +1,26 @@
 {
   "title": "Illustrative sequential workflow",
   "description": "Demonstration only; replace these generic labels with verified study content.",
+  "figure_contract": {
+    "claim": "Every evaluation follows the declared method applied to audited inputs.",
+    "reader_takeaway": "Read top to bottom from source records to documented outcomes.",
+    "target_width_pt": 224,
+    "formats": [
+      "svg",
+      "pdf",
+      "png"
+    ],
+    "encodings": [
+      {
+        "cue": "A vertical arrow traces the handoff from audited inputs to the method.",
+        "elements": [
+          "nodes:prepare",
+          "edges:1",
+          "nodes:method"
+        ]
+      }
+    ]
+  },
   "canvas": {
     "width_pt": 224,
     "height_pt": 200,

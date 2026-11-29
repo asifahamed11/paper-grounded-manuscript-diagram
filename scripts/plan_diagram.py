@@ -7,6 +7,7 @@ from collections import defaultdict
 from copy import deepcopy
 from importlib.util import find_spec
 import json
+import math
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -148,17 +149,17 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                 auto_icons.append({'id': f"ic-{n['id']}", 'node': n['id'], 'vector_icon': n['vector_icon'], 'size_pt': n.get('icon_size_pt', [16, 16])})
         if auto_icons:
             spec['icons'] = auto_icons
-    if theme and 'theme' not in spec.get('style', {}):
-        spec.setdefault('style', {})['theme'] = theme
-    spec = apply_theme(spec)
+    spec = apply_theme(spec, theme)
     canvas = spec.setdefault('canvas', {})
     if not isinstance(canvas, dict):
         raise ValueError('canvas must be an object')
     width = number(canvas.get('width_pt', 360), 'canvas.width_pt')
     size = number(canvas.get('font_pt', 9), 'canvas.font_pt')
-    if width < 130 or size < 6:
+    if width < 130 or size < 5:
         raise ValueError('Automatic layouts need at least 130 pt of width and readable text')
     canvas.update(width_pt=width, font_pt=size)
+    minimum = number(canvas.get('min_font_pt', 8.5), 'canvas.min_font_pt')
+    note_size = max(minimum, size - .5)
     style = spec.setdefault('style', {})
     if not isinstance(style, dict):
         raise ValueError('style must be an object')
@@ -494,7 +495,8 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             edge.setdefault('meaning', 'Feedback iteration' if not edge.get('label') else edge.get('label'))
             if edge.get('label'):
                 edge_label = edge.pop('label')
-                notes.append(branch_note(edge_label, track_x, (uy + uh / 2 + vy + vh / 2) / 2, size, width, measure, math=edge.get('math'), avoid_x=track_x))
+                notes.append(branch_note(edge_label, track_x, (uy + uh / 2 + vy + vh / 2) / 2,
+                                         note_size, width, measure, edge=edge, avoid_x=track_x))
         max_r = max(nodes[n]['box'][0] + nodes[n]['box'][2] for n in nodes)
         use_left = skip_side == 'left' and not feedback_edges
         for s_idx, edge in enumerate(skip_edges):
@@ -534,7 +536,8 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             edge.setdefault('arrow', 'end')
             if edge_lbl:
                 edge_label = edge.pop('label')
-                notes.append(branch_note(edge_label, track_x, (uy + uh / 2 + vy + vh / 2) / 2, size, width, measure, math=edge.get('math'), avoid_x=track_x))
+                notes.append(branch_note(edge_label, track_x, (uy + uh / 2 + vy + vh / 2) / 2,
+                                         note_size, width, measure, edge=edge, avoid_x=track_x))
         for edge in adjacent_edges:
             start, finish = edge['from'], edge['to']
             x, y, w, h = nodes[start]['box']
@@ -551,12 +554,11 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                     edge_label = edge.pop('label', None)
                     if edge_label:
                         edge_math = edge.get('math')
-                        note_size = max(8.5, size - .5)
                         nw, nh = measure.box(edge_label, note_size, math=edge_math)
                         bh = nh + 3
                         note_y = (y + h / 2) - 3.5 - bh / 2
-                        notes.append(branch_note(edge_label, (x + w + tx) / 2, note_y, size, width, measure,
-                                                 math=edge_math, avoid_x=tx))
+                        notes.append(branch_note(edge_label, (x + w + tx) / 2, note_y, note_size, width, measure,
+                                                  edge=edge, avoid_x=tx))
                     continue
             if abs(sx - tx) < .2:
                 tx = sx
@@ -565,7 +567,6 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             edge_label = edge.pop('label', None)
             if edge_label:
                 edge_math = edge.get('math')
-                note_size = max(8.5, size - .5)
                 nw, nh = measure.box(edge_label, note_size, math=edge_math)
                 bw, bh = nw + 4, nh + 3
                 note_y = corridor_y - 3.5 - bh / 2
@@ -576,8 +577,8 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                         note_x = min(sx, tx) - 3.5 - bw / 2
                 else:
                     note_x = (sx + tx) / 2
-                notes.append(branch_note(edge_label, note_x, note_y, size, width, measure,
-                                         math=edge_math, avoid_x=sx, sx=sx, tx=tx))
+                notes.append(branch_note(edge_label, note_x, note_y, note_size, width, measure,
+                                         edge=edge, avoid_x=sx, sx=sx, tx=tx))
     all_x = [n['box'][0] + n['box'][2] for n in nodes.values()] + [p[0] for e in edges for p in e.get('points', [])]
     if max(all_x) + MARGIN > width:
         canvas['width_pt'] = round(max(all_x) + MARGIN, 3)
@@ -596,11 +597,10 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
     return validate_spec(spec)
 
 
-def branch_note(label, x, y, base, width, measure, *, math=None, avoid_x=None, sx=None, tx=None):
+def branch_note(label, x, y, size, width, measure, *, edge, avoid_x=None, sx=None, tx=None):
     if not isinstance(label, str) or not label.strip():
         raise ValueError('A branch label must be text')
-    size = max(8.5, base - .5)
-    label_width, label_height = measure.box(label, size, math=math)
+    label_width, label_height = measure.box(label, size, math=edge.get('math'))
     w, h = label_width + 4, label_height + 3
     clearance = 3.5
     left = x - w / 2
@@ -628,9 +628,9 @@ def branch_note(label, x, y, base, width, measure, *, math=None, avoid_x=None, s
                 left = avoid_x - clearance - w
 
     note = {'label': label, 'box': [round(left, 3), round(y - h / 2, 3), round(w, 3), round(h, 3)],
-            'font_pt': size, 'padding_pt': 1, 'text_color': MUTED}
-    if math:
-        note['math'] = True
+            'font_pt': size, 'padding_pt': 1, 'text_color': MUTED, 'source_refs': edge.get('source_refs', [])}
+    if 'math' in edge:
+        note['math'] = edge['math']
     return note
 
 
@@ -645,7 +645,8 @@ def port_coordinate(nodes, owner, peer, neighbours, axis):
     return origin + size * (.17 + .66 * (neighbours.index(peer) + .5) / len(neighbours))
 
 
-def choose_layout(method, asset_dir=None, *, dpi=600, theme=None, profile=None, fixed_width=False):
+def choose_layout(method, asset_dir=None, *, dpi=600, theme=None, profile=None, fixed_width=False,
+                  compare_layouts=False):
     """Try bounded layout variants, preserving relationships and explicit direction or lanes."""
     if not isinstance(method, dict):
         raise ValueError('The method file must contain a JSON object')
@@ -653,7 +654,7 @@ def choose_layout(method, asset_dir=None, *, dpi=600, theme=None, profile=None, 
     if not isinstance(canvas, dict):
         raise ValueError('canvas must be an object')
     requested = method.get('direction', 'auto')
-    width = number(canvas.get('width_pt', 360), 'canvas.width_pt') if fixed_width else None
+    width = number(canvas.get('width_pt', 360), 'canvas.width_pt') if fixed_width or compare_layouts else None
     variants = [('default', 'parent-position', requested, 'right')]
     if not method.get('lanes'):
         variants.append(('input-order', 'input', requested, 'right'))
@@ -663,6 +664,7 @@ def choose_layout(method, asset_dir=None, *, dpi=600, theme=None, profile=None, 
         variants.extend((direction, 'parent-position', direction, 'right') for direction in ('vertical', 'horizontal'))
 
     attempts = []
+    passing = []
     first_renderable = None
     seen = set()
     with TemporaryDirectory(prefix='diagram-layout-') as scratch:
@@ -690,9 +692,21 @@ def choose_layout(method, asset_dir=None, *, dpi=600, theme=None, profile=None, 
             attempts.append({'strategy': strategy, 'passed': report['passed_geometry_checks'],
                              'width_pt': actual_width, 'errors': report['errors']})
             if report['passed_geometry_checks']:
-                candidate['layout_plan'].update(selected_strategy=strategy, attempts=attempts)
-                return candidate
+                route_length = sum(math.dist(a, b) for edge in candidate.get('edges', [])
+                                   for a, b in zip(edge['points'], edge['points'][1:]))
+                score = (len(report.get('connector_crossings', [])),
+                         len(report['layout']['advisories']), round(route_length, 3),
+                         candidate['canvas']['height_pt'])
+                attempts[-1]['comparison'] = dict(zip(
+                    ('crossings', 'layout_advisories', 'connector_length_pt', 'height_pt'), score))
+                passing.append((score, strategy, candidate))
+                if not compare_layouts:
+                    break
 
+    if passing:
+        _, strategy, selected = min(passing, key=lambda option: option[0])
+        selected['layout_plan'].update(selected_strategy=strategy, attempts=attempts)
+        return selected
     if first_renderable is None:
         detail = attempts[0]['errors'][0] if attempts else 'No layout candidate was built.'
         raise ValueError(f'{detail} Use the explicit layout for related panels or re-route the connections.')
@@ -710,6 +724,7 @@ def main():
     parser.add_argument('--stem', default='method')
     parser.add_argument('--dpi', type=int, default=600)
     parser.add_argument('--preview-only', action='store_true')
+    parser.add_argument('--topology-preview', action='store_true', help='Also render a label-free print-size preview')
     parser.add_argument('--drawio', action='store_true')
     parser.add_argument('--tiff', action='store_true')
     parser.add_argument('--eps', action='store_true', help='Export vector EPS format')
@@ -725,7 +740,9 @@ def main():
     parser.add_argument('--require-design-review', action='store_true')
     parser.add_argument('--require-shape-review', action='store_true',
                         help='Require shape inventories and mapped choices for the method nodes')
+    parser.add_argument('--require-contract', action='store_true', help='Require a Figure Contract')
     parser.add_argument('--fixed-width', action='store_true', help='Reject layouts wider than the requested canvas')
+    parser.add_argument('--compare-layouts', action='store_true', help='Compare feasible layouts at the requested width')
     parser.add_argument('--doctor', action='store_true', help='Check which local tools are installed')
     args = parser.parse_args()
     if args.list_icons:
@@ -739,7 +756,7 @@ def main():
         return 0
     if args.doctor:
         packages = {name: find_spec(module) is not None for name, module in
-                    [('matplotlib','matplotlib'), ('Pillow','PIL'), ('PyMuPDF','pymupdf')]}
+                    [('matplotlib','matplotlib'), ('Pillow','PIL'), ('pypdf','pypdf'), ('PyMuPDF','pymupdf')]}
         print(json.dumps({'local_packages': packages, 'render_available': packages['matplotlib'] and packages['Pillow'],
                           'setup': 'python -m pip install -r requirements-render.txt'}, indent=2))
         return 0 if packages['matplotlib'] and packages['Pillow'] else 2
@@ -749,7 +766,7 @@ def main():
         def build():
             source = json.loads(args.method.read_text(encoding='utf-8-sig'))
             return choose_layout(source, args.method.parent, dpi=args.dpi, theme=args.theme,
-                                 profile=args.profile, fixed_width=args.fixed_width)
+                                 profile=args.profile, fixed_width=args.fixed_width, compare_layouts=args.compare_layouts)
         report = render(build, args.output_dir, stem=args.stem, dpi=args.dpi,
                         asset_dir=args.method.parent, preview_only=args.preview_only, drawio=args.drawio,
                         tiff=args.tiff, profile=args.profile, require_sources=args.require_sources,
@@ -757,8 +774,10 @@ def main():
                         min_paper_figures=args.min_paper_figures,
                         require_design_review=args.require_design_review,
                         require_shape_review=args.require_shape_review,
-                        eps=args.eps, theme=args.theme)
+                        eps=args.eps, theme=args.theme, require_contract=args.require_contract,
+                        topology_preview=args.topology_preview)
         print(json.dumps({'status': report['status'], 'exports': report['exports'], 'errors': report['errors'],
+                          **({'topology_preview': report['topology_preview']} if 'topology_preview' in report else {}),
                           'layout_plan': report.get('layout_plan')}, indent=2))
         return 0 if report['passed_geometry_checks'] else 1
     except (ValueError, OSError, ImportError) as error:

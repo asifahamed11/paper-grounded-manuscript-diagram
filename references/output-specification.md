@@ -20,6 +20,11 @@ Do not claim a file is editable unless the format and contents support editing.
 
 Use the native draw.io option for editable connections, and lossless TIFF when required by the venue. Keep the original JSON and inspect the native layout before sharing it. Include the current QA receipt and method source locators with the author's local editable package.
 
+Keep the Figure Contract in the source JSON. Include the exported file checks
+from `figure-01-qa.json`, the print-size preview and the manuscript caption.
+When you render through Draw.io Desktop, also retain the native preview and
+its receipt for the author.
+
 With optional raster icons, SVG/PDF text and shapes remain vector while embedded icons are bitmap assets. Include the prepared icons, portable source paths and [asset provenance](icon-workflow.md). Do not call the entire figure wholly vector or claim that a generated PNG became an editable vector symbol.
 
 ## 2. Research evidence

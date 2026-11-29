@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from html import escape
+import re
 import xml.etree.ElementTree as ET
 
 try:
@@ -37,12 +38,17 @@ def vertex(root, identifier, value, style, bounds, *, parent='1'):
     return cell
 
 
+def image_style_uri(data, media_type):
+    """Draw.io restores the Base64 marker after parsing style separators."""
+    return f'data:{media_type},' + base64.b64encode(data).decode('ascii')
+
+
 def write_drawio(spec, report, destination, icon_paths, color):
     """Create editable objects. The native editor can rewrap labels and reroute edges."""
     canvas = spec['canvas']
     design = spec.get('style', {})
     file = ET.Element('mxfile', host='drawio')
-    page = ET.SubElement(file, 'diagram', name='Figure')
+    page = ET.SubElement(file, 'diagram', name=spec['title'])
     model = ET.SubElement(page, 'mxGraphModel', page='1', pageScale='1', grid='0',
                           pageWidth=pixels(canvas['width_pt']), pageHeight=pixels(canvas['height_pt']),
                           background='#FFFFFF')
@@ -52,6 +58,8 @@ def write_drawio(spec, report, destination, icon_paths, color):
     nodes = {node['id']: node for node in spec['nodes']}
     native_ids = {identifier: f'node-{i}' for i, identifier in enumerate(nodes)}
     fonts = {record['id']: record for record in report['text']}
+    if any(record.get('math') for record in fonts.values()):
+        model.set('math', '1')
     connector_color = design.get('connector_color', 'black')
     line_width = pixels(design.get('line_width_pt', .85))
     connector_width = pixels(design.get('connector_width_pt', design.get('line_width_pt', .85)))
@@ -59,21 +67,31 @@ def write_drawio(spec, report, destination, icon_paths, color):
     font_stack = escape(f"'{family}',Arial,Helvetica,sans-serif", quote=True)
     round_style = '1' if design.get('connector_style','rounded') == 'rounded' else '0'
     ports = {str(record['id']): record for record in report['resolved_ports']}
-    arc_size_px = pixels(design.get('corner_radius_pt', 5))
+    corner_radius = design.get('corner_radius_pt', 5)
+    arc_size_px = pixels(corner_radius)
 
-    def label_html(text_id, *, bold=False):
+    def label_html(text_id, *, bold=False, measured=False):
         record = fonts[text_id]
-        label = escape(record['text']).replace('\n', '<br>')
+        label = record.get('display_text', record['text'])
+        if record.get('math'):
+            # Keep each measured expression together in MathJax's inline layout.
+            label = re.sub(r'(?<!\\)\$((?:\\.|[^$\\])+)(?<!\\)\$',
+                           lambda match: r'\({' + match[1] + r'}\)', label)
+            label = label.replace(r'\$', '$')
+        label = escape(label).replace('\n', '<br>')
         font_size = pixels(record['font_pt'])
         weight = 'bold' if bold else 'normal'
+        whitespace = 'white-space:nowrap;' if measured else ''
         color_attr = ''
-        if text_id.endswith(':detail'):
+        if 'badge_colors' in record:
+            color_attr = f'color:{record["badge_colors"]["text"]};'
+        elif text_id.endswith(':detail'):
             node_id = text_id[:-7]
             n = nodes.get(node_id, {})
             detail_col = n.get('detail_color', design.get('detail_color'))
             if detail_col:
                 color_attr = f'color:{color(detail_col)};'
-        return f'<div style="font-family:{font_stack};font-size:{font_size}px;font-weight:{weight};{color_attr}">{label}</div>'
+        return f'<div style="font-family:{font_stack};font-size:{font_size}px;font-weight:{weight};{whitespace}{color_attr}">{label}</div>'
 
     # Map each non-group node to its enclosing group container (if any)
     group_nodes = [node for node in spec['nodes'] if node.get('shape') == 'group']
@@ -130,15 +148,41 @@ def write_drawio(spec, report, destination, icon_paths, color):
 
         # Preserve the measured label positions for shapes with a reserved
         # text area or attached icon. Each label remains an editable text cell.
-        separate_text = (shape in SCIENTIFIC_SHAPES
+        text_ids = ([identifier+':title', identifier+':detail']
+                    if identifier+':title' in fonts else [identifier])
+        separate_text = (shape in SCIENTIFIC_SHAPES or node.get('badge') or node.get('accent')
+                         or any(fonts[text_id].get('math') for text_id in text_ids)
                          or any(icon.get('node_id') == identifier for icon in report['icons']))
         vertex(root, native_ids[identifier], '' if separate_text else label, style, node_bounds, parent=parent_id)
+        x, y, w, h = node['box']
+        accent = node.get('accent')
+        if accent:
+            accent_c = color(node.get('accent_color', node.get('stroke_color', design.get('connector_color', '#334E68'))))
+            inset = min(corner_radius, w / 4, h / 4)
+            bounds = ((.5, inset, 2.5, h - 2 * inset) if accent == 'left'
+                      else (inset, .5, w - 2 * inset, 2.5))
+            vertex(root, native_ids[identifier]+'-accent', '',
+                   f'rounded=1;fillColor={accent_c};strokeColor=none;', bounds,
+                   parent=native_ids[identifier])
+        badge_id = identifier + ':badge'
+        if badge_id in fonts:
+            badge = fonts[badge_id]
+            left, top, right, bottom = badge['bounds_pt']
+            bg = badge['badge_colors']['fill']
+            vertex(root, native_ids[identifier]+'-badge', label_html(badge_id, bold=True),
+                   f'rounded=1;fillColor={bg};strokeColor=none;html=1;spacing=0;',
+                   (left - x, top - y, right - left, bottom - top), parent=native_ids[identifier])
         if separate_text:
-            x, y, _, _ = node['box']
-            text_ids = ([identifier+':title', identifier+':detail']
-                        if identifier+':title' in fonts else [identifier])
             for j, text_id in enumerate(text_ids):
-                a, b, c, d = fonts[text_id]['bounds_pt']
+                record = fonts[text_id]
+                a, b, c, d = record['bounds_pt']
+                text_width = c - a + 2
+                text_x = a - x - 1
+                if record.get('math') and node.get('align', 'center') == 'center':
+                    midpoint = (a + c) / 2 - x
+                    width_limit = 2 * min(midpoint, w - midpoint)
+                    text_width = max(text_width, width_limit - 2)
+                    text_x = midpoint - text_width / 2
                 col = fg
                 if text_id.endswith(':detail'):
                     d_col = node.get('detail_color', design.get('detail_color'))
@@ -147,8 +191,8 @@ def write_drawio(spec, report, destination, icon_paths, color):
                 child_text_style = (f'text;strokeColor=none;fillColor=none;html=1;whiteSpace=nowrap;align={node.get("align", "center")};'
                                     f'verticalAlign=middle;spacing=0;fontFamily={family};fontColor={col};')
                 bold = text_id.endswith(':title') or (text_id == identifier and node.get('bold', False))
-                vertex(root, native_ids[identifier]+f'-text-{j}', label_html(text_id, bold=bold),
-                       child_text_style, (a-x-1, b-y, c-a+2, d-b), parent=native_ids[identifier])
+                vertex(root, native_ids[identifier]+f'-text-{j}', label_html(text_id, bold=bold, measured=True),
+                       child_text_style, (text_x, b-y, text_width, d-b), parent=native_ids[identifier])
 
     for i, edge in enumerate(spec.get('edges', [])):
         identifier = str(edge.get('id', i))
@@ -197,23 +241,19 @@ def write_drawio(spec, report, destination, icon_paths, color):
         orig_icon = next((ic for ic in spec.get('icons', []) if ic.get('id') == icon.get('id')), icon)
         if icon.get('vector_icon'):
             try:
-                from .vector_icons import as_data_uri
+                from .vector_icons import as_svg
             except ImportError:
                 try:
-                    from scripts.vector_icons import as_data_uri
+                    from scripts.vector_icons import as_svg
                 except ImportError:
-                    from vector_icons import as_data_uri
+                    from vector_icons import as_svg
             vcol = color(orig_icon.get('color', orig_icon.get('stroke_color', connector_color)))
-            payload = as_data_uri(icon['vector_icon'], stroke=vcol)
-            style = f'shape=image;imageAspect=1;image={payload};'
+            payload = image_style_uri(as_svg(icon['vector_icon'], stroke=vcol).encode('utf-8'), 'image/svg+xml')
         elif icon.get('format') == 'vector-svg' or str(orig_icon.get('path', '')).lower().endswith('.svg'):
-            svg_bytes = icon_paths[icon['id']].read_bytes()
-            b64_svg = base64.b64encode(svg_bytes).decode('ascii')
-            payload = f'data:image/svg+xml;base64,{b64_svg}'
-            style = f'shape=image;imageAspect=1;image={payload};'
+            payload = image_style_uri(icon_paths[icon['id']].read_bytes(), 'image/svg+xml')
         else:
-            payload = base64.b64encode(icon_paths[icon['id']].read_bytes()).decode('ascii')
-            style = f'shape=image;imageAspect=1;image=data:image/png;base64,{payload};'
+            payload = image_style_uri(icon_paths[icon['id']].read_bytes(), 'image/png')
+        style = f'shape=image;imageAspect=1;image={payload};'
         vertex(root, f'icon-{i}', '', style, (x-nx, y-ny, right-x, bottom-y), parent=native_ids.get(owner, '1'))
 
     if 'legend' in spec:

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added the Figure Contract, label-free previews, and fixed-width comparison of layout candidates.
+- Counted published paper inspections from declared inspection records and extended study evidence checks to scientific annotations and legends.
+- Fixed native Draw.io icon and math serialization, retained editable badges and accents, and added local Desktop preview verification.
+- Added connector contrast, per-format export inspection, deterministic vector outputs, and corrected the Nature and PLOS ONE profile checks.
+- Consolidated the bundled presets to Okabe–Ito and monochrome. Added optional Crossref metadata discovery and a reference rendering environment.
+
 - Added seven role-based shapes with measured labels, contour-aware connectors, and editable Draw.io stencils.
 - Added per-figure shape inventories and checked placement mappings, with a five-paper multiscale example.
 - Added figure-type planning, traceable reader checks, and a sourced multiscale example.

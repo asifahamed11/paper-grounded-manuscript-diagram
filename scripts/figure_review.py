@@ -1,6 +1,7 @@
 """Validate local figure-review records and the elements they describe."""
 from __future__ import annotations
 
+import math
 import re
 from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 
@@ -8,6 +9,7 @@ from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 METHOD_KINDS = {'method', 'code', 'dataset'}
 DOI = re.compile(r'10\.[0-9]{4,9}/[^\s<>]+', re.IGNORECASE)
 ARXIV = re.compile(r'(?:[0-9]{4}\.[0-9]{4,5}|[a-z.-]+/[0-9]{7})(?:v[0-9]+)?', re.IGNORECASE)
+FIGURE_FORMATS = frozenset({'svg', 'pdf', 'png', 'drawio', 'eps', 'tiff'})
 
 
 def has_text(value):
@@ -86,6 +88,22 @@ def paper_records(sources):
     return [group['ids'] for group in groups], incomplete
 
 
+def reported_inspections(sources, papers):
+    """Read declared inspections for identifiable figure records without fetching papers."""
+    states = {}
+    for group in papers:
+        for sid in group:
+            entry = sources[sid]
+            if 'inspection' not in entry:
+                continue
+            inspection = entry['inspection']
+            if (not isinstance(inspection, dict) or not has_text(inspection.get('location'))
+                    or inspection.get('publication') not in ('published', 'preprint', 'unverified')):
+                raise ValueError(f'{sid}.inspection requires a location and published, preprint, or unverified status')
+            states[sid] = inspection['publication']
+    return states
+
+
 def _elements(row, known, where):
     ids = row.get('elements', [])
     if not isinstance(ids, list) or any(not isinstance(key, str) or key not in known for key in ids):
@@ -155,7 +173,32 @@ def validate_shape_choices(choices, inventories, paper_ids, node_shapes, support
     }
 
 
-def validate_design_review(review, elements, supported, sources, papers, node_shapes):
+def validate_contract(contract, elements, width_pt):
+    """Check the stated communication goal, encodings and delivery dimensions."""
+    if not isinstance(contract, dict) or not all(
+            has_text(contract.get(field)) for field in ('claim', 'reader_takeaway')):
+        raise ValueError('figure_contract requires a claim and reader_takeaway')
+    width = contract.get('target_width_pt')
+    if (isinstance(width, bool) or not isinstance(width, (int, float)) or not math.isfinite(width)
+            or width <= 0 or not math.isclose(width, width_pt, rel_tol=0, abs_tol=.001)):
+        raise ValueError('figure_contract.target_width_pt must match canvas.width_pt')
+    formats = contract.get('formats')
+    if (not isinstance(formats, list) or not formats
+            or any(not isinstance(item, str) or item not in FIGURE_FORMATS for item in formats)
+            or len(set(formats)) != len(formats)):
+        raise ValueError(f'figure_contract.formats requires distinct choices from {", ".join(sorted(FIGURE_FORMATS))}')
+    encodings = contract.get('encodings')
+    if not isinstance(encodings, list) or not encodings:
+        raise ValueError('figure_contract.encodings requires at least one visual cue')
+    for row in encodings:
+        if (not isinstance(row, dict) or not has_text(row.get('cue'))
+                or not _elements(row, elements, 'Each figure encoding')):
+            raise ValueError('Each figure encoding requires a cue and the elements it uses')
+    return {'status': 'records_valid', **{field: contract[field]
+            for field in ('claim', 'reader_takeaway', 'target_width_pt', 'formats', 'encodings')}}
+
+
+def validate_design_review(review, elements, supported, inspections, papers, node_shapes):
     """Check review mappings. Visual inspection and claim support remain human judgments."""
     if not isinstance(review, dict) or not has_text(review.get('reader_question')):
         raise ValueError('design_review needs a reader_question')
@@ -192,25 +235,23 @@ def validate_design_review(review, elements, supported, sources, papers, node_sh
         reason = has_text(row.get('omission_reason'))
         if bool(ids) == reason:
             raise ValueError(f'{where} must map to elements or explain its omission: {sid}')
-        inspection = sources[sid].get('inspection')
-        if (not isinstance(inspection, dict) or not has_text(inspection.get('location'))
-                or inspection.get('publication') not in ('published', 'preprint', 'unverified')):
+        if sid not in inspections:
             raise ValueError(f'{where} needs a reported inspection location and publication status: {sid}')
         seen.add(sid)
-        if inspection['publication'] == 'published':
+        if inspections[sid] == 'published':
             published.add(sid)
         if 'shapes' in row:
             inventories[sid] = shape_inventory(row, sid)
 
     shape_review = None
     if inventories or 'shape_choices' in review:
-        shape_review = validate_shape_choices(review.get('shape_choices', []), inventories, paper_ids,
+        shape_review = validate_shape_choices(review.get('shape_choices', []), inventories, inspections.keys(),
                                               node_shapes, supported)
     return {
         'reader_checks': len(checks),
         'mapped_precedents': len(seen),
         'reported_published_papers': sum(bool(published.intersection(group)) for group in papers),
-        'unmapped_figure_sources': sorted(paper_ids - seen),
+        'unmapped_figure_sources': sorted(inspections.keys() - seen),
         'shape_review': shape_review,
         'status': 'records_valid',
     }

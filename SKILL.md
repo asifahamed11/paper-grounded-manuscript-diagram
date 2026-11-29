@@ -1,6 +1,7 @@
 ---
 name: paper-grounded-manuscript-diagram
 description: Create or refine editable research diagrams from a manuscript, method, code, or existing figure. Covers scientific workflows, model and system architecture, conceptual diagrams, and multi-panel compositions. Use comparable published figures for design decisions when applicable. Route map and quantitative plot creation to their dedicated tools.
+license: MIT
 ---
 
 # Paper-Grounded Manuscript Diagram
@@ -9,18 +10,23 @@ Deliver an original, readable figure at its intended print size. The study's
 manuscript, code, and data support the scientific content. Published figures
 inform how to communicate that content. Keep unpublished material local and
 send only public topic or bibliographic queries to external services.
+The renderer uses local Python 3.10+. Draw.io Desktop is optional for native
+preview. Start from supplied sources to work offline.
 
 ## Decide what the figure must explain
 
 - Determine the reader's question, what has to be visible to answer it, the
-  target width, and the required output formats. Choose overview, mechanism
+  target width, and the required output formats. For a new figure, write a
+  [Figure Contract](references/figure-planning.md#record-the-figure-contract)
+  with its claim, takeaway and visual cues. Choose overview, mechanism
   detail, or both. Use more than one panel when separate views help the reader
   follow the study at the target size.
 - Choose a recipe in [figure planning](references/figure-planning.md).
   Architecture, decision flow, association, and chronology use different
   relations. A multi-panel figure can combine several kinds of view.
 - Record the important components and relationships with local manuscript or
-  code locators before styling. A connection the reader must trace needs a
+  code locators before styling. Link scientific annotations and legend claims
+  to the same evidence. A connection the reader must trace needs a
   drawn edge or an explicit handoff between panels. Keep supported operations,
   units, counts, and data roles intact. Ask about missing facts only when the
   answer materially affects the figure.
@@ -63,7 +69,8 @@ send only public topic or bibliographic queries to external services.
   physical width before selecting one.
 - Use [design conventions](references/diagram-conventions.md) and
   [print styling](references/design-system.md) for the chosen figure. Use
-  shape, grouping, annotation, or line style when it conveys information.
+  Okabe–Ito accents or a monochrome palette. Use shape, grouping, annotation,
+  or line style when it conveys information.
   Use `--list-shapes` to discover native shapes for feature stacks, matrices,
   operators, documents, external actors, states, and timeline events.
   Keep illustrations and icons limited to those that help identify a real
@@ -72,17 +79,15 @@ send only public topic or bibliographic queries to external services.
 ## Verify and deliver
 
 - For a new figure with supplied study evidence, include `design_review` and
-  run `--require-sources --require-design-review --require-shape-review`.
-  When an applicable
-  minimum of inspected published examples is met, add
+  run `--require-contract --require-sources --require-design-review --require-shape-review`.
+  When the planned minimum of inspected published examples is met, add
   `--require-paper-figures --min-paper-figures N`. If access falls short,
   preserve the real records, report the shortfall and use the applicable checks.
 - Inspect the full render and the print-size view. Answer the reader checks
   using the drawing, then verify each important relationship against the
-  study. Report scientific, paper-inspection, and geometry checks as separate
-  results. See the [QA guide](references/quality-assurance.md).
-- Deliver the editable source and the formats the user or venue requires.
-  The local tools produce SVG, PDF and PNG, with optional Draw.io, EPS or TIFF.
-  Check any separately requested editable export in its intended viewer if
-  available. For a shape review, summarize the observed forms per figure and
-  which nodes adopted them. See the [output guide](references/output-specification.md).
+  study. Use `--topology-preview` to check whether branching and grouping
+  remain clear with the labels hidden. See the [QA guide](references/quality-assurance.md).
+- Deliver the editable source, the requested formats and the per-format receipt.
+  For Draw.io, use the [native preview check](references/rendering.md#native-drawio-check)
+  when Desktop is installed. Record which files you opened, what the evidence
+  supports, and any gaps. See the [output guide](references/output-specification.md).
