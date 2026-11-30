@@ -128,6 +128,10 @@ def write_drawio(spec, report, destination, icon_paths, color):
         base_shape = drawio_stencil(shape) if shape in SCIENTIFIC_SHAPES else SHAPES[shape]
         if shape == 'group' and dash_override:
             base_shape = base_shape.replace('dashed=1;', dash_override)
+        if 'title_band_fill' in node:
+            title_size = pixels(node.get('label_height_pt', 34))
+            base_shape += f'shape=swimlane;horizontal=1;startSize={title_size};swimlaneFillColor={bg};swimlaneLine=0;'
+            bg = color(node['title_band_fill'])
         style = (base_shape + arc_style + shadow_style + f'fillColor={bg};strokeColor={stroke};strokeWidth={line_width};'
                  f'fontFamily={family};fontColor={fg};html=1;whiteSpace=wrap;'
                  f'align={node.get("align", "center")};spacing=3;')
@@ -150,7 +154,7 @@ def write_drawio(spec, report, destination, icon_paths, color):
         # text area or attached icon. Each label remains an editable text cell.
         text_ids = ([identifier+':title', identifier+':detail']
                     if identifier+':title' in fonts else [identifier])
-        separate_text = (shape in SCIENTIFIC_SHAPES or node.get('badge') or node.get('accent')
+        separate_text = (shape in SCIENTIFIC_SHAPES or node.get('badge') or node.get('accent') or 'title_band_fill' in node
                          or any(fonts[text_id].get('math') for text_id in text_ids)
                          or any(icon.get('node_id') == identifier for icon in report['icons']))
         vertex(root, native_ids[identifier], '' if separate_text else label, style, node_bounds, parent=parent_id)
@@ -193,6 +197,10 @@ def write_drawio(spec, report, destination, icon_paths, color):
                 bold = text_id.endswith(':title') or (text_id == identifier and node.get('bold', False))
                 vertex(root, native_ids[identifier]+f'-text-{j}', label_html(text_id, bold=bold, measured=True),
                        child_text_style, (text_x, b-y, text_width, d-b), parent=native_ids[identifier])
+
+    for i, divider in enumerate(spec.get('dividers', [])):
+        fill = color(divider.get('color', '#C4CAD1'))
+        vertex(root, f'divider-{i}', '', f'strokeColor=none;fillColor={fill};', divider['box'])
 
     for i, edge in enumerate(spec.get('edges', [])):
         identifier = str(edge.get('id', i))

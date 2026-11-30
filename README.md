@@ -69,6 +69,13 @@ before adapting a design convention. Use
 [`design_review`](references/method-to-figure.md#trace-content-and-design-choices)
 to record where each studied relationship and adopted convention appears.
 
+When an approved image generator is available, the agent can review an
+[ImageGen concept](references/imagegen-preview.md) before laying out a new
+diagram. It records corrections, takes the selected icons from one white
+sheet generated from that reference, and compares the final figure at the
+same width when matching a concept. The optional generator follows the
+host's terms. Editable assembly and validation run locally.
+
 The Python tools rank metadata, prepare review pages, plan routes, render, and
 check export geometry. An author or agent inspects the publications and the
 figure at print size and checks the scientific claims against the study.

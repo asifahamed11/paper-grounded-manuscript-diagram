@@ -105,6 +105,22 @@ class CutoutTests(unittest.TestCase):
         with Image.open(self.output) as out:
             self.assertEqual(out.getpixel((15,15)),(0,114,178,128))
 
+    def test_sheet_crop_extracts_only_one_cell_and_records_bounds(self):
+        sheet = Image.new('RGB', (160, 80), 'white')
+        drawing = ImageDraw.Draw(sheet)
+        drawing.rectangle((20, 20, 59, 59), fill='blue')
+        drawing.ellipse((100, 20, 139, 59), fill='green')
+        sheet.save(self.source)
+        with self.assertRaisesRegex(ValueError, 'Sheet crop must fit'):
+            P.prepare(self.source, self.output, crop=(80, 0, 161, 80))
+        report = P.prepare(self.source, self.output, crop=(80, 0, 160, 80))
+        self.assertEqual(report['sheet_size_px'], [160, 80])
+        self.assertEqual(report['sheet_crop_bbox_px'], [80, 0, 160, 80])
+        with Image.open(self.output) as cutout:
+            self.assertEqual(cutout.size, (56, 56))
+            self.assertEqual(cutout.getpixel((28, 28)), (0, 128, 0, 255))
+            self.assertNotIn((0, 0, 255, 255), set(cutout.getdata()))
+
     def test_single_colour_matte_recovers_alpha_without_white_halo(self):
         foreground = (0,114,178)
         image = Image.new('RGBA',(60,60),'white')

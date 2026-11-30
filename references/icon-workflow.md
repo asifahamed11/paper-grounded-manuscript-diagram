@@ -6,29 +6,41 @@ Use this mode when icons make an actual research entity or activity easier to re
 
 Inspect the relevant paper figures, not just their abstracts. If the task requests five or six papers, review that many where legally accessible and disclose shortfalls; an example count is not a new universal minimum. Record paper/figure/page, what the icon communicates, and which choice it informs. Do not copy a paper's artwork or assume its objects, devices, methods or participants exist in the supplied study.
 
-Make a small asset plan: unique semantic ID, meaning, destination nodes, final size, palette, visual style and evidence/rationale. Reuse one asset for repeated identical meanings. Generate exactly the distinct assets needed; do not generate a decorative sheet of unrelated symbols. A manuscript about weather might need a weather-record symbol; it does not automatically need a mosquito, patient, map or laboratory icon. The same principle applies to engineering, education, ecology and other fields.
+Make a small asset plan: unique semantic ID, meaning, destination nodes, final size, palette, visual style and evidence/rationale. When using an [ImageGen concept](imagegen-preview.md), start from its reviewed symbol inventory. Reuse one asset for repeated identical meanings. Generate exactly the distinct assets needed; do not generate a decorative sheet of unrelated symbols. A manuscript about weather might need a weather-record symbol; it does not automatically need a mosquito, patient, map or laboratory icon. The same principle applies to engineering, education, ecology and other fields.
 
 Check the host's available tools and permissions. Prefer its native image-generation capability when generation is authorised. This workflow does not imply permission for paid APIs, new accounts, model installs or private uploads. Send a minimal generic icon description; keep unpublished text, figures, data and proprietary device details local. If generation is unavailable, use an existing permitted asset, a simple locally authored vector symbol, or omit icons, and report the choice. Do not pretend that a fixture or local vector was AI-generated.
 
-## Generate a coherent set
+## Generate one white sheet
 
-One unique icon per file/call is the reliable default. Use a common art direction across all calls, and a supplied style reference when the host supports it. Do not rely on a multi-icon collage that later requires guessed cuts.
+When the selected icons appear in an approved image, pass that image as a
+reference input to the generator and identify the chosen icons by their
+visible locations. Ask for their actual silhouette, palette, line weight and
+internal details to be preserved. If the tool cannot take that reference
+within the task's disclosure scope, use a permitted local extraction or
+continue with the allowed icon alternatives.
+
+Put all selected icons on one plain white sheet, with one icon per cell and a shared art direction. Use a single row for a small set or a grid for a larger one. Assign each semantic ID to a specific row and column. Leave wide, uninterrupted white gutters and outer margins. Omit text, numbering, separators and shared shadows that would interfere with extraction.
 
 Reusable prompt structure (replace fields from the asset plan):
 
-> Create one professional, clean scientific diagram icon representing [entity/activity], for [generic context]. Flat vector-like artwork with rounded stroke ends and joins, restrained detail, consistent [stroke/filled style], front-facing or [chosen perspective]. Use only [exact foreground palette hex values] and [outline colour]. Centred on a uniform pure white #FFFFFF background with generous empty margin on every side. No text, letters, numbers, logo, watermark, border tile, gradient, texture, glow, drop shadow, 3D rendering or additional objects. The silhouette must remain recognisable at [final size] points. Preserve [scientifically necessary feature]. Match [set's style reference] if provided.
+> From the attached reference, isolate [icon beside label and panel position]. Preserve [its distinctive silhouette, visible internal marks and colours] and place it in [sheet row, column]. Repeat for every specified icon. Put the set on one pure white #FFFFFF sheet with [rows × columns], generous white margins, wide unmarked gutters and one icon per cell. Keep the reference art direction and make each symbol readable at [print size]. Include each specified icon exactly once. Remove the reference's surrounding text, arrows, cards and panels from the output.
 
-Generate on white as requested. If the host returns genuine transparency, keep the alpha rather than flattening it and removing it again. Inspect each raw icon: correct meaning, no invented anatomy/equipment detail, exact family/perspective, consistent stroke/visual weight, useful detail at print size. Reject confusing or cluttered assets. Use a bounded targeted revision when needed; do not keep spending on cosmetic retries indefinitely.
+Inspect the sheet alongside its reference before extraction. Confirm count, cell positions, accurate meaning and fidelity of shape, colours and defining marks. Check that gutters are empty and each icon stays within its crop boundary. If problems prevent extraction or change the visible meaning, revise the sheet with specific corrections. Retain one approved raw sheet and record the actual crop bounds for each tile.
 
 ## Remove white without destroying white details
 
-Keep originals. Never globally delete every white pixel: white interiors can belong to the subject. No automatic method guarantees a perfect cutout for every icon.
+Keep the raw sheet. Crop each tile with white space on all four edges and no part of its neighbours, then prepare it individually. Never globally delete every white pixel: white interiors can belong to the subject. No automatic method guarantees a perfect cutout for every icon.
 
 The bundled `scripts/prepare_icon.py` uses Pillow only and never downloads anything:
 
 ```sh
-python scripts/prepare_icon.py raw/weather.png --output assets/weather.png
+python scripts/prepare_icon.py raw/icon-sheet.png --crop 0 0 800 800 --output assets/weather.png
 ```
+
+Set `--crop LEFT TOP RIGHT BOTTOM` to the inspected tile bounds in oriented
+sheet pixels, with right and bottom excluded. The receipt records the raw
+sheet hash, tile bounds and cutout hash. Omit the option for an existing
+single-icon asset. A supplied mask must match the tile after extraction.
 
 `auto` preserves existing transparency; otherwise it removes **border-connected** near-white exterior (default tolerance 8/255), trims by the alpha bounds and adds eight transparent pixels of margin. A nonuniform border, clipped foreground, blank result or opaque output fails. White enclosed details remain. Enclosed background holes and antialias halos may need a mask, a targeted regeneration, or vector replacement; do not silently raise tolerance until pale features vanish.
 
@@ -88,4 +100,4 @@ Paths are relative to the JSON specification directory and must stay inside it. 
 
 Inspect raw image, prepared cutout, a coloured-node composite, full figure and actual print-size figure. Check halos, white rectangles, jagged edges, missing interior features, unintended detached marks, recognisability and palette/weight consistency. A successful mask/geometry check does not prove semantic correctness or visual quality.
 
-Deliver the figure, prepared assets, reproducible source and an asset ledger: semantic ID, prompt or local source, generator/model when known, source terms when relevant, output hashes, background operation and actual visual review. Note any required AI-use disclosure for the target venue. State separately what was generated, locally authored, model-processed, automatically checked and visually inspected.
+Deliver the figure, prepared assets, reproducible source and an asset ledger: semantic ID, placement, sheet prompt and path or other local source, crop bounds, generator/model when known, source terms when relevant, output hashes, background operation and actual visual review. Note any required AI-use disclosure for the target venue. Distinguish generation, local authoring, automated checks and visual inspection.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added an optional ImageGen concept step with figure-specific briefs, a correction record, and one reference-based white icon sheet. Added measured layout matching and fixed-width review when the concept is the visual target.
+- Added local icon sheet cropping, editable group title bands and dividers, and selectable math font sets.
+- Fixed default detail text sizing to respect the canvas minimum while preserving explicit font sizes.
 - Added the Figure Contract, label-free previews, and fixed-width comparison of layout candidates.
 - Counted published paper inspections from declared inspection records and extended study evidence checks to scientific annotations and legends.
 - Fixed native Draw.io icon and math serialization, retained editable badges and accents, and added local Desktop preview verification.

@@ -15,6 +15,17 @@ A figure is complete only after both scientific and visual checks have been perf
 - [ ] Map location, boundary, CRS, coordinates, and mapped features are verified.
 - [ ] Abbreviations and terminology match the manuscript.
 
+For an [ImageGen concept](imagegen-preview.md), compare the final render with
+its correction record. Verify the actual fix for each scientific or visual
+error, and confirm that adopted design and icon choices carry the intended
+meaning at print size.
+
+When the concept is the visual target, inspect it beside the export at the
+same width. Check panel proportions, typography, prominent bounds and
+connector orientation against the reference measurements. Treat changes in
+reading order or icon footprint as review findings even when the geometry
+checks pass.
+
 ## 2. Visual quality
 
 - [ ] One clear reading path or hierarchy is visible.

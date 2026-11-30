@@ -92,6 +92,35 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(report['connector_contrast'][0]['minimum_ratio'], 1)
         self.assertTrue(any('route background' in error for error in report['errors']))
 
+    def test_default_theme_details_respect_the_canvas_font_minimum(self):
+        spec = minimal()
+        spec['canvas'].update(font_pt=9, min_font_pt=8.5)
+        spec['style'] = {'theme': 'okabe-ito'}
+        spec['nodes'][0]['detail'] = 'Reviewed locally'
+        report = self.draw(spec)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        detail = next(t for t in report['text'] if t['id'] == 'a:detail')
+        self.assertEqual(detail['font_pt'], 8.5)
+        spec['style']['detail_font_pt'] = 8
+        self.assertEqual(R.apply_theme(spec)['style']['detail_font_pt'], 8)
+
+    def test_group_title_band_contrast_and_editable_divider(self):
+        spec = minimal()
+        spec['nodes'][0].update(shape='group', label_height_pt=21, title_band_fill='#005A8A',
+                                container_fill='white', text_color='white', align='left',
+                                padding_pt=2, title_inset_pt=9)
+        spec['dividers'] = [{'box': [20, 74, 85, .65], 'color': '#C4CAD1'}]
+        with tempfile.TemporaryDirectory() as tmp:
+            report = R.render(spec, tmp, dpi=150, drawio=True)
+            self.assertTrue(report['passed_geometry_checks'], report['errors'])
+            label = next(t for t in report['text'] if t['id'] == 'a')
+            self.assertGreater(label['contrast'], 4.5)
+            cells = ET.parse(Path(tmp) / 'figure-01.drawio')
+            group = cells.find('.//mxCell[@id="node-0"]')
+            self.assertIn('shape=swimlane;', group.get('style'))
+            self.assertIn('fillColor=#005A8A;', group.get('style'))
+            self.assertIsNotNone(cells.find('.//mxCell[@id="divider-0"]'))
+
     def test_reproducible_vectors_and_actual_export_inventory(self):
         from PIL import Image, ImageChops
         spec = minimal()

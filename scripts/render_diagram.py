@@ -281,6 +281,8 @@ def validate_spec(spec):
         raise ValueError('canvas.font_family must be a nonempty font family')
     if 'math' in canvas and not isinstance(canvas['math'], bool):
         raise ValueError('canvas.math must be true or false')
+    if canvas.get('math_fontset', 'dejavusans') not in ('dejavusans', 'dejavuserif', 'stix', 'cm'):
+        raise ValueError('canvas.math_fontset must be dejavusans, dejavuserif, stix or cm')
     style=spec.get('style',{})
     if not isinstance(style,dict):raise ValueError('style must be an object')
     style_keys = {'corner_radius_pt', 'connector_radius_pt', 'line_width_pt', 'connector_width_pt',
@@ -352,6 +354,14 @@ def validate_spec(spec):
             if node.get('shape') != 'group':
                 raise ValueError(f"Node {node['id']} container_fill is only supported on group shapes")
             color(node['container_fill'])
+        if 'title_band_fill' in node:
+            if node.get('shape') != 'group' or node.get('label_height_pt', 34) >= h:
+                raise ValueError(f"Node {node['id']} needs a group title band shorter than its box")
+            color(node['title_band_fill'])
+        if 'title_inset_pt' in node:
+            inset = number(node['title_inset_pt'], 'title_inset_pt')
+            if 'title_band_fill' not in node or node.get('align') != 'left' or not 0 <= inset < w / 2:
+                raise ValueError('title_inset_pt needs a left-aligned group title band and room inside its box')
         if 'border_style' in node:
             if node.get('shape') != 'group':
                 raise ValueError(f"Node {node['id']} border_style is only supported on group shapes")
@@ -425,6 +435,16 @@ def validate_spec(spec):
         if not isinstance(note.get("label"), str) or not note["label"].strip():
             raise ValueError("Annotation label is required")
         validate_label_style(note, 'Annotation')
+    dividers = spec.get('dividers', [])
+    if not isinstance(dividers, list):
+        raise ValueError('dividers must be a list')
+    for divider in dividers:
+        if not isinstance(divider, dict):
+            raise ValueError('Each divider must be an object')
+        x, y, w, h = box(divider.get('box'), 'divider')
+        if x < 0 or y < 0 or x+w > width or y+h > height:
+            raise ValueError('Divider lies outside the canvas')
+        color(divider.get('color', '#C4CAD1'))
     icons = spec.get('icons', [])
     if not isinstance(icons, list):raise ValueError('icons must be a list')
     icon_ids = set()
@@ -1002,7 +1022,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
     if requested_font != 'auto' and font != requested_font:report['warnings'].append(f'Font unavailable; substituted {font}')
     salt = hashlib.sha256(json.dumps(spec, sort_keys=True).encode('utf-8')).hexdigest()
     rc={'font.family':font,'svg.fonttype':'none','pdf.fonttype':42,'ps.fonttype':42,'savefig.facecolor':'white',
-        'svg.image_inline':True,'svg.hashsalt':salt,'mathtext.fontset':'dejavusans'}
+        'svg.image_inline':True,'svg.hashsalt':salt,'mathtext.fontset':canvas.get('math_fontset','dejavusans')}
     if profile == 'plos-one':
         rc.update({'mathtext.fontset': 'custom', 'mathtext.fallback': None,
                    'mathtext.rm': font, 'mathtext.it': f'{font}:italic', 'mathtext.bf': f'{font}:bold',
@@ -1047,6 +1067,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             # Build semantic silhouettes first; z-order keeps connectors behind them.
             shape_paths={}
             backdrops = []
+            for divider in spec.get('dividers', []):
+                dx, dy, dw, dh = divider['box']
+                ax.add_patch(Rectangle((dx, dy), dw, dh, facecolor=color(divider.get('color', '#C4CAD1')),
+                                       edgecolor='none', zorder=.8))
             for n in spec['nodes']:
                 x,y,w,h=n['box'];shape=n.get('shape','process');fill=color(n.get('fill','white'))
                 stroke = color(n.get('stroke_color', design.get('stroke_color', 'black')))
@@ -1116,6 +1140,18 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     shape_paths[n['id']].append(cap.get_path().transformed(cap.get_patch_transform()))
                 if shape == 'group' and n.get('container_fill'):
                     backdrops.append((shape_paths[n['id']][0], g_face))
+                if shape == 'group' and 'title_band_fill' in n:
+                    band_height = n.get('label_height_pt', 34)
+                    band_fill = color(n['title_band_fill'])
+                    band = Rectangle((x, y), w, band_height, facecolor=band_fill, edgecolor='none', zorder=.6)
+                    band.set_clip_path(patch)
+                    ax.add_patch(band)
+                    # Draw the boundary above the band so the group outline is continuous.
+                    outline = copy.copy(patch)
+                    outline.set_facecolor('none')
+                    outline.set_zorder(.7)
+                    ax.add_patch(outline)
+                    backdrops.insert(0, (band.get_path().transformed(band.get_patch_transform()), band_fill))
 
                 if shape != 'group' and n.get('accent') in ('left', 'top'):
                     accent_side = n['accent']
@@ -1400,6 +1436,11 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     x+=w/4;y+=h/4;w/=2;h/=2
                 if shape=='group':
                     h=min(h,record.get('label_height_pt',34));padding=4
+                    if 'title_band_fill' in record:
+                        padding = record.get('padding_pt', 4)
+                        inset = record.get('title_inset_pt', padding) - padding
+                        x += inset
+                        w -= inset
                 size=record.get('font_pt',base)
                 requested_size = size
                 label_text, use_math = _resolve_math(record['label'], record, canvas.get('math') is True)
@@ -1442,7 +1483,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 if size < requested_size:
                     report['warnings'].append(f'Label {identifier} font shrunk from {requested_size:g} pt to {size:g} pt to fit')
                 # Group frames and annotations have no background patch unless container_fill is specified.
-                bg = (record.get('container_fill') or 'white') if shape == 'group' else ('white' if annotation else record.get('fill', 'white'))
+                bg = (record.get('title_band_fill') or record.get('container_fill') or 'white') if shape == 'group' else ('white' if annotation else record.get('fill', 'white'))
                 ratio=contrast(color(record.get('text_color','black')),color(bg))
                 if ratio < 4.5:report['errors'].append(f'Label {identifier} contrast is {ratio:.2f}, below 4.5')
                 labels.append((identifier,b,text))

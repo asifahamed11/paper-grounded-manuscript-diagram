@@ -138,15 +138,18 @@ def apply_theme(spec: dict, theme_override: str | None = None) -> dict:
     theme = THEMES[theme_name]
 
     # Style defaults
+    canvas = resolved.get('canvas', {})
     for key in ('connector_color', 'connector_width_pt', 'line_width_pt', 'corner_radius_pt', 'arrow_scale', 'shadow',
                 'detail_color', 'detail_font_pt', 'title_detail_gap_pt'):
         if key in theme and key not in style:
             style[key] = theme[key]
-            canvas = resolved.get('canvas', {})
             if key == 'detail_font_pt' and isinstance(canvas, dict):
-                canvas_font = canvas.get('font_pt')
+                canvas_font = canvas.get('font_pt', 9)
                 if isinstance(canvas_font, (int, float)) and not isinstance(canvas_font, bool) and canvas_font > 0:
                     style[key] = min(style[key], canvas_font)
+                minimum = canvas.get('min_font_pt', 8.5)
+                if isinstance(minimum, (int, float)) and not isinstance(minimum, bool) and minimum > 0:
+                    style[key] = max(style[key], minimum)
 
     # Node defaults
     nodes = resolved.get('nodes', [])

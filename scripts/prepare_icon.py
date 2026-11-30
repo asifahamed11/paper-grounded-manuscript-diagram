@@ -122,7 +122,7 @@ def unmatte_white(image):
 _unmatte_white_fn = unmatte_white
 
 
-def prepare(source, output, mode='auto', tolerance=8, padding=8, mask=None, foreground=None, unmatte_white=False, overwrite=False):
+def prepare(source, output, mode='auto', tolerance=8, padding=8, mask=None, foreground=None, unmatte_white=False, overwrite=False, *, crop=None):
     from PIL import Image, ImageChops, ImageOps, ImageDraw
     source, output = Path(source), Path(output)
     outputs=[output,output.with_suffix('.json'),output.with_name(output.stem+'-background-check.png')]
@@ -136,8 +136,14 @@ def prepare(source, output, mode='auto', tolerance=8, padding=8, mask=None, fore
         raise ValueError('Use auto/alpha/white, tolerance 0..32 and padding 2..128 pixels')
     with Image.open(source) as original:
         if min(original.size)<2 or original.width * original.height > 16_777_216 or getattr(original, 'n_frames', 1) != 1:
-            raise ValueError('Use one icon per file, no animation, maximum 16 megapixels')
+            raise ValueError('Use a single-frame source of at most 16 megapixels')
         image = ImageOps.exif_transpose(original).convert('RGBA')
+    sheet_size = image.size
+    if crop is not None:
+        left, top, right, bottom = crop
+        if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
+            raise ValueError('Sheet crop must fit within the oriented image')
+        image = image.crop(crop)
     alpha = image.getchannel('A')
     used_mode = 'alpha' if mode == 'auto' and alpha.getextrema()[0] < 255 else ('white' if mode == 'auto' else mode)
     warnings = []
@@ -195,6 +201,9 @@ def prepare(source, output, mode='auto', tolerance=8, padding=8, mask=None, fore
               'output_size_px':list(result.size), 'padding_px':padding, 'warnings':warnings,
               'visual_review':'pending; inspect white, dark and checkerboard preview',
               'generation':'not performed by this helper', 'model_inference':'not performed by this helper'}
+    if crop is not None:
+        report['sheet_size_px'] = list(sheet_size)
+        report['sheet_crop_bbox_px'] = list(crop)
     output.with_suffix('.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     return report
 
@@ -203,6 +212,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--crop', nargs=4, type=int, metavar=('LEFT', 'TOP', 'RIGHT', 'BOTTOM'),
+                        help='Extract one tile from the oriented source sheet before removing its background')
     parser.add_argument('--mode', choices=['auto','alpha','white'], default='auto')
     parser.add_argument('--tolerance', type=int, default=8)
     parser.add_argument('--padding', type=int, default=8)
@@ -213,7 +224,8 @@ def main():
     args = parser.parse_args()
     try:
         print(json.dumps(prepare(args.source, args.output, args.mode, args.tolerance, args.padding,
-                                 args.mask, args.foreground, args.unmatte_white, args.overwrite), indent=2))
+                                 args.mask, args.foreground, args.unmatte_white, args.overwrite,
+                                 crop=args.crop), indent=2))
         return 0
     except (ValueError, OSError, ImportError) as exc:
         print(f'Cannot prepare icon: {exc}', file=sys.stderr)

@@ -55,6 +55,27 @@ preview. Start from supplied sources to work offline.
   Map the selected conventions to their actual nodes in `shape_choices`.
   Explain local choices from the user's method.
 
+## Preview the composition with ImageGen when available
+
+- After reviewing the study evidence and published precedents, prepare a
+  figure-specific [ImageGen concept and review](references/imagegen-preview.md)
+  before laying out each new diagram. Apply this step across research fields
+  when an approved image generator is available. Continue directly to the
+  editable layout when generation is unavailable or outside the task's scope.
+- Write a detailed prompt with the reader's question, print width, exact
+  label and relationship checklist, panel composition, visual hierarchy and
+  forbidden visual implications. Use public facts or abstract placeholders in
+  hosted prompts. Apply the same scope to reference images.
+- Inspect the concept. Record which design choices to carry forward, which
+  factual or visual errors to fix, and which icons have an evidence-backed role.
+  When the concept is the requested visual target, measure it at the intended
+  width and record the panel layout, text hierarchy, icon footprints and
+  connector routes before building the editable layout.
+  Attach the reviewed concept as the icon-generation reference. Ask for its
+  selected icons together on one white sheet with their observed appearance
+  preserved. Compare the sheet with the reference, then crop and prepare each
+  icon for placement. Rebuild the editable figure from the study evidence.
+
 ## Build and review the layout
 
 - For layerable workflows, start with [the planner](references/method-to-figure.md).
@@ -87,6 +108,11 @@ preview. Start from supplied sources to work offline.
   using the drawing, then verify each important relationship against the
   study. Use `--topology-preview` to check whether branching and grouping
   remain clear with the labels hidden. See the [QA guide](references/quality-assurance.md).
+- If an ImageGen concept was used, check each recorded correction against
+  the final export and confirm the placement and legibility of each adopted icon.
+  When the concept is the visual target, compare the exports side by side at
+  the same physical width. Resolve layout differences outside the recorded
+  design tolerances or identify the required change and its reason.
 - Deliver the editable source, the requested formats and the per-format receipt.
   For Draw.io, use the [native preview check](references/rendering.md#native-drawio-check)
   when Desktop is installed. Record which files you opened, what the evidence

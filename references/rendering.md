@@ -51,6 +51,12 @@ For a bold title over a regular-weight explanation, supply `label` and `detail` 
 
 For compatibility, an existing explicit `title_height_pt` retains separate band layout unless `text_layout: "stacked"` is set. `text_layout: "bands"` deliberately uses the old bands (default title band 18 pt, or 22 for data). Use a reserved band only when the intended layout needs it. It is not the compact default.
 
+A group can set `title_band_fill` to paint its heading area. Set
+`label_height_pt` for the band height and `container_fill` for the body.
+A left-aligned band may set `title_inset_pt` independently of its vertical
+`padding_pt`. Choose a contrasting `text_color` for the band. The native
+Draw.io export preserves it as an editable container.
+
 ## Density diagnostics
 
 Read [density and whitespace](layout-density.md) for content-first composition. `--layout-only` returns standard-library box occupancy, margins and gap diagnostics without moving content or measuring fonts. A full render adds actual text/icon content envelopes in `layout` inside the QA report. Headers/group frames cannot inflate the main-node union. Sparse/crowded layout warnings are also printed by the CLI. They prompt visual review and do not change the geometry pass/fail result. The renderer never moves nodes or changes the physical canvas automatically.
@@ -70,6 +76,10 @@ The initial and final corridors must approach their named sides from outside eac
 
 For `style: "dashed"`, include `meaning`, and explain that meaning in a visible note or caption. The string is audit metadata, not an automatically drawn legend. Put footer/legend text in `annotations`, with its own `box`, `label`, optional font size and padding. These bounds and collisions are measured too.
 
+Use a thin rectangle in `dividers` for a visual separation between panels
+or columns, such as `{"box":[8,96,450,0.6],"color":"#C4CAD1"}`. It is an
+editable visual rule outside the scientific edge graph.
+
 ## Optional local icons
 
 Read [the icon workflow](icon-workflow.md) before choosing/generating assets and comparing placement candidates. The renderer does not generate or remove backgrounds. Optional top-level `icons` records have `id`, `path`, `alt`, plus the chosen placement fields below. IDs use letters/digits/hyphens/underscores. Paths accept both local `.png` raster files and local `.svg` vector files under the specification directory (SVG icons must contain valid, safe vector path data); URLs, absolute paths, parent traversal and symlink escapes are rejected. Raster PNG assets must be single-frame PNGs with actual transparency and a clear transparent border, at most 16 megapixels. Native DPI must be at least 300 at the fitted physical placement. Scaling preserves aspect ratio.
@@ -85,10 +95,11 @@ The CLI resolves assets relative to the input JSON. Python callers pass `asset_d
 Mathematical formulas use Matplotlib mathtext (100% free, zero external LaTeX install required). By default `parse_math=False` is active so literal currency strings such as `Cost $100 and $200` pass through unchanged. Math rendering is opt-in:
 - Set `"math": true` on a node, edge or annotation (or `canvas.math: true` across the figure).
 - Or use explicit inline delimiters: `\( \alpha + \beta \)`. The renderer safely translates `\( ... \)` to `$...$` while preserving literal `$` outside formulas.
+- Set `canvas.math_fontset` to `dejavuserif`, `stix` or `cm` when those glyphs match the figure. The default is `dejavusans`. A venue profile may impose its own settings, and Draw.io typesets with MathJax.
 
 ## Scientific themes and typography
 
-The renderer includes 4 flat, WCAG-compliant (`>= 4.5:1` contrast) academic themes:
+The renderer includes two flat academic themes with text contrast checks:
 - `okabe-ito` *(General scientific default)*: Deep ink (`#0F172A`), muted slate detail (`#334155`, `8.0 pt`), header `#0072B2` with white text, clean white/tint fills (`process`: `#FFFFFF`, `data`: `#EAF4FA`, `input`: `#F0F8FD`, `decision`: `#FEF5E6`, `terminator`: `#E6F5F0`), Okabe–Ito strokes (`#475569`, `#0072B2`, `#D55E00`, `#009E73`), connectors `#1E293B` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 4.5`.
 - `print-mono` *(B&W print proceedings)*: 100% grayscale publication theme with ink (`#111827`), detail (`#4B5563`, `8.0 pt`), fills (`#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`), strokes (`#374151`, `#111827`), connectors `#111827` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 3.5`.
 
