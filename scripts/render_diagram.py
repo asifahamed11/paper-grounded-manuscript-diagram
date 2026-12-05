@@ -564,6 +564,35 @@ def rounded_route(points, radius):
     return commands,samples
 
 
+def dashed_arrow_parts(commands, arrow, scale, linewidth):
+    """Separate a dashed shaft from solid heads that meet the resolved ports."""
+    shaft = list(commands)
+    heads = []
+    ends = {'none': (), 'end': (-1,), 'both': (0, -1)}[arrow]
+    for index in ends:
+        tip = commands[index][1]
+        neighbour = commands[1 if index == 0 else -2][1]
+        length = math.dist(tip, neighbour)
+        if length < 1e-6:
+            continue
+        dx = (tip[0] - neighbour[0]) / length
+        dy = (tip[1] - neighbour[1]) / length
+        reach = min(.55 * scale, .45 * length)
+        width = reach * (.28 / .55)
+        neck_width = min(linewidth / 2, width * .7)
+        neck_reach = reach + min(linewidth, .22 * length)
+
+        def inset(distance, offset=0):
+            return tip[0] - dx * distance - dy * offset, tip[1] - dy * distance + dx * offset
+
+        base = inset(reach)
+        shaft[index] = (commands[index][0], base)
+        heads.append([tip, inset(reach, width), inset(reach, neck_width),
+                      inset(neck_reach, neck_width), inset(neck_reach, -neck_width),
+                      inset(reach, -neck_width), inset(reach, -width)])
+    return shaft, heads
+
+
 def rounded_polygon(points, radius):
     """Round a polygon's vertices without changing its semantic silhouette."""
     commands=[]
@@ -989,7 +1018,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
     from matplotlib.ft2font import FT2Font
-    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Ellipse, PathPatch, Rectangle
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Ellipse, PathPatch, Polygon, Rectangle
     from matplotlib.path import Path as PlotPath
     import xml.etree.ElementTree as ET
     canvas=spec['canvas']; width=canvas['width_pt'];height=canvas['height_pt']
@@ -1040,6 +1069,22 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
         def plot_path(commands):
             codes={'M':PlotPath.MOVETO,'L':PlotPath.LINETO,'Q':PlotPath.CURVE3,'Z':PlotPath.CLOSEPOLY}
             return PlotPath([p for cmd,p in commands],[codes[cmd] for cmd,p in commands])
+
+        def draw_connector(commands, arrow, stroke, *, scale, linewidth, zorder, dashes=None):
+            if dashes is not None:
+                shaft, heads = dashed_arrow_parts(commands, arrow, scale, linewidth)
+                ax.add_patch(PathPatch(plot_path(shaft), facecolor='none', edgecolor=stroke,
+                                       linewidth=linewidth, linestyle=(0, dashes), zorder=zorder,
+                                       joinstyle='round', capstyle='round'))
+                for head in heads:
+                    ax.add_patch(Polygon(head, closed=True, facecolor=stroke, edgecolor='none', zorder=zorder))
+                return
+            arrowstyle = {'end': '-|>,head_length=0.55,head_width=0.28',
+                          'both': '<|-|>,head_length=0.55,head_width=0.28', 'none': '-'}[arrow]
+            ax.add_patch(FancyArrowPatch(path=plot_path(commands), arrowstyle=arrowstyle, mutation_scale=scale,
+                                         color=stroke, linewidth=linewidth, shrinkA=0, shrinkB=.4,
+                                         zorder=zorder, joinstyle='round', capstyle='round'))
+
         def scientific_patches(shape, bounds, fill, stroke, linewidth, zorder):
             x, y, w, h = bounds
             patches = []
@@ -1066,6 +1111,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
         try:
             # Build semantic silhouettes first; z-order keeps connectors behind them.
             shape_paths={}
+            node_outlines = {}
             backdrops = []
             for divider in spec.get('dividers', []):
                 dx, dy, dw, dh = divider['box']
@@ -1130,7 +1176,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     patch = patches[-1]
                 else:
                     pts = [(x+w/2, y), (x+w, y+h/2), (x+w/2, y+h), (x, y+h/2)] if shape == 'decision' else [(x+7, y), (x+w, y), (x+w-7, y+h), (x, y+h)]
-                    patch = PathPatch(plot_path(rounded_polygon(pts, min(corner, 3))), facecolor=fill, edgecolor=stroke, lw=line_width, zorder=2, joinstyle='round')
+                    outline = rounded_polygon(pts, min(corner, 3))
+                    node_outlines[n['id']] = outline
+                    patch = PathPatch(plot_path(outline), facecolor=fill, edgecolor=stroke, lw=line_width, zorder=2, joinstyle='round')
                     ax.add_patch(patch)
                 if shape in SHAPES:
                     shape_paths[n['id']] = [p.get_path().transformed(p.get_patch_transform()) for p in patches]
@@ -1293,6 +1341,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             report['resolved_ports']=[]
             report['connector_contrast'] = []
             backdrops.reverse()
+            arrow_scale = number(design.get('arrow_scale', 6.0), 'style.arrow_scale')
             for i,e in enumerate(spec.get('edges',[])):
                 points=[tuple(p) for p in e['points']];eid=str(e.get('id',i))
                 if not on_boundary(points[0],nodes[e['from']]['box']) or not on_boundary(points[-1],nodes[e['to']]['box']):
@@ -1305,7 +1354,6 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     except ValueError as exc:
                         report['errors'].append(f'Edge {eid}: {exc}')
                 report['resolved_ports'].append({'id':eid,'start':list(points[0]),'end':list(points[-1])})
-                style=(0,(3,2)) if e.get('style')=='dashed' else 'solid'
                 commands,samples=rounded_route(points,bend);routes.append((e,samples))
                 edge_routes_by_id[eid] = (e, commands, samples)
                 stroke = color(e.get('color', connector_color))
@@ -1313,10 +1361,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 report['connector_contrast'].append({'id': eid, 'minimum_ratio': round(ratio, 3)})
                 if ratio < 3.0:
                     report['errors'].append(f'Edge {eid} contrast is {ratio:.2f}, below 3.0 against its route background')
-                arrow_scale = number(design.get('arrow_scale', 6.0), 'style.arrow_scale')
-                ax.add_patch(FancyArrowPatch(path=plot_path(commands),arrowstyle={'end':'-|>,head_length=0.55,head_width=0.28','both':'<|-|>,head_length=0.55,head_width=0.28','none':'-'}[e.get('arrow','end')],mutation_scale=arrow_scale,
-                     color=stroke,linewidth=connector_width,linestyle=style,
-                    shrinkA=0,shrinkB=.4,zorder=1,joinstyle='round',capstyle='round'))
+                draw_connector(commands, e.get('arrow', 'end'), stroke, scale=arrow_scale,
+                               linewidth=connector_width, zorder=1, dashes=(3, 2) if e.get('style') == 'dashed' else None)
                 if e.get('label') and e['label'].strip():
                     raw_edge_label = e['label'].strip()
                     edge_label_text, edge_use_math = _resolve_math(raw_edge_label, e, canvas.get('math') is True)
@@ -1407,13 +1453,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         route_info = edge_routes_by_id.get(str(pair[1]))
                         if route_info:
                             e2, e2_cmds, _ = route_info
-                            ax.add_patch(FancyArrowPatch(path=plot_path(e2_cmds),
-                                                         arrowstyle={'end':'-|>,head_length=0.55,head_width=0.28','both':'<|-|>,head_length=0.55,head_width=0.28','none':'-'}[e2.get('arrow','end')],
-                                                         mutation_scale=arrow_scale,
-                                                         color=color(e2.get('color', connector_color)),
-                                                         linewidth=connector_width,
-                                                         linestyle=(0,(3,2)) if e2.get('style')=='dashed' else 'solid',
-                                                         shrinkA=0, shrinkB=.4, zorder=1.2, joinstyle='round', capstyle='round'))
+                            draw_connector(e2_cmds, e2.get('arrow', 'end'), color(e2.get('color', connector_color)),
+                                           scale=arrow_scale, linewidth=connector_width, zorder=1.2,
+                                           dashes=(3, 2) if e2.get('style') == 'dashed' else None)
                 else:
                     report['errors'].append(f"Route {meeting['kind']} between edges {pair[0]} and {pair[1]} at {meeting['point_pt']}")
             def add_label(record, identifier, *, annotation=False):
@@ -1705,7 +1747,12 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         if is_line:
                             is_dashed = it.get('style') == 'dashed' or it.get('border_style') == 'dashed'
                             l_style = (0, (3.2, 2.0)) if is_dashed else 'solid'
-                            if it.get('arrow', 'end') != 'none':
+                            if is_dashed and it.get('arrow', 'end') != 'none':
+                                draw_connector([('M', (ix, iy)), ('L', (ix + swatch_w, iy))],
+                                               'both' if it.get('arrow') == 'both' else 'end',
+                                               scol, scale=6.0, linewidth=1.15,
+                                               zorder=2.2, dashes=(3.2, 2.0))
+                            elif it.get('arrow', 'end') != 'none':
                                 ax.add_patch(FancyArrowPatch((ix, iy), (ix + swatch_w, iy),
                                                              arrowstyle='-|>,head_length=0.5,head_width=0.25', mutation_scale=6.0,
                                                              color=scol, linewidth=1.15,
@@ -1919,7 +1966,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                             raise
                         from scripts.export_drawio import write_drawio
                     target = output_dir / f'{stem}.drawio'
-                    write_drawio(spec, report, target, {entry[0]['id']: entry[2] for entry in placed_icons if entry[2] is not None}, color)
+                    icon_paths = {entry[0]['id']: entry[2] for entry in placed_icons if entry[2] is not None}
+                    write_drawio(spec, report, target, icon_paths, color, node_outlines=node_outlines)
                     report['exports'].append(target.name)
                 report['status'] = 'complete'
             else:

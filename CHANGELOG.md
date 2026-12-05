@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Added an optional ImageGen concept step with figure-specific briefs, a correction record, and one reference-based white icon sheet. Added measured layout matching and fixed-width review when the concept is the visual target.
+- Use five inspected published papers by default to inform the full ImageGen overview, and review the generated composition for originality, hierarchy and connector clarity.
+- Draw dashed shafts and solid arrowheads separately in local exports so the tips meet their resolved ports cleanly.
+- Required all five skill steps, including published-figure review and an ImageGen concept. Added a print-first brief, correction record and one optional reference-based icon sheet. Added measured layout matching when the concept is the visual target.
+- Preserved measured input and decision outlines in editable Draw.io exports so connector ports meet the same contour. Added endpoint inspection to the figure review.
 - Added local icon sheet cropping, editable group title bands and dividers, and selectable math font sets.
 - Fixed default detail text sizing to respect the canvas minimum while preserving explicit font sizes.
 - Added the Figure Contract, label-free previews, and fixed-width comparison of layout candidates.

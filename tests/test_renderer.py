@@ -237,6 +237,32 @@ class RenderTests(unittest.TestCase):
         self.assertAlmostEqual(port[0],x+w-3.5,places=3)
         self.assertAlmostEqual(port[1],y+h/2,places=3)
 
+    def test_dashed_edges_export_solid_heads_at_the_actual_node_ports(self):
+        for arrow, tip_y in [('end', [74]), ('both', [52, 74]), ('none', [])]:
+            with self.subTest(arrow=arrow):
+                spec = minimal()
+                spec['nodes'][1]['box'][1] = 74
+                spec['style'] = {'connector_width_pt': 1.5, 'arrow_scale': 9}
+                spec['edges'][0].update(points=[[125, 52], [125, 74]], arrow=arrow,
+                                        style='dashed', color='#9B620D', meaning='Parallel check')
+                report = self.draw(spec)
+                self.assertTrue(report['passed_geometry_checks'], report['errors'])
+                root = ET.parse(self.out / 'figure-01.svg')
+                paths = root.iter('{http://www.w3.org/2000/svg}path')
+                shafts, heads = [], []
+                for path in paths:
+                    style = path.get('style', '')
+                    if 'stroke: #9b620d' in style:
+                        shafts.append(style)
+                    if 'fill: #9b620d' in style:
+                        self.assertNotIn('stroke-dasharray', style)
+                        command, x, y = path.get('d').split()[:3]
+                        self.assertEqual(command, 'M')
+                        heads.append((float(x), float(y)))
+                self.assertEqual(len(shafts), 1)
+                self.assertIn('stroke-dasharray', shafts[0])
+                self.assertEqual(heads, [(125, y) for y in tip_y])
+
     def test_edge_label_rendering_and_drawio_export(self):
         spec = minimal()
         spec['edges'][0]['label'] = 'Proceed'

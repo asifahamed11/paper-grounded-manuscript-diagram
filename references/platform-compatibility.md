@@ -52,7 +52,8 @@ Map the skill's capabilities to whatever the current platform provides:
 | Legal full-text access | Publisher OA page, PMC, arXiv, ACL Anthology, institutional repository |
 | PDF reading | Built-in file reader, PDF tool, or local PDF library |
 | Figure inspection | Image viewer, browser PDF renderer, screenshot capability |
-| Optional icon generation | Host-provided image generator when available and authorised; otherwise local/permitted assets or an icon-free diagram |
+| Required ImageGen concept | An approved host image generator or a reviewed ImageGen concept that still fits a revision |
+| Optional icon generation | Use a permitted generator, local assets or an icon-free layout |
 | Icon preparation | Local Pillow helper; a reviewed local segmentation mask for complex backgrounds; no automatic weights or cloud removal |
 | Diagram authoring | Bundled method planner and Matplotlib renderer. Custom files can use a manual layout, standalone SVG or the user's editor. |
 | Native editing | Use `--drawio` to export editable diagrams.net nodes and connections. Open the file in [draw.io Desktop](https://www.drawio.com/docs/manual/editor/offline/). |
@@ -61,7 +62,7 @@ Map the skill's capabilities to whatever the current platform provides:
 
 These are examples. Do not assume any specific integration exists.
 
-The bundled renderer's `--check-only` works with the Python standard library. Actual SVG/PDF/PNG output needs Matplotlib; icon preparation/placement and contact-sheet checks need Pillow; PDF inspection needs PyMuPDF. Reuse an existing project interpreter, and do not install packages automatically. See [the icon workflow](icon-workflow.md) only when icons are useful; generation and model inference are independent optional capabilities. `agents/openai.yaml` supplies optional Codex UI metadata, not a universal plugin or proof that the host discovered the skill.
+The bundled renderer's `--check-only` works with the Python standard library. Actual SVG/PDF/PNG output needs Matplotlib; icon preparation/placement and contact-sheet checks need Pillow; PDF inspection needs PyMuPDF. Reuse an existing project interpreter, and do not install packages automatically. The local CLI can render without a generator. In the full skill workflow, record the required concept step as incomplete when the host cannot provide it. See [the icon workflow](icon-workflow.md) when icons are useful. `agents/openai.yaml` supplies optional Codex UI metadata.
 
 Run `python scripts/plan_diagram.py --doctor` in the environment you will use. To verify a first export, follow [the small public-method example](method-to-figure.md). The bundled workflow can run locally after the free dependencies are installed.
 

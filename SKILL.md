@@ -1,6 +1,6 @@
 ---
 name: paper-grounded-manuscript-diagram
-description: Create or refine editable research diagrams from a manuscript, method, code, or existing figure. Covers scientific workflows, model and system architecture, conceptual diagrams, and multi-panel compositions. Use comparable published figures for design decisions when applicable. Route map and quantitative plot creation to their dedicated tools.
+description: Create or refine editable research diagrams from a manuscript, method, code, or existing figure. Covers scientific workflows, model and system architecture, conceptual diagrams, and multi-panel compositions. Review comparable published figures and an ImageGen concept before editable authoring. Route map and quantitative plot creation to their dedicated tools.
 license: MIT
 ---
 
@@ -11,12 +11,17 @@ manuscript, code, and data support the scientific content. Published figures
 inform how to communicate that content. Keep unpublished material local and
 send only public topic or bibliographic queries to external services.
 The renderer uses local Python 3.10+. Draw.io Desktop is optional for native
-preview. Start from supplied sources to work offline.
+preview. Editable authoring and rendering work locally.
 
-## Decide what the figure must explain
+Complete all five steps in order. Record each step's status in the final
+review. For a revision, check that any reused paper evidence and ImageGen
+concept still apply. If a required input or capability is unavailable, record
+the affected step and label any interim deliverable as a draft.
+
+## 1. Decide what the figure must explain
 
 - Determine the reader's question, what has to be visible to answer it, the
-  target width, and the required output formats. For a new figure, write a
+  target width, and the required output formats. Write or update a
   [Figure Contract](references/figure-planning.md#record-the-figure-contract)
   with its claim, takeaway and visual cues. Choose overview, mechanism
   detail, or both. Use more than one panel when separate views help the reader
@@ -31,14 +36,13 @@ preview. Start from supplied sources to work offline.
   units, counts, and data roles intact. Ask about missing facts only when the
   answer materially affects the figure.
 
-## Select and use comparable figures
+## 2. Inspect comparable published figures
 
-- For a new complex figure or a requested deep design review, aim for at least
-  five distinct, inspected published papers. Respect any source set or count
-  specified by the user. For a focused drawing or a style revision, reuse
-  supplied or previously inspected references when they answer the design
-  question. For a local-only or no-search task, use the supplied evidence and
-  record that scope. Leave precedents empty if no figures were inspected.
+- Inspect and document comparable figures from five distinct published
+  papers by default. Respect the user's source set and count. Reuse
+  supplied or previously inspected figures that answer the design question.
+  For a local-only task, use supplied sources and record the scope. Record
+  actual counts and access shortfalls.
   Read the [paper protocol](references/paper-research-protocol.md).
 - Search with public terms for the topic **and the relationship the figure
   needs to communicate**. Check the actual figure, caption, and surrounding
@@ -55,28 +59,31 @@ preview. Start from supplied sources to work offline.
   Map the selected conventions to their actual nodes in `shape_choices`.
   Explain local choices from the user's method.
 
-## Preview the composition with ImageGen when available
+## 3. Create and review the ImageGen concept
 
-- After reviewing the study evidence and published precedents, prepare a
-  figure-specific [ImageGen concept and review](references/imagegen-preview.md)
-  before laying out each new diagram. Apply this step across research fields
-  when an approved image generator is available. Continue directly to the
-  editable layout when generation is unavailable or outside the task's scope.
-- Write a detailed prompt with the reader's question, print width, exact
-  label and relationship checklist, panel composition, visual hierarchy and
-  forbidden visual implications. Use public facts or abstract placeholders in
-  hosted prompts. Apply the same scope to reference images.
-- Inspect the concept. Record which design choices to carry forward, which
-  factual or visual errors to fix, and which icons have an evidence-backed role.
+- After reviewing the study evidence and published precedents, generate and
+  inspect a figure-specific [ImageGen concept](references/imagegen-preview.md).
+  Reuse an already reviewed concept for a revision only if the visual brief
+  and figure relationships still match. If approved generation is unavailable,
+  record the step as incomplete. A local sketch can support draft work.
+- Synthesize the study evidence and all reviewed figure precedents into a
+  brief for the entire composition. Specify the reading path, panel roles,
+  visual hierarchy and each significant connector. Use public facts or
+  abstract placeholders in hosted prompts and reference images.
+- Review the actual whole-image preview at print width. Check the scientific
+  relationships, originality, typography, spacing and connector endpoints
+  against the [acceptance criteria](references/imagegen-preview.md#review-the-whole-composition).
+  Revise a weak composition before using it. Rebuild text, math, shapes and
+  connectors as editable elements.
   When the concept is the requested visual target, measure it at the intended
   width and record the panel layout, text hierarchy, icon footprints and
   connector routes before building the editable layout.
-  Attach the reviewed concept as the icon-generation reference. Ask for its
-  selected icons together on one white sheet with their observed appearance
-  preserved. Compare the sheet with the reference, then crop and prepare each
-  icon for placement. Rebuild the editable figure from the study evidence.
+  If generated icons serve an evidence-backed role, use the reviewed concept
+  as the reference for a single white icon sheet. Compare the sheet with the
+  reference, then crop and prepare the selected icons. Keep generated assets
+  and their provenance in the review package.
 
-## Build and review the layout
+## 4. Build and review the editable layout
 
 - For layerable workflows, start with [the planner](references/method-to-figure.md).
   For closely coupled feature levels, nested system boundaries, conceptual
@@ -97,19 +104,25 @@ preview. Start from supplied sources to work offline.
   Keep illustrations and icons limited to those that help identify a real
   component. [Icon preparation](references/icon-workflow.md) is optional.
 
-## Verify and deliver
+## 5. Verify and deliver
 
-- For a new figure with supplied study evidence, include `design_review` and
-  run `--require-contract --require-sources --require-design-review --require-shape-review`.
-  When the planned minimum of inspected published examples is met, add
-  `--require-paper-figures --min-paper-figures N`. If access falls short,
-  preserve the real records, report the shortfall and use the applicable checks.
+- Include `design_review` and run
+  `--require-contract --require-sources --require-design-review --require-shape-review`.
+  For final delivery, also run `--require-paper-figures --min-paper-figures N`
+  using the requested minimum or five by default. If a required count is
+  unmet, preserve the actual review records, run the applicable checks,
+  and report the draft status and shortfall.
 - Inspect the full render and the print-size view. Answer the reader checks
   using the drawing, then verify each important relationship against the
   study. Use `--topology-preview` to check whether branching and grouping
   remain clear with the labels hidden. See the [QA guide](references/quality-assurance.md).
-- If an ImageGen concept was used, check each recorded correction against
-  the final export and confirm the placement and legibility of each adopted icon.
+- Review the final editable export for [visual hierarchy and label load](references/quality-assurance.md#visual-hierarchy-and-label-load).
+  Keep short labels for stages, decisions and values a reader must see. Move
+  background and definitions to the caption, and use meaningful geometry
+  or vector symbols to carry part of the explanation.
+- Check each concept correction against the final export. Inspect
+  [connector endpoints](references/quality-assurance.md#connector-endpoints)
+  and confirm the placement and legibility of each adopted icon.
   When the concept is the visual target, compare the exports side by side at
   the same physical width. Resolve layout differences outside the recorded
   design tolerances or identify the required change and its reason.

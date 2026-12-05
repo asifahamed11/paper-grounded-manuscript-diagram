@@ -138,6 +138,31 @@ def drawio_stencil(shape):
     for points in design['lines']:
         _path(foreground, points)
         ET.SubElement(foreground, 'stroke')
+    return _encode_stencil(root)
+
+
+def drawio_outline_stencil(shape, bounds, commands):
+    """Preserve a measured node contour and its connection points in Draw.io."""
+    x, y, width, height = bounds
+    root = ET.Element('shape', name=shape, w=f'{width:g}', h=f'{height:g}',
+                      aspect='variable', strokewidth='inherit')
+    outline = ET.SubElement(ET.SubElement(root, 'background'), 'path')
+    parts = iter(commands)
+    for verb, (px, py) in parts:
+        if verb == 'Q':
+            _, (end_x, end_y) = next(parts)
+            ET.SubElement(outline, 'quad', x1=f'{px-x:.8g}', y1=f'{py-y:.8g}',
+                          x2=f'{end_x-x:.8g}', y2=f'{end_y-y:.8g}')
+        elif verb == 'Z':
+            ET.SubElement(outline, 'close')
+        else:
+            ET.SubElement(outline, 'move' if verb == 'M' else 'line',
+                          x=f'{px-x:.8g}', y=f'{py-y:.8g}')
+    ET.SubElement(ET.SubElement(root, 'foreground'), 'fillstroke')
+    return _encode_stencil(root)
+
+
+def _encode_stencil(root):
     data = quote(ET.tostring(root, encoding='unicode'), safe="!~*'()-_.").encode('ascii')
     compressor = zlib.compressobj(wbits=-zlib.MAX_WBITS)
     encoded = b64encode(compressor.compress(data) + compressor.flush()).decode('ascii')

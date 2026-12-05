@@ -42,6 +42,40 @@ checks pass.
 - [ ] No oversized boxes, long empty corridors or excessive outside margins make the layout feel scattered; [density advisories](layout-density.md) have been reviewed without forcing a numerical target.
 - [ ] Figure is understandable without relying on surrounding paragraphs.
 
+### Visual hierarchy and label load
+
+Review the final editable export at its actual print width alongside the
+reviewed concept. Identify the first visual focal point and follow the main
+path. Give the most important mechanism a distinct silhouette, position or
+accent. Where the study warrants it, use a compact vector motif to explain
+an input, representation or output. Make peers comparable and give
+secondary paths less visual weight.
+
+Read every line of figure text. Retain stage names, necessary values,
+branch conditions and units. Move explanations and repeated definitions to
+the caption. Keep scientifically distinct operations visible when merging
+them would hide an important transformation or make an edge ambiguous.
+Preserve the scales, state updates, decision conditions and outputs that
+the reader needs to reconstruct the mechanism. Compare a text-led draft
+with a more visual composition when the focal point is unclear, then answer
+the reader checks from the export before using the caption. Check that the
+chosen hierarchy survives editable reconstruction and the publication-size
+export.
+
+### Connector endpoints
+
+Trace each arrow from its named source to its named destination. Open the
+print-size export and zoom in on joins, short final segments and angled or
+curved node sides. The shaft or tip should visibly meet the intended outline
+once, with no gap, pass-through, kink or extra head. Check joins and branch
+labels with the text visible. For dashed arrows, inspect the shaft-to-head
+join and confirm the head is solid, with its tip on the target boundary.
+Repeat in each delivered viewer, including
+Draw.io Desktop when available. Use the edge ID and `resolved_ports` in the
+receipt to locate the connection. If a join is unclear, check the approach
+side, then reroute or give the final segment more room. Re-export and inspect
+the affected join again.
+
 When icons are used, follow [icon QA](icon-workflow.md): inspect raw assets, transparent cutouts on light/dark/checkerboard and the final coloured-node/print-size composite. Verify meaning, palette/stroke consistency, no halos/clipping and truthful provenance; generation/model processing and local fixture testing are separate claims.
 
 ## 3. Export checks
@@ -82,7 +116,7 @@ roles. Check that each form remains recognizable in the print-size export.
 - [ ] Citation count source and date are stated.
 - [ ] Downloaded full texts are distinguished from metadata-only records.
 - [ ] Figure-inspected status is truthful.
-- [ ] The actual number and locators inspected are recorded; any explicit user-requested count is honoured or its shortfall disclosed. A simple styling correction need not trigger new research.
+- [ ] The actual number and locators inspected are recorded; any explicit user-requested count is honoured or its shortfall disclosed. A simple styling correction can reuse a reviewed precedent that still applies.
 - [ ] The new figure is not a copy or trace of a published figure.
 
 ## 5. Iteration rule

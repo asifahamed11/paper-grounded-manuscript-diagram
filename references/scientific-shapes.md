@@ -33,9 +33,9 @@ and adjacent text for the visual conventions used to represent those roles.
 Use `--require-shape-review` with either CLI to check that each reviewed figure
 has an inventory and that each method node has a shape choice. References must
 resolve to an inventoried form and the choice must match the node's actual shape.
-Include supplied paper figures you can inspect locally. When the analysis uses
-only method evidence and you inspect zero paper figures, use an empty
-precedent list and explain the choices from the method. The check validates
+Include supplied paper figures you can inspect locally. For a CLI example or
+incomplete draft with zero inspections, use an empty precedent list and
+explain the choices from the method. The check validates
 the record. The figure and its caption establish what the source shows.
 
 ## Native shapes by role

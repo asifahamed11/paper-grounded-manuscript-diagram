@@ -172,6 +172,52 @@ class ScientificShapeRenderTests(unittest.TestCase):
         self.assertGreater(x, 82)
         self.assertAlmostEqual(hypot(x - 101, y - 45), 21, delta=.12)
 
+    def test_drawio_ports_meet_the_exported_input_and_decision_outlines(self):
+        from matplotlib.path import Path as PlotPath
+
+        spec = {
+            'title': 'Off-center Draw.io connections',
+            'canvas': {'width_pt': 290, 'height_pt': 132},
+            'nodes': [
+                {'id': 's1', 'label': 'Start', 'box': [10, 12, 52, 27]},
+                {'id': 'input', 'shape': 'input', 'label': 'Input', 'box': [100, 19, 174, 36]},
+                {'id': 's2', 'label': 'Start', 'box': [10, 75, 52, 27]},
+                {'id': 'decision', 'shape': 'decision', 'label': 'If', 'box': [100, 77, 112, 44]},
+            ],
+            'edges': [
+                {'from': 's1', 'to': 'input', 'points': [[62, 22], [100, 22]]},
+                {'from': 's2', 'to': 'decision', 'points': [[62, 86], [100, 86]]},
+            ],
+        }
+        with TemporaryDirectory() as output:
+            report = render_diagram.render(spec, output, drawio=True)
+            self.assertTrue(report['passed_geometry_checks'], report['errors'])
+            root = ET.parse(Path(output) / 'figure-01.drawio')
+        for index, label in enumerate(('input', 'decision')):
+            with self.subTest(shape=label):
+                edge = root.find(f'.//mxCell[@id="edge-{index}"]')
+                self.assertEqual(edge.get('source'), f'node-{index * 2}')
+                target = root.find(f'.//mxCell[@id="{edge.get("target")}"]')
+                stencil = decode_stencil(target)
+                self.assertEqual(stencil.get('name'), label)
+                vertices, codes = [], []
+                for part in stencil.find('background/path'):
+                    if part.tag == 'quad':
+                        vertices.extend((float(part.get('x' + n)), float(part.get('y' + n))) for n in ('1', '2'))
+                        codes.extend((PlotPath.CURVE3, PlotPath.CURVE3))
+                    elif part.tag == 'close':
+                        vertices.append(vertices[0])
+                        codes.append(PlotPath.CLOSEPOLY)
+                    else:
+                        vertices.append((float(part.get('x')), float(part.get('y'))))
+                        codes.append(PlotPath.MOVETO if part.tag == 'move' else PlotPath.LINETO)
+                outline = PlotPath(vertices, codes)
+                style = dict(item.split('=', 1) for item in edge.get('style').split(';') if '=' in item)
+                x = float(style['entryX']) * float(stencil.get('w'))
+                y = float(style['entryY']) * float(stencil.get('h'))
+                self.assertFalse(outline.contains_point((x - .1, y)))
+                self.assertTrue(outline.contains_point((x + .1, y)))
+
     def test_horizontal_planner_keeps_the_operator_compact(self):
         spec = plan_diagram.plan({
             'title': 'Horizontal merge',

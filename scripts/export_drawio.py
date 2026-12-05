@@ -8,12 +8,12 @@ import re
 import xml.etree.ElementTree as ET
 
 try:
-    from .node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_stencil, shape_swatch_size
+    from .node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_outline_stencil, drawio_stencil, shape_swatch_size
 except ImportError:
     try:
-        from scripts.node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_stencil, shape_swatch_size
+        from scripts.node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_outline_stencil, drawio_stencil, shape_swatch_size
     except ImportError:
-        from node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_stencil, shape_swatch_size
+        from node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_outline_stencil, drawio_stencil, shape_swatch_size
 
 
 PT_TO_PX = 4 / 3
@@ -43,8 +43,9 @@ def image_style_uri(data, media_type):
     return f'data:{media_type},' + base64.b64encode(data).decode('ascii')
 
 
-def write_drawio(spec, report, destination, icon_paths, color):
+def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=None):
     """Create editable objects. The native editor can rewrap labels and reroute edges."""
+    node_outlines = node_outlines or {}
     canvas = spec['canvas']
     design = spec.get('style', {})
     file = ET.Element('mxfile', host='drawio')
@@ -125,7 +126,10 @@ def write_drawio(spec, report, destination, icon_paths, color):
         has_shadow = (shape != 'group') and bool(node.get('shadow', design.get('shadow', False)))
         shadow_style = 'shadow=1;' if has_shadow else ''
         arc_style = f'absoluteArcSize=1;arcSize={arc_size_px};' if shape in ('process', 'header', 'group') else ''
-        base_shape = drawio_stencil(shape) if shape in SCIENTIFIC_SHAPES else SHAPES[shape]
+        if identifier in node_outlines:
+            base_shape = drawio_outline_stencil(shape, node['box'], node_outlines[identifier])
+        else:
+            base_shape = drawio_stencil(shape) if shape in SCIENTIFIC_SHAPES else SHAPES[shape]
         if shape == 'group' and dash_override:
             base_shape = base_shape.replace('dashed=1;', dash_override)
         if 'title_band_fill' in node:

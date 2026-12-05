@@ -1,20 +1,22 @@
 # ImageGen concept before editable layout
 
-Run this step after the Figure Contract and precedent review for a new
-diagram when an approved image generator is available. Use it for process,
-architecture and conceptual figures across disciplines. Use the applicable
-local diagram or plotting workflow for data encodings and measurements. The
-editable layout and export checks remain local. When generation is unavailable
-or outside the task's scope, continue with a local layout sketch.
+Complete this required step after the Figure Contract and precedent review.
+Use an approved image generator or re-review an existing ImageGen concept
+that still matches the revision. If neither is available, record the step as
+incomplete. A local layout sketch supports a draft. Keep editable assembly,
+data encodings and export checks local.
 
 ## 1. Write the brief from the actual figure
 
-Prepare a separate prompt for each figure. Derive the prompt from the Figure
-Contract, supported relations and chosen precedent conventions. For hosted
-generation, use public facts or abstract placeholders. Keep private source
-material and the full accuracy checklist local. Follow the same rule for
-reference images. Check venue rules for any generated assets intended to
-appear in the release.
+Prepare a separate brief for each figure. Start with the Figure Contract and
+list the verified stages, counts, labels and arrows. For each inspected
+published figure, record its locator, the design device you observed, its
+role, and where to adopt it or why to omit it. Review five distinct papers
+by default. Resolve conflicts using the study's actual reading order and
+print width. Write a single design direction for the whole figure using
+those decisions. Keep the private evidence and exact checklist local. For
+hosted generation use public facts or abstract placeholders and apply the
+same scope to reference images. Check venue rules for generated assets.
 
 Replace these fields with concrete instructions for the figure. Include only
 constraints that guide the drawing or guard against a plausible error.
@@ -25,9 +27,38 @@ constraints that guide the drawing or guard against a plausible error.
 | Format | Physical print width, aspect ratio, panel boundaries, reading direction and minimum visual importance of labels. |
 | Content | Exact short labels, values and units when public, or placeholders with their roles. Name which details go in the caption. |
 | Topology | Each material arrow's source and destination, any grouping or containment, and the real meaning of colour, line style and symbols. |
-| Composition | Positions and proportions of the main views, the focal elements, spacing, typography, contrast and use of whitespace, with choices derived from the reviewed precedents. |
+| Composition | Name the focal element, reading path, panel roles and relative footprint. Specify shared alignment, one type system, useful negative space and where accent colors carry meaning. |
 | Asset direction | Useful icons by entity and position. Specify visual style and what the icon must depict to be recognisable at print size. |
 | Exclusions | List plausible errors specific to the study, such as linking independent cohorts, mistaking a repository for a physical device or making an association look causal. Exclude extra values, stages, illustrative data and borrowed artwork. |
+
+### Specify a print figure
+
+Use the observations to decide how the whole figure reads. For example, a
+published split-lane convention may distinguish independent evaluations,
+while a separate paper's side-branch convention may give exploratory analyses
+less visual weight than a primary path. Use those devices where they
+communicate the user's method, and build the panel arrangement and glyphs
+from the study. For a distinct visual detail, pick a recognizable
+study-specific object or operation with a real role in the figure.
+
+Adapt this direction to the scientific content:
+
+> Flat editorial research figure on white at [print width]. Align comparable
+> stages on [grid or shared baseline]. Use one sans-serif family with a
+> two-level text hierarchy, crisp consistent strokes and [named role accents]
+> on a neutral base. Each arrow leaves its named source outline and ends on
+> its named target outline. For a dashed arrow, use an evenly spaced dashed
+> shaft, a clean join at the base and a single solid head touching the
+> target border. Leave clear space around bends and branch labels. Draw
+> [named objects] as simple flat glyphs with consistent line weight and one
+> perspective. Exclude gradients, glow, shadows, glossy 3D, filler badges and
+> decorative icons.
+
+Use approved short labels or placeholders in the preview. Typeset the final
+labels independently. Carry a raster asset forward only when the subject,
+edges, scale and visual weight fit the design. Prefer a native vector shape
+or a locally redrawn icon when an asset has distorted details, inconsistent
+strokes or a visible background fringe.
 
 For example, in a field-sampling diagram with independent sensor and manual
 measurements, tell the generator where each lane starts, which cards are
@@ -43,6 +74,27 @@ the concept with the local checklist. Trace arrow endpoints, branch order,
 quantities, equations, units, terminology, containments and panel handoffs.
 Check legibility by fitting the mockup to its intended width. Record the
 composition choices to retain and any edit needed for meaning or readability.
+
+### Review the whole composition
+
+- **Reading path.** At print width, the primary stages read in order and
+  supporting branches have less emphasis. Each panel has a clear job.
+- **Visual hierarchy.** Comparable elements align. Type sizes and weights
+  reflect the information hierarchy. Icons stay subordinate to the main
+  labels. Accent colors and boundaries carry a stated meaning. Meaning
+  survives grayscale.
+- **Original design.** The arrangement and symbols explain this study.
+  Rework repeated card styling, oversized stock icons, heavy header bands,
+  strong gradients, or any recognizable copied artwork.
+- **Connector clarity.** Follow each shaft and inspect its ends at print
+  width and zoomed in. Reject gaps at the target border, fragmented heads,
+  stray dots, overdrawn lines, unexplained dashes and implied connections.
+
+Review the actual generated image with these criteria. If its reading path or
+visual hierarchy fails, revise the composition prompt and inspect the next
+preview. When the overall composition works, record local corrections for
+specific text, shapes or arrows and inspect those corrections in the editable
+render. Preserve the raw preview for the review record.
 
 For each error, record `observed → expected → evidence locator → final figure
 element → verification`. A correction can be an edge, a label, a replacement

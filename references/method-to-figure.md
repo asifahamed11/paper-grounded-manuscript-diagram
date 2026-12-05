@@ -87,9 +87,9 @@ For a new design use `--require-design-review` and a record like this:
 Element IDs use the collection name followed by the element ID, as in
 `nodes:encoder` or `edges:scale-to-decoder`. For a relationship check, draw and
 name an edge. For a reviewed precedent that was omitted, use
-`omission_reason` in place of `elements`. If no paper figures were reviewed,
-submit an empty precedent list. A shape choice names one or more nodes with
-the chosen shape and study role. List any borrowed conventions by source ID
+`omission_reason` in place of `elements`. An empty precedent list is valid
+for a local CLI example or an incomplete draft. A shape choice names one or
+more nodes with the chosen shape and study role. List any borrowed conventions by source ID
 and observed shape ID. Use `--require-shape-review` to validate coverage in a
 new figure. [Shape inventory and placement](scientific-shapes.md)
 

@@ -63,11 +63,11 @@ Citation influence is log-normalized within the candidate set to reduce dominati
 
 ## 3. Access and inspection scope
 
-For a new complex diagram or a requested deep design review, aim for at least
-five distinct published papers with useful, inspected figures. Follow any
-explicit count or source set. Reuse previously inspected figures for focused
-tasks when they answer the reader's design question. Record access shortfalls,
-and keep preprints separate from the published-paper count.
+For the full skill workflow, inspect comparable figures from five distinct
+published papers by default. Follow an explicit count or source set. Reuse
+previously inspected figures when they still answer the design question.
+Record access shortfalls and keep preprints separate from the published-paper
+count. An unmet requirement leaves the figure in draft status.
 
 Use the full-page render, its candidate caption index, and the adjacent text.
 The index is a navigation aid. Figures drawn as vectors can appear on a page

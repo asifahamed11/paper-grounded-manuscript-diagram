@@ -6,8 +6,8 @@
 
 <p>
   <a href="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml"><img src="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml/badge.svg" alt="CI Validation"></a>
-  <img src="https://img.shields.io/badge/100%25_Free_%26_Local-Python-10B981?style=flat-square" alt="100% Free and Local">
-  <img src="https://img.shields.io/badge/Zero_Paid_APIs-No_Cloud_Lock--in-0072B2?style=flat-square" alt="Zero Paid APIs">
+  <img src="https://img.shields.io/badge/Renderer-Free_Local_Python-10B981?style=flat-square" alt="Free local Python renderer">
+  <img src="https://img.shields.io/badge/CLI-No_Paid_API_Required-0072B2?style=flat-square" alt="The local CLI needs no paid API">
   <img src="https://img.shields.io/badge/Exports-SVG_%C2%B7_PDF_%C2%B7_Draw.io-334155?style=flat-square" alt="Editable SVG PDF Draw.io">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square" alt="License: MIT"></a>
 </p>
@@ -61,20 +61,22 @@ Use $paper-grounded-manuscript-diagram to explain my model architecture.
 Show how the inputs, feature scales, and output connect at the target print width.
 ```
 
-The agent sets the reader question, diagram type, detail level, and physical
-width. The [planning guide](references/figure-planning.md) helps it choose an
-overview, a detailed view, or linked panels. It can find public paper
-candidates with `fetch_papers.py` and review actual full pages and captions
-before adapting a design convention. Use
-[`design_review`](references/method-to-figure.md#trace-content-and-design-choices)
-to record where each studied relationship and adopted convention appears.
+The [skill](SKILL.md) has five required steps:
 
-When an approved image generator is available, the agent can review an
-[ImageGen concept](references/imagegen-preview.md) before laying out a new
-diagram. It records corrections, takes the selected icons from one white
-sheet generated from that reference, and compares the final figure at the
-same width when matching a concept. The optional generator follows the
-host's terms. Editable assembly and validation run locally.
+1. Set the reader question, evidence, physical width and figure contract.
+2. Inspect comparable figures and captions from five distinct published
+   papers by default, then document their relevance in `design_review`.
+3. Combine the study evidence and reviewed conventions into a full-figure
+   [ImageGen concept](references/imagegen-preview.md). Review the actual image
+   for scientific accuracy, composition and connector clarity.
+4. Rebuild the text, shapes and connectors in an editable local layout.
+5. Verify the science, print-size design, arrow endpoints and requested exports.
+
+A revision can reuse reviewed evidence and a concept that still fit. If a
+required input or an approved generator is unavailable, label any interim
+result as a draft and state which step is incomplete. Asset generation
+follows the selected host's terms. The CLI examples below exercise local
+authoring and export.
 
 The Python tools rank metadata, prepare review pages, plan routes, render, and
 check export geometry. An author or agent inspects the publications and the

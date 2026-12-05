@@ -74,6 +74,11 @@ The initial and final corridors must approach their named sides from outside eac
 
 `arrow` defaults to `end`. Use `none` for undirected associations and `both` only for a genuinely two-way relationship. An arrowless edge still needs `from`/`to` for geometry; those names do not assert causal direction. The conceptual-framework example shows association lines and an explicit noncausal note.
 
+In local vector and raster exports, a dashed edge has a separate dashed
+shaft and solid heads. Each requested tip meets its resolved port. A short
+straight approach limits head size before a bend. Inspect tight turns and
+dash-to-head joins at print size, using wider corridors when needed.
+
 For `style: "dashed"`, include `meaning`, and explain that meaning in a visible note or caption. The string is audit metadata, not an automatically drawn legend. Put footer/legend text in `annotations`, with its own `box`, `label`, optional font size and padding. These bounds and collisions are measured too.
 
 Use a thin rectangle in `dividers` for a visual separation between panels
