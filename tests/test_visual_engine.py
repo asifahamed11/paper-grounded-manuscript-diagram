@@ -311,6 +311,74 @@ class VisualEngineTests(unittest.TestCase):
                 report = self.draw(spec, asset_dir=path.parent, drawio=True, eps=True)
                 self.assertTrue(report['passed_geometry_checks'], report['errors'])
 
+    @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
+    def test_rounded_token_strip_and_wide_document_shapes(self):
+        spec = {
+            'title': 'Rounded Scientific Primitives',
+            'canvas': {'width_pt': 360, 'height_pt': 140},
+            'style': {'theme': 'nature-editorial', 'corner_radius_pt': 5.0},
+            'nodes': [
+                {'id': 'tok', 'shape': 'token_strip', 'label': 'Token Sequence', 'box': [20, 30, 130, 62]},
+                {'id': 'doc', 'shape': 'document', 'label': 'Protocol Summary', 'box': [180, 42, 160, 40]},
+            ],
+            'edges': [
+                {'id': 'e-tok-doc', 'from': 'tok', 'to': 'doc', 'points': [[150, 62], [180, 62]]},
+            ],
+        }
+        report = self.draw(spec, drawio=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        svg_text = (self.out / 'test-fig.svg').read_text(encoding='utf-8')
+        # FancyBboxPatch and rounded_polygon emit curve commands rather than sharp box rects
+        self.assertIn('<path', svg_text)
+
+    @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
+    def test_top_center_icon_on_token_strip_respects_header_band(self):
+        spec = {
+            'title': 'Top Icon on Token Strip',
+            'canvas': {'width_pt': 220, 'height_pt': 140},
+            'nodes': [
+                {'id': 'tok', 'shape': 'token_strip', 'label': 'Seq Input', 'detail': '10 kb window',
+                 'box': [40, 20, 140, 92], 'icon_space_pt': 26},
+            ],
+            'icons': [
+                {'id': 'ico', 'vector_icon': 'database', 'node': 'tok', 'placement': 'top',
+                 'box': [100, 45, 20, 20], 'alt': 'DB'},
+            ],
+            'edges': [],
+        }
+        report = self.draw(spec, drawio=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        ico_bounds = report['icons'][0]['bounds_pt']
+        # text_box top starts at y = 20 + 0.24*92 = 42.08; icon sits cleanly below divider band
+        self.assertGreaterEqual(ico_bounds[1], 42.0)
+
+    @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
+    def test_top_measured_size_pt_centers_icon_title_stack_without_ceiling_crowding(self):
+        spec = {
+            'title': 'Balanced Measured Top Stack',
+            'canvas': {'width_pt': 220, 'height_pt': 140},
+            'nodes': [
+                {'id': 'card', 'shape': 'layer', 'label': 'Base Methy',
+                 'detail': 'Focal alpha=8, beta=32', 'box': [40, 20, 140, 88], 'padding_pt': 4},
+            ],
+            'icons': [
+                {'id': 'ico', 'vector_icon': 'dna', 'node': 'card', 'placement': 'top',
+                 'size_pt': [20, 20], 'gap_pt': 4, 'alt': 'DNA helix'},
+            ],
+            'edges': [],
+        }
+        report = self.draw(spec, drawio=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        ico_bounds = report['icons'][0]['bounds_pt']
+        title_bounds = next(t['bounds_pt'] for t in report['text'] if t['id'] == 'card:title')
+        detail_bounds = next(t['bounds_pt'] for t in report['text'] if t['id'] == 'card:detail')
+        # Icon should sit well below the top border, balanced with bottom padding, and gap_pt=4 above title
+        top_margin = ico_bounds[1] - 20.0
+        bottom_margin = 108.0 - detail_bounds[3]
+        self.assertGreater(top_margin, 12.0)
+        self.assertAlmostEqual(top_margin, bottom_margin, delta=1.5)
+        self.assertAlmostEqual(title_bounds[1] - ico_bounds[3], 4.0, delta=0.8)
+
 
 if __name__ == '__main__':
     unittest.main()

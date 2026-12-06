@@ -90,7 +90,7 @@ Inspect 5 peer-reviewed figures first, target ieee-double width, and verify prin
 
 <h2 id="showcase-gallery">Publication Showcase Gallery</h2>
 
-Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our updated engine (`nature-editorial` muted palette, `0.75 pt` hairline strokes, rounded `5.0 pt` corners across semantic silhouettes, selective bold typography, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
+Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our updated engine (`nature-editorial` muted palette, `0.75 pt` hairline strokes, rounded `5.0 pt` corners across semantic silhouettes including `token_strip` and proportional `document`, selective bold typography, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
 
 <p align="center">
   <a href="assets/readme/showcase-transformer.png">
@@ -163,7 +163,7 @@ Every figure below was freshly rendered from reproducible JSON specifications in
       <h3>Four Editorial &amp; Scientific Themes + ImageGen Icons</h3>
       <ul>
         <li><strong>Editorial &amp; Muted Palettes:</strong> <code>nature-editorial</code> *(default: Oxford steel, warm sand, pine sage, dusty plum)* and <code>tol-muted</code> *(Paul Tol colorblind-safe)*, plus <code>okabe-ito</code> and <code>print-mono</code> — all with <code>0.75 pt</code> hairline strokes &amp; softly rounded corners</li>
-        <li><strong>ImageGen Custom Icons + <code>prepare_icon.py</code>:</strong> Generate domain-matched flat symbols on white, crop and clean transparent mattes deterministically; 30 built-in SVG glyphs also available via <code>--list-icons</code></li>
+        <li><strong>ImageGen Custom Icons + <code>prepare_icon.py</code>:</strong> Generate domain-matched flat symbols on white, crop and clean transparent mattes deterministically, and place cleanly inline (<code>title</code>), vertically centered above headings (<code>top</code> via <code>size_pt</code>), or as outside anchors (<code>fixed</code>); 30 built-in SVG glyphs also available via <code>--list-icons</code></li>
         <li><strong>Optional Legends Only:</strong> Legends stay omitted by default unless you explicitly ask to include a legend</li>
       </ul>
     </td>

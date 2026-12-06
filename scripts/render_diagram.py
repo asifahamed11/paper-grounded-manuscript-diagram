@@ -476,7 +476,8 @@ def validate_spec(spec):
         if not isinstance(icon.get('alt'), str) or not icon['alt'].strip():raise ValueError('Icon alt/meaning is required')
         placement=icon.get('placement','left' if 'node' in icon else 'fixed')
         if placement not in ('left','right','top','title','fixed'):raise ValueError('Unknown icon placement')
-        if placement=='title':
+        measured_cluster = placement == 'title' or (placement == 'top' and 'size_pt' in icon)
+        if measured_cluster:
             size=icon.get('size_pt')
             if not isinstance(size,list) or len(size)!=2 or min(number(v,'icon.size_pt') for v in size)<=0:
                 raise ValueError('Title icons need size_pt: [width, height]')
@@ -489,7 +490,7 @@ def validate_spec(spec):
         if 'node' in icon:
             owner = next((n for n in nodes if n['id'] == icon['node']), None)
             if owner is None:raise ValueError('Icon has unknown node')
-            if placement=='title':
+            if measured_cluster:
                 if owner.get('shape')=='group':raise ValueError('Title icons are not supported in group frames')
                 if owner.get('text_layout','bands' if 'title_height_pt' in owner else 'stacked')!='stacked':
                     raise ValueError('Title icon requires stacked text; remove band height or set text_layout to stacked')
@@ -497,12 +498,17 @@ def validate_spec(spec):
                 continue
             if placement=='fixed':raise ValueError('For an attached icon choose left, right, top or title')
             reserve = number(owner.get('icon_space_pt', 0), 'node.icon_space_pt')
-            nx,ny,nw,nh = owner['box']
-            limit=nh if placement=='top' else nw
-            if reserve <= 0 or reserve >= limit-10:raise ValueError('Icon owner must reserve label space with icon_space_pt')
-            strips={'left':(nx,ny,reserve,nh),'right':(nx+nw-reserve,ny,reserve,nh),'top':(nx,ny,nw,reserve)}
-            sx,sy,sw,sh=strips[placement]
-            if not (sx+2<=x and x+w<=sx+sw-2 and sy+2<=y and y+h<=sy+sh-2):
+            tx, ty, tw, th = text_box(owner.get('shape', 'process'), owner['box'])
+            limit = th if placement == 'top' else tw
+            if reserve <= 0 or reserve >= limit - 10:
+                raise ValueError('Icon owner must reserve label space with icon_space_pt')
+            strips = {
+                'left': (tx, ty, reserve, th),
+                'right': (tx + tw - reserve, ty, reserve, th),
+                'top': (tx, ty, tw, reserve),
+            }
+            sx, sy, sw, sh = strips[placement]
+            if not (sx + 2 <= x and x + w <= sx + sw - 2 and sy + 2 <= y and y + h <= sy + sh - 2):
                 raise ValueError('Icon must fit in its reserved strip')
     if 'legend' in spec:
         leg = spec['legend']
@@ -1102,12 +1108,20 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
         def scientific_patches(shape, bounds, fill, stroke, linewidth, zorder):
             x, y, w, h = bounds
             patches = []
-            for kind, geometry in SHAPES[shape]['body']:
+            lines = SHAPES[shape]['lines']
+            if shape == 'document' and w > 0 and h > 0:
+                fold_w = min(0.18 * w, 0.45 * h, 14.0)
+                fold_x = 1.0 - fold_w / w
+                body_geoms = (('polygon', ((0, 0), (fold_x, 0), (1, .23), (1, 1), (0, 1))),)
+                lines = (((fold_x, 0), (fold_x, .23), (1, .23)),)
+            else:
+                body_geoms = SHAPES[shape]['body']
+            for kind, geometry in body_geoms:
                 kwargs = dict(facecolor=fill, edgecolor=stroke, lw=linewidth, zorder=zorder, joinstyle='round')
                 if kind == 'polygon':
                     points = [(x+a*w, y+b*h) for a,b in geometry]
-                    if corner > 0 and shape in ('pyramid', 'external', 'event'):
-                        commands = rounded_polygon(points, min(corner, 4.0))
+                    if corner > 0 and shape in ('pyramid', 'external', 'event', 'document'):
+                        commands = rounded_polygon(points, min(corner, 3.0 if shape == 'document' else 4.0))
                     else:
                         commands = [('M', points[0]), *[('L', point) for point in points[1:]], ('Z', points[0])]
                     patch = PathPatch(plot_path(commands), **kwargs)
@@ -1115,7 +1129,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     ox, oy, sw, sh = transform_box(bounds, geometry)
                     if kind == 'ellipse':
                         patch = Ellipse((ox+sw/2, oy+sh/2), sw, sh, **kwargs)
-                    elif corner > 0 and shape in ('layer', 'tensor', 'grid'):
+                    elif corner > 0 and shape in ('layer', 'tensor', 'grid', 'token_strip'):
                         r_box = min(corner, sw / 2, sh / 2, 4.5)
                         patch = FancyBboxPatch((ox, oy), sw, sh, boxstyle=f'round,pad=0,rounding_size={r_box}', **kwargs)
                     else:
@@ -1123,9 +1137,12 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 ax.add_patch(patch)
                 patches.append(patch)
             if stroke != 'none':
-                for line in SHAPES[shape]['lines']:
-                    ax.plot([x+a*w for a,_ in line], [y+b*h for _,b in line],
-                            color=stroke, lw=linewidth, zorder=zorder + .1)
+                clip_patch = patches[-1] if shape in ('token_strip', 'document') else None
+                for line in lines:
+                    artist = ax.plot([x+a*w for a,_ in line], [y+b*h for _,b in line],
+                                     color=stroke, lw=linewidth, zorder=zorder + .1)[0]
+                    if clip_patch is not None:
+                        artist.set_clip_path(clip_patch)
             return patches
 
         try:
@@ -1278,11 +1295,12 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             placed_icons=[];icon_artists={}
             for icon in spec.get('icons', []):
                 placement=icon.get('placement','left' if 'node' in icon else 'fixed')
+                is_measured = placement == 'title' or (placement == 'top' and 'size_pt' in icon)
                 if 'vector_icon' in icon:
                     vname = icon['vector_icon']
                     vcol = color(icon.get('color', icon.get('stroke_color', design.get('connector_color', '#334E68'))))
                     vlw = number(icon.get('line_width_pt', 1.15), 'icon.line_width_pt')
-                    if placement == 'title':
+                    if is_measured:
                         nx,ny,nw,nh=nodes[icon['node']]['box'];w,h=icon['size_pt']
                         x,y=nx+(nw-w)/2,ny+(nh-h)/2
                         iw,ih=w,h
@@ -1290,7 +1308,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         x,y,w,h=icon['box']
                         iw,ih=w,h
                     bounds=(x,y,x+iw,y+ih)
-                    if placement != 'title':
+                    if not is_measured:
                         artists = draw_vector_icon(ax, (x, y, iw, ih), vname, color=vcol, line_width=vlw, zorder=4.0)
                         icon_artists[icon['id']] = artists
                     else:
@@ -1310,7 +1328,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     vx, vy, vw, vh = svg_info['viewBox']
                     if vw <= 0 or vh <= 0:
                         vw, vh = 24.0, 24.0
-                    if placement == 'title':
+                    if is_measured:
                         nx, ny, nw, nh = nodes[icon['node']]['box']; w, h = icon['size_pt']
                         x, y = nx + (nw - w) / 2, ny + (nh - h) / 2
                     else:
@@ -1320,7 +1338,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     x += (w - iw) / 2; y += (h - ih) / 2
                     bounds = (x, y, x + iw, y + ih)
                     vcol = color(icon.get('color', icon.get('stroke_color', design.get('connector_color', '#334E68'))))
-                    if placement != 'title':
+                    if not is_measured:
                         artists = draw_svg_file(ax, (x, y, iw, ih), source, color_override=vcol, zorder=4.0)
                         icon_artists[icon['id']] = artists
                     else:
@@ -1344,7 +1362,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 if any(alpha.crop(b).getbbox() for b in [(0,0,image.width,1),(0,image.height-1,image.width,image.height),
                                                          (0,0,1,image.height),(image.width-1,0,image.width,image.height)]):
                     raise ValueError('Icon border must be transparent; prepare/crop with margin: '+icon['id'])
-                if placement=='title':
+                if is_measured:
                     nx,ny,nw,nh=nodes[icon['node']]['box'];w,h=icon['size_pt']
                     x,y=nx+(nw-w)/2,ny+(nh-h)/2  # resolved with measured title below
                 else:x,y,w,h=icon['box']
@@ -1594,10 +1612,16 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     rec['bounds_pt'] = list(measured)
             for n in spec['nodes']:
                 attached=[(j,i) for j,i in enumerate(spec.get('icons',[])) if i.get('node')==n['id']]
-                if attached and attached[0][1].get('placement')=='title':
-                    j,icon=attached[0];inner=content_box(n)
+                is_measured = bool(
+                    attached and (
+                        attached[0][1].get('placement') == 'title'
+                        or (attached[0][1].get('placement') == 'top' and 'size_pt' in attached[0][1])
+                    )
+                )
+                if is_measured:
+                    j,icon=attached[0];mode=icon.get('placement','title');inner=content_box(n)
                     _,bounds,_,_=placed_icons[j];iw,ih=bounds[2]-bounds[0],bounds[3]-bounds[1]
-                    gap=icon.get('gap_pt',4);tw=inner[2]-iw-gap
+                    gap=icon.get('gap_pt',4);tw=(inner[2]-iw-gap) if mode=='title' else inner[2]
                     if tw<=0:raise ValueError('No room for title beside icon; choose another placement')
                     start=len(labels)
                     title_record=dict(n,box=[inner[0],inner[1],tw,inner[3]],shape='process',align='center',
@@ -1606,7 +1630,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     title_record.pop('badge', None)
                     add_label(title_record,n['id']+':title' if 'detail' in n else n['id'])
                     tb=labels[start][1];title_w,title_h=tb[2]-tb[0],tb[3]-tb[1]
-                    row_h=max(title_h,ih);detail_h=0.;stack_gap=design.get('title_detail_gap_pt',3.5) if 'detail' in n else 0.
+                    detail_h=0.;stack_gap=design.get('title_detail_gap_pt',3.5) if 'detail' in n else 0.
                     if 'detail' in n:
                         detail_record=dict(n,box=inner,shape='process',label=n['detail'],bold=False,padding_pt=0,align='center',
                                            font_pt=n.get('detail_font_pt',design.get('detail_font_pt',base)),
@@ -1615,12 +1639,20 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         detail_record.pop('badge', None)
                         add_label(detail_record,n['id']+':detail')
                         db=labels[start+1][1];detail_h=db[3]-db[1]
-                    total=row_h+stack_gap+detail_h
-                    if total>inner[3]+.01:report['errors'].append(f'Icon/title stack {n["id"]} overflows; compare side placement or reflow the node')
-                    top=inner[1]+(inner[3]-total)/2;left=inner[0]+(inner[2]-iw-gap-title_w)/2
-                    move_label(start,left+iw+gap+title_w/2,top+row_h/2)
-                    if 'detail' in n:move_label(start+1,inner[0]+inner[2]/2,top+row_h+stack_gap+detail_h/2)
-                    image_top=top+(row_h-ih)/2;resolved=(left,image_top,left+iw,image_top+ih)
+                    if mode == 'top':
+                        total=ih+gap+title_h+(stack_gap+detail_h if 'detail' in n else 0.)
+                        if total>inner[3]+.01:report['errors'].append(f'Icon/title stack {n["id"]} overflows; compare side placement or reflow the node')
+                        top=inner[1]+(inner[3]-total)/2;cx=inner[0]+inner[2]/2;left=cx-iw/2;image_top=top
+                        move_label(start,cx,top+ih+gap+title_h/2)
+                        if 'detail' in n:move_label(start+1,cx,top+ih+gap+title_h+stack_gap+detail_h/2)
+                    else:
+                        row_h=max(title_h,ih);total=row_h+stack_gap+detail_h
+                        if total>inner[3]+.01:report['errors'].append(f'Icon/title stack {n["id"]} overflows; compare side placement or reflow the node')
+                        top=inner[1]+(inner[3]-total)/2;left=inner[0]+(inner[2]-iw-gap-title_w)/2
+                        move_label(start,left+iw+gap+title_w/2,top+row_h/2)
+                        if 'detail' in n:move_label(start+1,inner[0]+inner[2]/2,top+row_h+stack_gap+detail_h/2)
+                        image_top=top+(row_h-ih)/2
+                    resolved=(left,image_top,left+iw,image_top+ih)
                     placed_icons[j][1]=resolved;report['icons'][j]['bounds_pt']=list(resolved)
                     if icon.get('vector_icon'):
                         vname = icon['vector_icon']
@@ -1636,8 +1668,18 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         icon_artists[icon['id']].set_extent((left,left+iw,image_top+ih,image_top))
                     continue
                 if attached:
-                    mode=attached[0][1].get('placement','left');n=copy.deepcopy(n);x,y,w,h=n['box'];reserve=n['icon_space_pt']
-                    n['box']={'left':[x+reserve,y,w-reserve,h],'right':[x,y,w-reserve,h],'top':[x,y+reserve,w,h-reserve]}[mode]
+                    mode = attached[0][1].get('placement', 'left')
+                    n = copy.deepcopy(n)
+                    orig_shape = n.get('shape', 'process')
+                    tx, ty, tw, th = text_box(orig_shape, n['box'])
+                    reserve = n['icon_space_pt']
+                    n['box'] = {
+                        'left': [tx + reserve, ty, tw - reserve, th],
+                        'right': [tx, ty, tw - reserve, th],
+                        'top': [tx, ty + reserve, tw, th - reserve],
+                    }[mode]
+                    if orig_shape in SHAPES:
+                        n['shape'] = 'process'
                 if 'detail' not in n or n.get('shape')=='group':
                     add_label(n,n['id']);continue
                 # Keep title and explanation together as one centred content stack,

@@ -51,14 +51,14 @@ the record. The figure and its caption establish what the source shows.
 | `tensor` | A tensor, feature stack, or pyramid level emitted by a stage. Offset planes leave space for a label or a level name. |
 | `grid` | A schematic token/patch grid, matrix, or spatial mask. Give the label the actual role. The small repeated cells are a symbol with illustrative dimensions. |
 | `operator` | A compact sum, concatenation, subtraction, or other specified operation. Use a short label or glyph, name the operation nearby when needed, and draw the actual inputs and outputs. Use equal width and height for an explicit circle. |
-| `document` | A named protocol, annotation sheet, manifest, or report. Use it where the document enters or leaves the process. |
+| `document` | A named protocol, training schedule, annotation sheet, manifest, or report. Keep a proportional dog-ear corner with gently rounded sheet corners. |
 | `external` | Actor, source, or service outside a system. Put it outside the labeled boundary when the crossing matters. |
 | `state` | A persistent condition, construct, or state. Choose the line and arrow semantics from the evidence. |
 | `event` | A discrete trigger or milestone. Place a dated event on a scaled axis only when time spacing is supported. |
 | `cuboid` | A 3D volumetric tensor, spatial feature block, or multi-channel feature slab rendered in axonometric projection. |
 | `pyramid` | A tapered trapezoidal block for scale-changing encoders, decoders, bottlenecks, or projection heads. |
-| `token_strip` | A 1D sequence of tokens, patch embeddings, or segmented linear vectors with clear sequence boundaries. |
-| `layer` | A compact, sharp-cornered neural/architectural module bar (e.g., MLP, Norm, Attention) that avoids bloated rounded cards. |
+| `token_strip` | A 1D nucleotide/token sequence, patch array, or segmented vector with softly rounded corners (`4.5 pt`) and clean segmented boundaries; keep domain icons standalone outside the frame so inner text remains clean. |
+| `layer` | A compact, softly rounded neural or architectural module bar (`4.5 pt` cap radius; e.g., MLP, Norm, Attention, prediction head). |
 
 Do **not** append a legend by default—label forms directly inside the figure or explain them in the caption, adding `legend` native swatches **only when the user asks for a legend** (matching the item's `shape`, `color`, and `stroke_color` to the corresponding node). Keep any sign inside an operator in the actual node or
 explain it with a nearby annotation. Avoid mapping neural layers or tensors onto SQL

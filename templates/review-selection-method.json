@@ -55,8 +55,8 @@
       "lane": "selection",
       "label": "Screen records",
       "detail": "Review titles and abstracts",
-      "fill": "#EAF4FA",
-      "stroke_color": "#2B6CB0",
+      "fill": "#EEF4F9",
+      "stroke_color": "#2B5B84",
       "source_refs": [
         "prisma-reporting"
       ],
@@ -71,15 +71,15 @@
         "prisma-selection"
       ],
       "fill": "#FFFFFF",
-      "stroke_color": "#475569",
+      "stroke_color": "#64748B",
       "text_color": "#0F172A"
     },
     {
       "id": "screen-out",
       "lane": "recorded exits",
       "label": "Excluded at screening",
-      "fill": "#FBE9E8",
-      "stroke_color": "#9A3E55",
+      "fill": "#F8EFF0",
+      "stroke_color": "#934054",
       "source_refs": [
         "prisma-selection"
       ],
@@ -90,8 +90,8 @@
       "lane": "selection",
       "shape": "decision",
       "label": "Eligible?",
-      "fill": "#FEF5E6",
-      "stroke_color": "#856404",
+      "fill": "#FBF5EC",
+      "stroke_color": "#9C6126",
       "source_refs": [
         "prisma-selection"
       ],
@@ -101,8 +101,8 @@
       "id": "unavailable",
       "lane": "recorded exits",
       "label": "Reports not retrieved",
-      "fill": "#FBE9E8",
-      "stroke_color": "#9A3E55",
+      "fill": "#F8EFF0",
+      "stroke_color": "#934054",
       "source_refs": [
         "prisma-selection"
       ],
@@ -114,11 +114,11 @@
       "shape": "terminator",
       "label": "Include studies",
       "detail": "Record associated reports",
-      "fill": "#E6F5F0",
+      "fill": "#EDF5F2",
       "source_refs": [
         "prisma-selection"
       ],
-      "stroke_color": "#1E6B4B",
+      "stroke_color": "#246A59",
       "text_color": "#0F172A"
     },
     {
@@ -126,8 +126,8 @@
       "lane": "recorded exits",
       "label": "Exclude reports",
       "detail": "Document reasons",
-      "fill": "#FBE9E8",
-      "stroke_color": "#9A3E55",
+      "fill": "#F8EFF0",
+      "stroke_color": "#934054",
       "source_refs": [
         "prisma-reporting"
       ],
@@ -188,7 +188,9 @@
     }
   ],
   "style": {
-    "theme": "okabe-ito",
+    "theme": "nature-editorial",
+    "line_width_pt": 0.75,
+    "corner_radius_pt": 5.0,
     "detail_font_pt": 8.5,
     "title_detail_gap_pt": 2.4,
     "arrow_scale": 7.0,

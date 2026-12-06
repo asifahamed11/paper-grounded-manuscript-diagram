@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added measured vertical stack support (`size_pt` + `gap_pt`) for `placement: "top"` icons so centered biological/concept symbols stay paired right above bold headings with symmetrical top/bottom margins inside `content_box` (including composite shapes like `token_strip`).
+- Smoothed `token_strip` corners (`r_box`), clamped divider/fold strokes to shape bounds, and added proportionally capped rounded dog-ear geometry for wide `document` shapes.
+- Updated `references/scientific-shapes.md`, `references/icon-workflow.md`, and `SKILL.md` to enforce preserving true domain semantic shapes alongside clean icon anchoring across *Nature*/*Cell*-style layouts.
+- Switched `parallel-study.json`, `review-selection-method.json`, and all README showcase visuals (`assets/readme/hero-comparison.png` and `showcase-*.png`) to the muted `nature-editorial` engine.
 - Use five inspected published papers by default to inform the full ImageGen overview, and review the generated composition for originality, hierarchy and connector clarity.
 - Draw dashed shafts and solid arrowheads separately in local exports so the tips meet their resolved ports cleanly.
 - Required all five skill steps, including published-figure review and an ImageGen concept. Added a print-first brief, correction record and one optional reference-based icon sheet. Added measured layout matching when the concept is the visual target.
