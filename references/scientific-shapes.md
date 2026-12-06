@@ -59,6 +59,13 @@ the record. The figure and its caption establish what the source shows.
 | `pyramid` | A tapered trapezoidal block for scale-changing encoders, decoders, bottlenecks, or projection heads. |
 | `token_strip` | A 1D nucleotide/token sequence, patch array, or segmented vector with softly rounded corners (`4.5 pt`) and clean segmented boundaries; keep domain icons standalone outside the frame so inner text remains clean. |
 | `layer` | A compact, softly rounded neural or architectural module bar (`4.5 pt` cap radius; e.g., MLP, Norm, Attention, prediction head). |
+| `compartment` | Multi-section UML class, SysML block, or ERD entity table supporting `header_fill`, `sections` (or `\n---\n`), and Crow's Foot / UML markers. |
+| `latent` | Translucent circular latent factor, causal construct, or overlapping Venn set (`fill_alpha`, optional `overlap_allowed: true`). |
+| `lifeline` | Sequence diagram participant header paired with a vertical dashed `lifeline_height_pt` trunk (`shape=umlLifeline` in Draw.io). |
+| `activation` | Narrow execution activation bar mounted along a sequence participant lifeline. |
+| `timeline_bar` | Calibrated phase or Gantt duration bar positioned along a shared schedule axis. |
+| `membrane` | Lipid bilayer / barrier strip in cellular or biochemical pathways with centered interior label. |
+| `plot_inset` | Pure-vector embedded quantitative track (`bar_track`, `line_curve`, `heatmap`, or `gradient_bar`) with zero raster bitmaps in SVG/PDF. |
 
 Do **not** append a legend by default—label forms directly inside the figure or explain them in the caption, adding `legend` native swatches **only when the user asks for a legend** (matching the item's `shape`, `color`, and `stroke_color` to the corresponding node). Keep any sign inside an operator in the actual node or
 explain it with a nearby annotation. Avoid mapping neural layers or tensors onto SQL

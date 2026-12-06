@@ -142,11 +142,11 @@ Every figure below was freshly rendered from reproducible JSON specifications in
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>18 Native Shapes (incl. 11 Scientific Roles)</h3>
+      <h3>25 Native Shapes &amp; 5 Specialized Layout Modes</h3>
       <ul>
-        <li><strong>Neural &amp; Tensor Architectures:</strong> <code>cuboid</code>, <code>pyramid</code>, <code>token_strip</code>, <code>layer</code>, <code>tensor</code>, <code>grid</code>, compact <code>operator</code></li>
-        <li><strong>Workflow &amp; Systems:</strong> <code>process</code>, <code>data</code>, <code>input</code>, <code>decision</code>, <code>terminator</code>, <code>document</code>, <code>external</code>, <code>state</code>, <code>event</code></li>
-        <li><strong>Hierarchy:</strong> <code>group</code> (dashed/tinted containers &amp; title bands) and <code>header</code></li>
+        <li><strong>Neural &amp; Tensor Architectures:</strong> <code>cuboid</code>, <code>pyramid</code>, <code>token_strip</code>, <code>layer</code>, <code>tensor</code>, <code>grid</code>, <code>operator</code> (with optional <code>+</code>/<code>-</code> quadrants)</li>
+        <li><strong>Workflow, Software &amp; Domain Roles:</strong> <code>process</code>, <code>data</code>, <code>input</code>, <code>decision</code>, <code>terminator</code>, <code>document</code>, <code>external</code>, <code>state</code>, <code>event</code>, <code>compartment</code>, <code>latent</code>, <code>lifeline</code>, <code>activation</code>, <code>timeline_bar</code>, <code>membrane</code>, <code>plot_inset</code></li>
+        <li><strong>Hierarchy &amp; Auto Modes:</strong> <code>group</code>, <code>header</code>, plus <code>plan_diagram.py --mode sequence|erd|timeline|venn|mindmap</code> (incl. SQL DDL parsing) and 13 UML/Crow's Foot/T-bar markers</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -163,7 +163,7 @@ Every figure below was freshly rendered from reproducible JSON specifications in
       <h3>Four Editorial &amp; Scientific Themes + ImageGen Icons</h3>
       <ul>
         <li><strong>Editorial &amp; Muted Palettes:</strong> <code>nature-editorial</code> *(default: Oxford steel, warm sand, pine sage, dusty plum)* and <code>tol-muted</code> *(Paul Tol colorblind-safe)*, plus <code>okabe-ito</code> and <code>print-mono</code> — all with <code>0.75 pt</code> hairline strokes &amp; softly rounded corners</li>
-        <li><strong>ImageGen Custom Icons + <code>prepare_icon.py</code>:</strong> Generate domain-matched flat symbols on white, crop and clean transparent mattes deterministically, and place cleanly inline (<code>title</code>), vertically centered above headings (<code>top</code> via <code>size_pt</code>), or as outside anchors (<code>fixed</code>); 30 built-in SVG glyphs also available via <code>--list-icons</code></li>
+        <li><strong>ImageGen Custom Icons + 60 Built-In Vector Icons + Bioicons CC-0:</strong> Generate bespoke flat symbols via ImageGen + <code>prepare_icon.py</code>, attach 60 pure-vector built-in icons (<code>--list-icons</code> covering Bio, Chem, Circuits &amp; ML), fetch CC-0/MIT/BSD SVGs with <code>fetch_bioicons.py</code>, or generate RDKit molecular SVGs</li>
         <li><strong>Optional Legends Only:</strong> Legends stay omitted by default unless you explicitly ask to include a legend</li>
       </ul>
     </td>
@@ -250,11 +250,15 @@ paper-grounded-manuscript-diagram/
 │   ├── extract_pdf_figures.py     # PyMuPDF page rendering & caption indexing
 │   ├── build_contact_sheet.py     # Labeled figure thumbnail sheet for visual review
 │   ├── figure_review.py           # Strict contract, source-ref, design-review & shape checks
-│   ├── node_shapes.py             # 18 native shapes + compressed Draw.io stencil encoder
-│   ├── themes.py                  # okabe-ito & print-mono flat print presets + font lookup
-│   ├── vector_icons.py            # 30 pure-vector icons + sanitized local SVG loader
+│   ├── node_shapes.py             # 25 native shapes + compressed Draw.io stencil encoder
+│   ├── edge_markers.py            # 13 semantic markers (UML, Crow's Foot, T-bar) & curved Bezier routes
+│   ├── plot_insets.py             # Pure-vector inset plots (bar, curve, heatmap, gradient) & axes helper
+│   ├── domain_layouts.py          # Deterministic sequence, SQL ERD, timeline, Venn & mindmap builders
+│   ├── fetch_bioicons.py          # Bioicons CC-0/MIT/BSD SVG search/fetcher & optional RDKit helper
+│   ├── themes.py                  # nature-editorial, tol-muted, okabe-ito & print-mono presets
+│   ├── vector_icons.py            # 60 pure-vector icons + sanitized local SVG loader
 │   ├── prepare_icon.py            # Local RGBA matte cleanup & sprite cutout helper
-│   ├── plan_diagram.py            # Layered DAG/feedback auto-planner & layout comparator
+│   ├── plan_diagram.py            # Layered DAG/feedback & --mode domain auto-planner
 │   ├── render_diagram.py          # Explicit renderer, geometry QA & SVG/PDF/EPS/PNG/TIFF export
 │   ├── export_drawio.py           # Native editable diagrams.net XML generator
 │   ├── verify_drawio.py           # Local Draw.io Desktop headless render verification
@@ -275,6 +279,7 @@ paper-grounded-manuscript-diagram/
   [Skill Instructions](SKILL.md) &middot;
   [Design System](references/design-system.md) &middot;
   [Shape Selection Guide](references/scientific-shapes.md) &middot;
+  [Domain Diagram Recipes](references/domain-diagram-recipes.md) &middot;
   [Paper Research Protocol](references/paper-research-protocol.md) &middot;
   [Method-to-Figure Guide](references/method-to-figure.md) &middot;
   [Rendering Contract](references/rendering.md) &middot;

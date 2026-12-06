@@ -254,7 +254,9 @@ class VisualEngineTests(unittest.TestCase):
     # 9. Vector Icons
     def test_vector_icons_complete_library(self):
         icons_list = vector_icons.list_icons()
-        self.assertEqual(len(icons_list), 30)
+        self.assertEqual(len(icons_list), 60)
+        for expected in ('cell_membrane', 'receptor', 'antibody', 'benzene', 'resistor', 'opamp', 'clock_timer'):
+            self.assertIn(expected, icons_list)
         for name in icons_list:
             svg = vector_icons.as_svg(name)
             uri = vector_icons.as_data_uri(name)

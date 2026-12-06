@@ -2,7 +2,7 @@
 
 Normalized on a 24x24 grid. 100% free, local, stdlib + matplotlib.
 Provides:
-  - 30 curated scientific icons (Data, AI/Compute, Science)
+  - 60 curated scientific icons (Data, AI/Compute, Science, Bio/Chem, Circuits, Systems)
   - Direct Matplotlib vector rendering (PathPatch / Line2D)
   - Standalone SVG export & data URI for Draw.io
 """
@@ -275,6 +275,254 @@ ICONS: Dict[str, Dict[str, Any]] = {
             'M 6 20 C 6 16.7 8.7 14 12 14 C 15.3 14 18 16.7 18 20',
             'M 17 8 C 17 6.9 17.9 6 19 6 C 20.1 6 21 6.9 21 8 C 21 9.1 20.1 10 19 10',
             'M 19 14 C 20.7 14 22 15.3 22 17',
+        ],
+    },
+
+    # --- Biology & Medicine (10) ---
+    'cell': {
+        'category': 'biology',
+        'paths': [
+            'M 12 3 C 17 3 21 6.8 21 12 C 21 17.2 17 21 12 21 C 7 21 3 17.2 3 12 C 3 6.8 7 3 12 3 Z',
+            'M 9.5 11.5 C 9.5 9.6 11 8 13 8 C 15 8 16.5 9.6 16.5 11.5 C 16.5 13.4 15 15 13 15 C 11 15 9.5 13.4 9.5 11.5 Z',
+            'M 6.5 9.5 H 7.5',
+            'M 7.5 16.5 H 9',
+        ],
+    },
+    'cell_membrane': {
+        'category': 'biology',
+        'paths': [
+            'M 3 7 C 3 5.9 3.9 5 5 5 C 6.1 5 7 5.9 7 7 C 7 8.1 6.1 9 5 9 C 3.9 9 3 8.1 3 7 Z',
+            'M 10 7 C 10 5.9 10.9 5 12 5 C 13.1 5 14 5.9 14 7 C 14 8.1 13.1 9 12 9 C 10.9 9 10 8.1 10 7 Z',
+            'M 17 7 C 17 5.9 17.9 5 19 5 C 20.1 5 21 5.9 21 7 C 21 8.1 20.1 9 19 9 C 17.9 9 17 8.1 17 7 Z',
+            'M 3 17 C 3 15.9 3.9 15 5 15 C 6.1 15 7 15.9 7 17 C 7 18.1 6.1 19 5 19 C 3.9 19 3 18.1 3 17 Z',
+            'M 10 17 C 10 15.9 10.9 15 12 15 C 13.1 15 14 15.9 14 17 C 14 18.1 13.1 19 12 19 C 10.9 19 10 18.1 10 17 Z',
+            'M 17 17 C 17 15.9 17.9 15 19 15 C 20.1 15 21 15.9 21 17 C 21 18.1 20.1 19 19 19 C 17.9 19 17 18.1 17 17 Z',
+            'M 4.5 9 V 15 M 5.5 9 V 15 M 11.5 9 V 15 M 12.5 9 V 15 M 18.5 9 V 15 M 19.5 9 V 15',
+        ],
+    },
+    'receptor': {
+        'category': 'biology',
+        'paths': [
+            'M 12 10 V 21',
+            'M 12 10 L 7 4',
+            'M 12 10 L 17 4',
+            'M 3 15 H 21',
+            'M 3 18 H 21',
+        ],
+    },
+    'antibody': {
+        'category': 'biology',
+        'paths': [
+            'M 12 12 V 21',
+            'M 12 12 L 6 5',
+            'M 12 12 L 18 5',
+            'M 8 5 L 10.5 8',
+            'M 16 5 L 13.5 8',
+        ],
+    },
+    'protein': {
+        'category': 'biology',
+        'paths': [
+            'M 4 14 C 4 8 8 4 11 8 C 14 12 10 17 14 19 C 18 21 21 15 19 9 C 17 4 13 4 13 8',
+            'M 7 15 C 8 16.5 10 16.5 11 15',
+        ],
+    },
+    'neuron': {
+        'category': 'biology',
+        'paths': [
+            'M 7 12 C 7 10.3 8.3 9 10 9 C 11.7 9 13 10.3 13 12 C 13 13.7 11.7 15 10 15 C 8.3 15 7 13.7 7 12 Z',
+            'M 7 12 H 3',
+            'M 8 9.5 L 5 6',
+            'M 8 14.5 L 5 18',
+            'M 13 12 H 19 L 22 9',
+            'M 19 12 L 22 15',
+        ],
+    },
+    'virus': {
+        'category': 'biology',
+        'paths': [
+            'M 12 6 L 17 9 V 15 L 12 18 L 7 15 V 9 Z',
+            'M 12 6 V 2.5 M 12 18 V 21.5 M 7 9 L 4 7 M 17 9 L 20 7 M 7 15 L 4 17 M 17 15 L 20 17',
+            'M 10 11 H 10.5 M 13.5 11 H 14 M 12 14 H 12.5',
+        ],
+    },
+    'petri_dish': {
+        'category': 'biology',
+        'paths': [
+            'M 3 12 C 3 7 7 3 12 3 C 17 3 21 7 21 12 C 21 17 17 21 12 21 C 7 21 3 17 3 12 Z',
+            'M 6 12 C 6 8.7 8.7 6 12 6 C 15.3 6 18 8.7 18 12',
+            'M 9 12 C 9 11.4 9.4 11 10 11 C 10.6 11 11 11.4 11 12',
+            'M 13.5 15 C 13.5 14.4 13.9 14 14.5 14 C 15.1 14 15.5 14.4 15.5 15',
+        ],
+    },
+    'heart': {
+        'category': 'biology',
+        'paths': [
+            'M 12 20 C 12 20 4 14.5 4 9 C 4 6.2 6.2 4 8.8 4 C 10.4 4 11.5 4.8 12 6 C 12.5 4.8 13.6 4 15.2 4 C 17.8 4 20 6.2 20 9 C 20 14.5 12 20 12 20 Z',
+            'M 7 11 H 9.5 L 11 8 L 13 14 L 14.5 11 H 17',
+        ],
+    },
+    'lung': {
+        'category': 'biology',
+        'paths': [
+            'M 12 3 V 9',
+            'M 12 9 L 9 11 C 6.5 9.5 4 11.5 4 15 C 4 18.5 6.5 20 9.5 19.5 V 11',
+            'M 12 9 L 15 11 C 17.5 9.5 20 11.5 20 15 C 20 18.5 17.5 20 14.5 19.5 V 11',
+        ],
+    },
+
+    # --- Chemistry & Wet Lab (6) ---
+    'benzene': {
+        'category': 'chemistry',
+        'paths': [
+            'M 12 3 L 19.8 7.5 V 16.5 L 12 21 L 4.2 16.5 V 7.5 Z',
+            'M 7.5 12 C 7.5 9.5 9.5 7.5 12 7.5 C 14.5 7.5 16.5 9.5 16.5 12 C 16.5 14.5 14.5 16.5 12 16.5 C 9.5 16.5 7.5 14.5 7.5 12 Z',
+        ],
+    },
+    'cyclohexane': {
+        'category': 'chemistry',
+        'paths': [
+            'M 12 3 L 19.8 7.5 V 16.5 L 12 21 L 4.2 16.5 V 7.5 Z',
+            'M 12 3 V 1.5 M 19.8 7.5 L 21.5 6.5 M 4.2 16.5 L 2.5 17.5',
+        ],
+    },
+    'beaker': {
+        'category': 'chemistry',
+        'paths': [
+            'M 5 4 H 19',
+            'M 6 4 V 18 C 6 19.7 7.3 21 9 21 H 15 C 16.7 21 18 19.7 18 18 V 4',
+            'M 6 13 H 18',
+            'M 15 8 H 18 M 15 10.5 H 18',
+        ],
+    },
+    'pipette': {
+        'category': 'chemistry',
+        'paths': [
+            'M 15 3 L 21 9 L 18 12 L 12 6 Z',
+            'M 15 9 L 6 18 L 4 20 L 6 18',
+            'M 12 6 L 4 14 L 5 19 L 10 20 L 18 12',
+        ],
+    },
+    'reaction_arrow': {
+        'category': 'chemistry',
+        'paths': [
+            'M 4 9 H 20 L 16.5 5.5',
+            'M 20 15 H 4 L 7.5 18.5',
+        ],
+    },
+    'molecular_bond': {
+        'category': 'chemistry',
+        'paths': [
+            'M 4 12 C 4 9.8 5.8 8 8 8 C 10.2 8 12 9.8 12 12 C 12 14.2 10.2 16 8 16 C 5.8 16 4 14.2 4 12 Z',
+            'M 15 7 C 15 5.3 16.3 4 18 4 C 19.7 4 21 5.3 21 7 C 21 8.7 19.7 10 18 10 C 16.3 10 15 8.7 15 7 Z',
+            'M 15 17 C 15 15.3 16.3 14 18 14 C 19.7 14 21 15.3 21 17 C 21 18.7 19.7 20 18 20 C 16.3 20 15 18.7 15 17 Z',
+            'M 11.5 10.2 L 15.5 7.8 M 11.5 13.8 L 15.5 16.2',
+        ],
+    },
+
+    # --- Hardware & Circuits (9) ---
+    'resistor': {
+        'category': 'circuits',
+        'paths': [
+            'M 2 12 H 5 L 7 7 L 10 17 L 13 7 L 16 17 L 18 12 H 22',
+        ],
+    },
+    'capacitor': {
+        'category': 'circuits',
+        'paths': [
+            'M 2 12 H 10 M 14 12 H 22',
+            'M 10 5 V 19 M 14 5 V 19',
+        ],
+    },
+    'inductor': {
+        'category': 'circuits',
+        'paths': [
+            'M 2 14 H 5 C 5 8 9 8 9 14 C 9 8 13 8 13 14 C 13 8 17 8 17 14 H 22',
+        ],
+    },
+    'opamp': {
+        'category': 'circuits',
+        'paths': [
+            'M 6 4 V 20 L 19 12 Z',
+            'M 2 9 H 6 M 2 15 H 6 M 19 12 H 22',
+            'M 8 9 H 10 M 9 8 V 10 M 8 15 H 10',
+        ],
+    },
+    'diode': {
+        'category': 'circuits',
+        'paths': [
+            'M 2 12 H 8 M 15 12 H 22',
+            'M 8 6 V 18 L 15 12 Z',
+            'M 15 6 V 18',
+        ],
+    },
+    'ground': {
+        'category': 'circuits',
+        'paths': [
+            'M 12 3 V 11',
+            'M 4 11 H 20 M 7 15 H 17 M 10 19 H 14',
+        ],
+    },
+    'voltage_source': {
+        'category': 'circuits',
+        'paths': [
+            'M 12 6 C 15.3 6 18 8.7 18 12 C 18 15.3 15.3 18 12 18 C 8.7 18 6 15.3 6 12 C 6 8.7 8.7 6 12 6 Z',
+            'M 12 2 V 6 M 12 18 V 22',
+            'M 10.5 9.5 H 13.5 M 12 8 V 11 M 10.5 14.5 H 13.5',
+        ],
+    },
+    'and_gate': {
+        'category': 'circuits',
+        'paths': [
+            'M 6 6 H 12 C 16 6 18 8.7 18 12 C 18 15.3 16 18 12 18 H 6 Z',
+            'M 2 9 H 6 M 2 15 H 6 M 18 12 H 22',
+        ],
+    },
+    'sum_junction': {
+        'category': 'circuits',
+        'paths': [
+            'M 5 12 C 5 8.1 8.1 5 12 5 C 15.9 5 19 8.1 19 12 C 19 15.9 15.9 19 12 19 C 8.1 19 5 15.9 5 12 Z',
+            'M 7.5 7.5 L 16.5 16.5 M 16.5 7.5 L 7.5 16.5',
+        ],
+    },
+
+    # --- Systems, Scheduling & Security (5) ---
+    'clock_timer': {
+        'category': 'systems',
+        'paths': [
+            'M 12 4 C 16.4 4 20 7.6 20 12 C 20 16.4 16.4 20 12 20 C 7.6 20 4 16.4 4 12 C 4 7.6 7.6 4 12 4 Z',
+            'M 12 7 V 12 L 16 14',
+        ],
+    },
+    'key_lock': {
+        'category': 'systems',
+        'paths': [
+            'M 5 11 H 19 V 21 H 5 Z',
+            'M 8 11 V 7 C 8 4.8 9.8 3 12 3 C 14.2 3 16 4.8 16 7 V 11',
+            'M 12 15 V 17.5',
+        ],
+    },
+    'queue_buffer': {
+        'category': 'systems',
+        'paths': [
+            'M 3 7 H 21 M 3 17 H 21',
+            'M 6 9 V 15 M 10 9 V 15 M 14 9 V 15 M 18 9 V 15',
+        ],
+    },
+    'snowflake': {
+        'category': 'systems',
+        'paths': [
+            'M 12 3 V 21 M 4.2 7.5 L 19.8 16.5 M 19.8 7.5 L 4.2 16.5',
+            'M 10 5 L 12 7 L 14 5 M 10 19 L 12 17 L 14 19',
+        ],
+    },
+    'git_branch': {
+        'category': 'systems',
+        'paths': [
+            'M 6 6 C 6 4.9 6.9 4 8 4 C 9.1 4 10 4.9 10 6 C 10 7.1 9.1 8 8 8 C 6.9 8 6 7.1 6 6 Z',
+            'M 6 18 C 6 16.9 6.9 16 8 16 C 9.1 16 10 16.9 10 18 C 10 19.1 9.1 20 8 20 C 6.9 20 6 19.1 6 18 Z',
+            'M 15 8 C 15 6.9 15.9 6 17 6 C 18.1 6 19 6.9 19 8 C 19 9.1 18.1 10 17 10 C 15.9 10 15 9.1 15 8 Z',
+            'M 8 8 V 16 M 17 10 C 17 14 8 12 8 16',
         ],
     },
 }

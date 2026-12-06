@@ -23,20 +23,26 @@ from pathlib import Path
 try:
     from .figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
     from .export_review import check_exports
-    from .node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+    from .edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
+    from .node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+    from .plot_insets import render_plot_inset, validate_chart_spec
     from .themes import apply_theme, resolve_font, THEMES
     from .vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
 except ImportError:
     try:
         from scripts.figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
         from scripts.export_review import check_exports
-        from scripts.node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+        from scripts.edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
+        from scripts.node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+        from scripts.plot_insets import render_plot_inset, validate_chart_spec
         from scripts.themes import apply_theme, resolve_font, THEMES
         from scripts.vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
     except ImportError:
         from figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
         from export_review import check_exports
-        from node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+        from edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
+        from node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+        from plot_insets import render_plot_inset, validate_chart_spec
         from themes import apply_theme, resolve_font, THEMES
         from vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
 
@@ -334,7 +340,13 @@ def validate_spec(spec):
             raise ValueError(f"Node {node['id']} lies outside the canvas")
         if node.get("shape", "process") not in NODE_SHAPES:
             raise ValueError(f"Unknown shape for {node['id']}")
-        if not isinstance(node.get("label"), str) or not node["label"].strip():
+        n_shape = node.get("shape", "process")
+        allow_blank_label = (
+            n_shape == "activation"
+            or (n_shape == "operator" and "quadrants" in node)
+            or (n_shape == "latent" and bool(node.get("overlap_allowed")))
+        )
+        if not isinstance(node.get("label"), str) or (not allow_blank_label and not node["label"].strip()):
             raise ValueError(f"Node {node['id']} needs a label")
         validate_label_style(node, f"Node {node['id']}", is_node=True)
         if 'detail' in node and (not isinstance(node['detail'],str) or not node['detail'].strip()):
@@ -376,6 +388,26 @@ def validate_spec(spec):
             color(node['badge_fill'])
         if 'badge_text_color' in node:
             color(node['badge_text_color'])
+        if 'fill_alpha' in node:
+            fa = number(node['fill_alpha'], f"Node {node['id']} fill_alpha")
+            if not 0.0 < fa <= 1.0:
+                raise ValueError(f"Node {node['id']} fill_alpha must lie in (0, 1]")
+        if 'header_fill' in node:
+            color(node['header_fill'])
+        if 'sections' in node:
+            secs = node['sections']
+            if not isinstance(secs, list) or not secs or not all(isinstance(s, str) and s.strip() for s in secs):
+                raise ValueError(f"Node {node['id']} sections must be a nonempty list of text blocks")
+        if node.get('shape') == 'lifeline' and 'lifeline_height_pt' in node:
+            lh = number(node['lifeline_height_pt'], f"Node {node['id']} lifeline_height_pt")
+            if lh <= h or y + lh > height:
+                raise ValueError(f"Node {node['id']} lifeline_height_pt must extend inside the canvas")
+        if 'quadrants' in node:
+            q = node['quadrants']
+            if not isinstance(q, dict) or not all(k in ('left', 'right', 'top', 'bottom') and isinstance(v, str) for k, v in q.items()):
+                raise ValueError(f"Node {node['id']} quadrants keys must be left/right/top/bottom with text signs")
+        if node.get('shape') == 'plot_inset':
+            validate_chart_spec(node.get('chart'), node['id'])
     edge_ids = set()
     edges=spec.get('edges',[])
     if not isinstance(edges,list):raise ValueError('edges must be a list')
@@ -401,11 +433,19 @@ def validate_spec(spec):
             if not 0 <= x <= width or not 0 <= y <= height:
                 raise ValueError(f"Edge {eid} leaves the canvas")
             parsed.append((x,y))
-        for a,b in zip(parsed, parsed[1:]):
-            if a == b or (a[0] != b[0] and a[1] != b[1]):
-                raise ValueError(f"Edge {eid} must use nonzero orthogonal segments")
-        if edge.get("style", "solid") not in ("solid", "dashed"):
-            raise ValueError(f"Edge {eid} style must be solid or dashed")
+        is_curved = edge.get('curved', False)
+        if not isinstance(is_curved, bool):
+            number(is_curved, f'Edge {eid} curved')
+        if is_curved:
+            for a, b in zip(parsed, parsed[1:]):
+                if a == b:
+                    raise ValueError(f"Edge {eid} cannot repeat identical consecutive points")
+        else:
+            for a,b in zip(parsed, parsed[1:]):
+                if a == b or (a[0] != b[0] and a[1] != b[1]):
+                    raise ValueError(f"Edge {eid} must use nonzero orthogonal segments")
+        if edge.get("style", "solid") not in ("solid", "dashed", "dotted"):
+            raise ValueError(f"Edge {eid} style must be solid, dashed or dotted")
         if 'color' in edge:
             color(edge['color'])
         if 'label_color' in edge:
@@ -414,6 +454,10 @@ def validate_spec(spec):
             color(edge['text_color'])
         if edge.get('arrow','end') not in ('end','both','none'):
             raise ValueError(f'Edge {eid} arrow must be end, both or none')
+        if 'start_marker' in edge:
+            normalize_marker(edge['start_marker'])
+        if 'end_marker' in edge:
+            normalize_marker(edge['end_marker'])
         if 'label' in edge and (not isinstance(edge['label'], str) or not edge['label'].strip()):
             raise ValueError(f'Edge {eid} label must be nonempty text')
         if 'math' in edge and not isinstance(edge['math'], bool):
@@ -626,15 +670,36 @@ def rounded_polygon(points, radius):
     commands.append(('Z',commands[0][1]));return commands
 
 
-def on_boundary(point, bounds, tolerance=1.5):
+def on_boundary(point, bounds, tolerance=1.5, node=None):
     x,y,w,h = bounds; px,py = point
+    if node and node.get('shape') == 'lifeline' and 'lifeline_height_pt' in node:
+        cx = x + w / 2
+        if abs(px - cx) <= tolerance and y - tolerance <= py <= y + node['lifeline_height_pt'] + tolerance:
+            return True
     return ((abs(px-x) <= tolerance or abs(px-x-w) <= tolerance) and y-tolerance <= py <= y+h+tolerance
             or (abs(py-y) <= tolerance or abs(py-y-h) <= tolerance) and x-tolerance <= px <= x+w+tolerance)
 
 
-def shape_port(point, neighbour, bounds, paths):
+def shape_port(point, neighbour, bounds, paths, node=None):
     """Intersect the outgoing corridor with the actual rounded/sloping silhouette."""
     x,y,w,h=bounds
+    if node and node.get('shape') == 'lifeline' and 'lifeline_height_pt' in node and point[1] > y + h - 0.5:
+        return point
+    if abs(point[0] - neighbour[0]) > 1e-6 and abs(point[1] - neighbour[1]) > 1e-6:
+        cx, cy = x + w / 2, y + h / 2
+        ux, uy = point[0] - cx, point[1] - cy
+        dist = math.hypot(ux, uy)
+        if dist < 1e-6:
+            return point
+        interior = (cx, cy)
+        exterior = (point[0] + ux / dist * 2.0, point[1] + uy / dist * 2.0)
+        for _ in range(36):
+            mid = ((interior[0] + exterior[0]) / 2, (interior[1] + exterior[1]) / 2)
+            if any(p.contains_point(mid) for p in paths):
+                interior = mid
+            else:
+                exterior = mid
+        return ((interior[0] + exterior[0]) / 2, (interior[1] + exterior[1]) / 2)
     axis=0 if point[0]!=neighbour[0] else 1
     fixed=point[1-axis]
     # At either endpoint the adjacent route point lies outside the named shape.
@@ -1105,7 +1170,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                                          color=stroke, linewidth=linewidth, shrinkA=0, shrinkB=.4,
                                          zorder=zorder, joinstyle='round', capstyle='round'))
 
-        def scientific_patches(shape, bounds, fill, stroke, linewidth, zorder):
+        def scientific_patches(shape, bounds, fill, stroke, linewidth, zorder, *, alpha=1.0, node=None):
             x, y, w, h = bounds
             patches = []
             lines = SHAPES[shape]['lines']
@@ -1114,10 +1179,16 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 fold_x = 1.0 - fold_w / w
                 body_geoms = (('polygon', ((0, 0), (fold_x, 0), (1, .23), (1, 1), (0, 1))),)
                 lines = (((fold_x, 0), (fold_x, .23), (1, .23)),)
+            elif shape == 'compartment' and node is not None and w > 0 and h > 0:
+                body_geoms = (('rect', (0, 0, 1, 1)),)
+                lines = ()
             else:
                 body_geoms = SHAPES[shape]['body']
+            rounded_rect_shapes = ('layer', 'tensor', 'grid', 'token_strip', 'compartment',
+                                   'lifeline', 'activation', 'timeline_bar', 'membrane', 'plot_inset')
             for kind, geometry in body_geoms:
-                kwargs = dict(facecolor=fill, edgecolor=stroke, lw=linewidth, zorder=zorder, joinstyle='round')
+                kwargs = dict(facecolor=fill, edgecolor=stroke, lw=linewidth, zorder=zorder,
+                              joinstyle='round', alpha=alpha)
                 if kind == 'polygon':
                     points = [(x+a*w, y+b*h) for a,b in geometry]
                     if corner > 0 and shape in ('pyramid', 'external', 'event', 'document'):
@@ -1129,20 +1200,51 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     ox, oy, sw, sh = transform_box(bounds, geometry)
                     if kind == 'ellipse':
                         patch = Ellipse((ox+sw/2, oy+sh/2), sw, sh, **kwargs)
-                    elif corner > 0 and shape in ('layer', 'tensor', 'grid', 'token_strip'):
-                        r_box = min(corner, sw / 2, sh / 2, 4.5)
+                    elif corner > 0 and shape in rounded_rect_shapes:
+                        cap = 2.5 if shape == 'activation' else 4.5
+                        r_box = min(corner, sw / 2, sh / 2, cap)
                         patch = FancyBboxPatch((ox, oy), sw, sh, boxstyle=f'round,pad=0,rounding_size={r_box}', **kwargs)
                     else:
                         patch = Rectangle((ox, oy), sw, sh, **kwargs)
                 ax.add_patch(patch)
                 patches.append(patch)
-            if stroke != 'none':
-                clip_patch = patches[-1] if shape in ('token_strip', 'document') else None
+            if shape == 'compartment' and node is not None and h > 0:
+                hdr_h = node.get('title_height_pt', min(22.0, max(16.0, 0.28 * h)))
+                hdr_fill = color(node['header_fill']) if 'header_fill' in node else None
+                if hdr_fill:
+                    band = Rectangle((x, y), w, hdr_h, facecolor=hdr_fill, edgecolor='none', zorder=zorder + .05)
+                    band.set_clip_path(patches[-1])
+                    ax.add_patch(band)
+                secs = compartment_sections(node)
+                sep_ys = [y + hdr_h]
+                if secs and len(secs) > 1:
+                    counts = [max(1, len(s.splitlines())) for s in secs]
+                    total_c = sum(counts)
+                    cur_y = y + hdr_h
+                    avail_h = max(1.0, h - hdr_h)
+                    for cnt in counts[:-1]:
+                        cur_y += avail_h * (cnt / total_c)
+                        sep_ys.append(cur_y)
+                if stroke != 'none':
+                    for sy in sep_ys:
+                        art = ax.plot([x, x + w], [sy, sy], color=stroke, lw=linewidth, zorder=zorder + .1)[0]
+                        art.set_clip_path(patches[-1])
+                    outline = copy.copy(patches[-1])
+                    outline.set_facecolor('none')
+                    outline.set_zorder(zorder + .12)
+                    ax.add_patch(outline)
+            elif stroke != 'none':
+                clip_patch = patches[-1] if shape in ('token_strip', 'document', 'membrane') else None
                 for line in lines:
                     artist = ax.plot([x+a*w for a,_ in line], [y+b*h for _,b in line],
                                      color=stroke, lw=linewidth, zorder=zorder + .1)[0]
                     if clip_patch is not None:
                         artist.set_clip_path(clip_patch)
+            if shape == 'lifeline' and node is not None and 'lifeline_height_pt' in node and stroke != 'none':
+                trunk_col = color(node['lifeline_color']) if 'lifeline_color' in node else stroke
+                cx = x + w / 2
+                ax.plot([cx, cx], [y + h, y + node['lifeline_height_pt']], color=trunk_col,
+                        lw=max(0.85, linewidth), linestyle=(0, (4, 3)), zorder=0.9)
             return patches
 
         try:
@@ -1157,12 +1259,13 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             for n in spec['nodes']:
                 x,y,w,h=n['box'];shape=n.get('shape','process');fill=color(n.get('fill','white'))
                 stroke = color(n.get('stroke_color', design.get('stroke_color', 'black')))
+                fill_alpha = n.get('fill_alpha', 1.0)
                 rad=min(corner,h/2,w/2)
                 has_shadow = (shape != 'group') and bool(n.get('shadow', design.get('shadow', False)))
                 if has_shadow:
                     sdx, sdy = 1.2, 1.4
                     if shape in SHAPES:
-                        scientific_patches(shape, (x+sdx,y+sdy,w,h), '#E8EEF2', 'none', 0, 1.5)
+                        scientific_patches(shape, (x+sdx,y+sdy,w,h), '#E8EEF2', 'none', 0, 1.5, node=n)
                     elif shape in ('process', 'terminator', 'header'):
                         srad = min(h/2, 9) if shape == 'terminator' else rad
                         ax.add_patch(FancyBboxPatch((x+sdx, y+sdy), w, h, boxstyle=f'round,pad=0,rounding_size={srad}',
@@ -1209,7 +1312,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     cap = Ellipse((x+w/2, y+ey/2), w, ey, facecolor=fill, edgecolor=stroke, lw=line_width, zorder=3)
                     ax.add_patch(cap)
                 elif shape in SHAPES:
-                    patches = scientific_patches(shape, (x,y,w,h), fill, stroke, line_width, 2)
+                    patches = scientific_patches(shape, (x,y,w,h), fill, stroke, line_width, 2, alpha=fill_alpha, node=n)
                     patch = patches[-1]
                 else:
                     pts = [(x+w/2, y), (x+w, y+h/2), (x+w/2, y+h), (x, y+h/2)] if shape == 'decision' else [(x+7, y), (x+w, y), (x+w-7, y+h), (x, y+h)]
@@ -1388,42 +1491,62 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             arrow_scale = number(design.get('arrow_scale', 6.0), 'style.arrow_scale')
             for i,e in enumerate(spec.get('edges',[])):
                 points=[tuple(p) for p in e['points']];eid=str(e.get('id',i))
-                if not on_boundary(points[0],nodes[e['from']]['box']) or not on_boundary(points[-1],nodes[e['to']]['box']):
+                from_node, to_node = nodes[e['from']], nodes[e['to']]
+                if not on_boundary(points[0], from_node['box'], node=from_node) or not on_boundary(points[-1], to_node['box'], node=to_node):
                     report['errors'].append(f'Edge {eid} does not meet its named node boundaries')
                 else:
                     try:
-                        start = shape_port(points[0],points[1],nodes[e['from']]['box'],shape_paths[e['from']])
-                        end = shape_port(points[-1],points[-2],nodes[e['to']]['box'],shape_paths[e['to']])
+                        if e.get('curved'):
+                            _, _, pre_ctrl = curved_route(points, e['curved'])
+                            start_nbr, end_nbr = pre_ctrl, pre_ctrl
+                        else:
+                            start_nbr, end_nbr = points[1], points[-2]
+                        start = shape_port(points[0], start_nbr, from_node['box'], shape_paths[e['from']], node=from_node)
+                        end = shape_port(points[-1], end_nbr, to_node['box'], shape_paths[e['to']], node=to_node)
                         points[0], points[-1] = start, end
                     except ValueError as exc:
                         report['errors'].append(f'Edge {eid}: {exc}')
-                report['resolved_ports'].append({'id':eid,'start':list(points[0]),'end':list(points[-1])})
-                commands,samples=rounded_route(points,bend);routes.append((e,samples))
+                ctrl_pt = None
+                if e.get('curved'):
+                    commands, samples, ctrl_pt = curved_route(points, e['curved'])
+                else:
+                    commands, samples = rounded_route(points, bend)
+                port_entry = {'id': eid, 'start': list(points[0]), 'end': list(points[-1])}
+                if ctrl_pt is not None:
+                    port_entry['curve_handle'] = [round(ctrl_pt[0], 3), round(ctrl_pt[1], 3)]
+                report['resolved_ports'].append(port_entry)
+                routes.append((e, samples))
                 edge_routes_by_id[eid] = (e, commands, samples)
                 stroke = color(e.get('color', connector_color))
                 ratio = route_contrast(samples, stroke, backdrops)
                 report['connector_contrast'].append({'id': eid, 'minimum_ratio': round(ratio, 3)})
                 if ratio < 3.0:
                     report['errors'].append(f'Edge {eid} contrast is {ratio:.2f}, below 3.0 against its route background')
-                arrow_kind = e.get('arrow', 'end')
-                if arrow_kind != 'none' and len(commands) >= 2:
-                    if arrow_kind in ('end', 'both'):
-                        end_seg = math.dist(commands[-1][1], commands[-2][1])
-                        if end_seg < 0.55 * arrow_scale:
-                            report['warnings'].append(
-                                f'Edge {eid} final straight segment ({end_seg:.1f} pt) is shorter than full arrowhead ({0.55 * arrow_scale:.1f} pt); increase clearance before target bend.'
-                            )
-                draw_connector(commands, arrow_kind, stroke, scale=arrow_scale,
-                               linewidth=connector_width, zorder=1, dashes=(3, 2) if e.get('style') == 'dashed' else None)
+                start_marker, end_marker = resolve_edge_markers(e)
+                e_style = e.get('style', 'solid')
+                ls_style = (0, (3, 2)) if e_style == 'dashed' else ((0, (1.1, 1.8)) if e_style == 'dotted' else None)
+                if not e.get('curved') and end_marker == 'solid_arrow' and len(commands) >= 2:
+                    end_seg = math.dist(commands[-1][1], commands[-2][1])
+                    if end_seg < 0.55 * arrow_scale:
+                        report['warnings'].append(
+                            f'Edge {eid} final straight segment ({end_seg:.1f} pt) is shorter than full arrowhead ({0.55 * arrow_scale:.1f} pt); increase clearance before target bend.'
+                        )
+                draw_connector_with_markers(ax, commands, start_marker, end_marker, stroke,
+                                            scale=arrow_scale, linewidth=connector_width,
+                                            zorder=1, linestyle=ls_style)
                 if e.get('label') and e['label'].strip():
                     raw_edge_label = e['label'].strip()
                     edge_label_text, edge_use_math = _resolve_math(raw_edge_label, e, canvas.get('math') is True)
                     edge_label_size = max(minimum, base - 0.5)
-                    seg_lengths = [math.dist(points[k], points[k+1]) for k in range(len(points)-1)]
-                    longest_idx = seg_lengths.index(max(seg_lengths))
-                    mid_a, mid_b = points[longest_idx], points[longest_idx+1]
-                    mid_x = (mid_a[0] + mid_b[0]) / 2
-                    mid_y = (mid_a[1] + mid_b[1]) / 2
+                    if ctrl_pt is not None and len(points) == 2:
+                        mid_x = 0.25 * points[0][0] + 0.5 * ctrl_pt[0] + 0.25 * points[1][0]
+                        mid_y = 0.25 * points[0][1] + 0.5 * ctrl_pt[1] + 0.25 * points[1][1]
+                    else:
+                        seg_lengths = [math.dist(points[k], points[k+1]) for k in range(len(points)-1)]
+                        longest_idx = seg_lengths.index(max(seg_lengths))
+                        mid_a, mid_b = points[longest_idx], points[longest_idx+1]
+                        mid_x = (mid_a[0] + mid_b[0]) / 2
+                        mid_y = (mid_a[1] + mid_b[1]) / 2
                     edge_text_color = color(e.get('label_color', e.get('text_color', '#334155')))
                     if contrast(edge_text_color, '#FFFFFF') < 4.5:
                         edge_text_color = '#000000'
@@ -1461,7 +1584,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     })
                     labels.append((f'edge:{eid}:label', edge_bounds, edge_text_artist))
                     for node in spec['nodes']:
-                        if node.get('shape') == 'group':
+                        if node.get('shape') == 'group' or node.get('overlap_allowed'):
                             continue
                         nx, ny, nw, nh = node['box']
                         if intersects(edge_bounds, (nx, ny, nx+nw, ny+nh)):
@@ -1506,9 +1629,11 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         route_info = edge_routes_by_id.get(str(pair[1]))
                         if route_info:
                             e2, e2_cmds, _ = route_info
-                            draw_connector(e2_cmds, e2.get('arrow', 'end'), color(e2.get('color', connector_color)),
-                                           scale=arrow_scale, linewidth=connector_width, zorder=1.2,
-                                           dashes=(3, 2) if e2.get('style') == 'dashed' else None)
+                            s2, em2 = resolve_edge_markers(e2)
+                            e2_ls = (0, (3, 2)) if e2.get('style') == 'dashed' else ((0, (1.1, 1.8)) if e2.get('style') == 'dotted' else None)
+                            draw_connector_with_markers(ax, e2_cmds, s2, em2, color(e2.get('color', connector_color)),
+                                                        scale=arrow_scale, linewidth=connector_width, zorder=1.2,
+                                                        linestyle=e2_ls)
                 else:
                     report['errors'].append(f"Route {meeting['kind']} between edges {pair[0]} and {pair[1]} at {meeting['point_pt']}")
             def add_label(record, identifier, *, annotation=False):
@@ -1526,6 +1651,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         h -= 12.0
                 if shape=='data':padding=max(padding,7)
                 if shape=='input':padding=max(padding,10)
+                if shape=='membrane' and 'padding_pt' not in record:padding=1.5
                 if shape=='decision':
                     # Inscribed rectangle, not the diamond's wider bounding rectangle.
                     x+=w/4;y+=h/4;w/=2;h/=2
@@ -1680,6 +1806,52 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     }[mode]
                     if orig_shape in SHAPES:
                         n['shape'] = 'process'
+                if n.get('shape') == 'plot_inset':
+                    px, py, pw, ph = n['box']
+                    hdr_h = n.get('title_height_pt', min(18.0, 0.24 * ph))
+                    if n.get('label', '').strip():
+                        add_label(dict(n, box=[px, py, pw, hdr_h], shape='process', bold=True, padding_pt=2), n['id'])
+                    render_plot_inset(fig, width, height, (px, py + hdr_h, pw, ph - hdr_h), n, design, color)
+                    continue
+                if n.get('shape') == 'compartment' and compartment_sections(n):
+                    cx, cy, cw, ch = n['box']
+                    hdr_h = n.get('title_height_pt', min(22.0, max(16.0, 0.28 * ch)))
+                    hdr_record = dict(n, box=[cx, cy, cw, hdr_h], shape='process', bold=True, align='center', padding_pt=3)
+                    if 'header_fill' in n:
+                        hdr_record['fill'] = n['header_fill']
+                    add_label(hdr_record, n['id'] + ':title')
+                    secs = compartment_sections(n)
+                    counts = [max(1, len(s.splitlines())) for s in secs]
+                    total_c = sum(counts)
+                    cur_y = cy + hdr_h
+                    avail_h = max(1.0, ch - hdr_h)
+                    sec_align = n.get('align', 'left')
+                    for idx_s, (sec_text, cnt) in enumerate(zip(secs, counts)):
+                        sh = avail_h * (cnt / total_c)
+                        sec_rec = dict(n, box=[cx, cur_y, cw, sh], shape='process', label=sec_text, bold=False,
+                                       align=sec_align, padding_pt=n.get('padding_pt', 4),
+                                       font_pt=n.get('detail_font_pt', design.get('detail_font_pt', base)),
+                                       text_color=n.get('detail_color', design.get('detail_color', n.get('text_color', 'black'))))
+                        add_label(sec_rec, f'{n["id"]}:detail' if idx_s == 0 else f'{n["id"]}:section-{idx_s}')
+                        cur_y += sh
+                    continue
+                if n.get('shape') == 'operator' and 'quadrants' in n:
+                    ox, oy, ow, oh = n['box']
+                    qmap = n['quadrants']
+                    q_size = max(minimum, base - 2.0)
+                    q_col = color(n.get('text_color', 'black'))
+                    q_offsets = {
+                        'left': (ox + ow * 0.22, oy + oh * 0.50),
+                        'right': (ox + ow * 0.78, oy + oh * 0.50),
+                        'top': (ox + ow * 0.50, oy + oh * 0.22),
+                        'bottom': (ox + ow * 0.50, oy + oh * 0.78),
+                    }
+                    for qk, qsym in qmap.items():
+                        qx, qy = q_offsets[qk]
+                        ax.text(qx, qy, qsym, ha='center', va='center', fontsize=q_size,
+                                fontweight='bold', color=q_col, zorder=5)
+                if not str(n.get('label', '')).strip():
+                    continue
                 if 'detail' not in n or n.get('shape')=='group':
                     add_label(n,n['id']);continue
                 # Keep title and explanation together as one centred content stack,
@@ -1739,7 +1911,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     ax_a, ay_a, aw_a, ah_a = note['box']
                     ann_bounds = (ax_a, ay_a, ax_a+aw_a, ay_a+ah_a)
                 for node in spec['nodes']:
-                    if node.get('shape') == 'group':
+                    if node.get('shape') == 'group' or node.get('overlap_allowed'):
                         continue
                     nx, ny, nw, nh = node['box']
                     if intersects(ann_bounds, (nx, ny, nx+nw, ny+nh)):
@@ -1968,6 +2140,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 x,y,w,h=a['box']
                 for b in spec['nodes'][i+1:]:
                     if b.get('shape')=='group':continue
+                    if (a.get('shape')=='activation' and b.get('shape')=='lifeline') or (b.get('shape')=='activation' and a.get('shape')=='lifeline'):
+                        continue
+                    if a.get('overlap_allowed') and b.get('overlap_allowed'):
+                        continue
                     X,Y,W,H=b['box']
                     if intersects((x,y,x+w,y+h),(X,Y,X+W,Y+H),gap=.25):
                         report['errors'].append(f'Nodes overlap: {a["id"]} / {b["id"]}')
@@ -2094,7 +2270,27 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         from scripts.export_drawio import write_drawio
                     target = output_dir / f'{stem}.drawio'
                     icon_paths = {entry[0]['id']: entry[2] for entry in placed_icons if entry[2] is not None}
-                    write_drawio(spec, report, target, icon_paths, color, node_outlines=node_outlines)
+                    plot_images = {}
+                    plot_nodes = [n for n in spec['nodes'] if n.get('shape') == 'plot_inset']
+                    if plot_nodes:
+                        from PIL import Image
+                        asset_output = output_dir / f'{stem}-assets'
+                        asset_output.mkdir(exist_ok=True)
+                        with Image.open(output_dir / f'{stem}.png') as full_png:
+                            px_scale = dpi / 72.0
+                            for pn in plot_nodes:
+                                pnx, pny, pnw, pnh = pn['box']
+                                hdr_h = pn.get('title_height_pt', min(18.0, 0.24 * pnh))
+                                crop_box = (
+                                    max(0, int(round((pnx + 1.0) * px_scale))),
+                                    max(0, int(round((pny + hdr_h) * px_scale))),
+                                    min(full_png.width, int(round((pnx + pnw - 1.0) * px_scale))),
+                                    min(full_png.height, int(round((pny + pnh - 1.0) * px_scale))),
+                                )
+                                plot_file = asset_output / f'{pn["id"]}-plot.png'
+                                full_png.crop(crop_box).save(plot_file)
+                                plot_images[pn['id']] = (plot_file, (pnx + 1.0, pny + hdr_h, pnw - 2.0, pnh - hdr_h - 1.0))
+                    write_drawio(spec, report, target, icon_paths, color, node_outlines=node_outlines, plot_images=plot_images)
                     report['exports'].append(target.name)
                 report['status'] = 'complete'
             else:
@@ -2110,7 +2306,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 for filename, result in report['export_checks'].items():
                     if result['status'] == 'unavailable':
                         report['warnings'].append(f'{filename}: {result["reason"]}')
-                if drawio and report['export_checks'][f'{stem}.drawio']['embedded_images'] != len(report['icons']):
+                expected_drawio_images = len(report['icons']) + sum(1 for n in spec['nodes'] if n.get('shape') == 'plot_inset')
+                if drawio and report['export_checks'][f'{stem}.drawio']['embedded_images'] != expected_drawio_images:
                     raise ValueError('Draw.io image cell count does not match the rendered icons')
         finally:
             plt.close(fig)

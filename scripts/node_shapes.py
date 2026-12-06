@@ -98,6 +98,55 @@ SHAPES = {
         'lines': (),
         'text': (0, 0, 1, 1),
     },
+    'latent': {
+        'meaning': 'Unobserved latent construct, error term, or overlapping Venn circle',
+        'palette': 'input',
+        'body': (('ellipse', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (.12, .12, .76, .76),
+    },
+    'compartment': {
+        'meaning': 'Structured multi-section UML class, SysML block, or database entity table',
+        'palette': 'process',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (((0, .26), (1, .26)),),
+        'text': (0, .26, 1, .74),
+    },
+    'lifeline': {
+        'meaning': 'Sequence diagram participant header paired with a dashed lifeline trunk',
+        'palette': 'data',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (0, 0, 1, 1),
+    },
+    'activation': {
+        'meaning': 'Sequence diagram execution activation bar on a participant lifeline',
+        'palette': 'process',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (0, 0, 1, 1),
+    },
+    'timeline_bar': {
+        'meaning': 'Schedule duration bar or study phase span on a time axis',
+        'palette': 'data',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (0, 0, 1, 1),
+    },
+    'membrane': {
+        'meaning': 'Biological lipid bilayer or barrier strip in signaling pathways',
+        'palette': 'decision',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (((0, .18), (1, .18)), ((0, .82), (1, .82))),
+        'text': (0, .18, 1, .64),
+    },
+    'plot_inset': {
+        'meaning': 'Embedded vector signal track, calibration curve, heatmap, or scalar ramp card',
+        'palette': 'process',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (0, 0, 1, .24),
+    },
 }
 
 STANDARD_SHAPES = {
@@ -114,7 +163,7 @@ AUTOMATIC_SHAPES = tuple(shape for shape in NODE_SHAPES if shape not in ('header
 
 
 def shape_swatch_size(shape):
-    return (12.0, 12.0) if shape == 'operator' else (18.0, 12.0)
+    return (12.0, 12.0) if shape in ('operator', 'latent') else (18.0, 12.0)
 
 
 def palette_role(shape):
@@ -137,6 +186,23 @@ def text_box(shape, bounds):
 
 def list_shapes():
     return {**STANDARD_SHAPES, **{name: shape['meaning'] for name, shape in SHAPES.items()}}
+
+
+def compartment_sections(node):
+    """Return normalized horizontal compartments from sections or detail (splitting '---' dividers)."""
+    raw = node.get('sections')
+    if isinstance(raw, list) and raw:
+        parts = []
+        for item in raw:
+            for sub in str(item).split('\n---\n'):
+                cleaned = sub.strip()
+                if cleaned:
+                    parts.append(cleaned)
+        return parts
+    detail = node.get('detail')
+    if isinstance(detail, str) and '\n---\n' in detail:
+        return [part.strip() for part in detail.split('\n---\n') if part.strip()]
+    return []
 
 
 def _path(parent, points, close=False):

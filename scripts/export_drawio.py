@@ -8,12 +8,15 @@ import re
 import xml.etree.ElementTree as ET
 
 try:
-    from .node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_outline_stencil, drawio_stencil, shape_swatch_size
+    from .edge_markers import drawio_arrow_attrs, resolve_edge_markers
+    from .node_shapes import SHAPES as SCIENTIFIC_SHAPES, compartment_sections, drawio_outline_stencil, drawio_stencil, shape_swatch_size
 except ImportError:
     try:
-        from scripts.node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_outline_stencil, drawio_stencil, shape_swatch_size
+        from scripts.edge_markers import drawio_arrow_attrs, resolve_edge_markers
+        from scripts.node_shapes import SHAPES as SCIENTIFIC_SHAPES, compartment_sections, drawio_outline_stencil, drawio_stencil, shape_swatch_size
     except ImportError:
-        from node_shapes import SHAPES as SCIENTIFIC_SHAPES, drawio_outline_stencil, drawio_stencil, shape_swatch_size
+        from edge_markers import drawio_arrow_attrs, resolve_edge_markers
+        from node_shapes import SHAPES as SCIENTIFIC_SHAPES, compartment_sections, drawio_outline_stencil, drawio_stencil, shape_swatch_size
 
 
 PT_TO_PX = 4 / 3
@@ -43,9 +46,10 @@ def image_style_uri(data, media_type):
     return f'data:{media_type},' + base64.b64encode(data).decode('ascii')
 
 
-def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=None):
+def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=None, plot_images=None):
     """Create editable objects. The native editor can rewrap labels and reroute edges."""
     node_outlines = node_outlines or {}
+    plot_images = plot_images or {}
     canvas = spec['canvas']
     design = spec.get('style', {})
     file = ET.Element('mxfile', host='drawio')
@@ -125,9 +129,22 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             dash_override = ''
         has_shadow = (shape != 'group') and bool(node.get('shadow', design.get('shadow', False)))
         shadow_style = 'shadow=1;' if has_shadow else ''
-        arc_style = f'absoluteArcSize=1;arcSize={arc_size_px};' if shape in ('process', 'header', 'group') else ''
+        alpha_val = node.get('fill_alpha')
+        alpha_style = f'fillOpacity={int(round(alpha_val * 100))};' if alpha_val is not None and alpha_val < 1.0 else ''
+        arc_style = f'absoluteArcSize=1;arcSize={arc_size_px};' if shape in ('process', 'header', 'group', 'compartment', 'timeline_bar', 'plot_inset') else ''
+        drawio_box = list(node['box'])
         if identifier in node_outlines:
             base_shape = drawio_outline_stencil(shape, node['box'], node_outlines[identifier])
+        elif shape == 'latent':
+            base_shape = 'ellipse;'
+        elif shape == 'lifeline' and 'lifeline_height_pt' in node:
+            hdr_px = pixels(node['box'][3])
+            base_shape = f'shape=umlLifeline;perimeter=lifelinePerimeter;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;rounded=1;size={hdr_px};'
+            drawio_box[3] = node['lifeline_height_pt']
+        elif shape == 'compartment':
+            base_shape = 'rounded=1;'
+        elif shape in ('activation', 'timeline_bar', 'plot_inset'):
+            base_shape = 'rounded=1;'
         else:
             base_shape = drawio_stencil(shape) if shape in SCIENTIFIC_SHAPES else SHAPES[shape]
         if shape == 'group' and dash_override:
@@ -136,33 +153,82 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             title_size = pixels(node.get('label_height_pt', 34))
             base_shape += f'shape=swimlane;horizontal=1;startSize={title_size};swimlaneFillColor={bg};swimlaneLine=0;'
             bg = color(node['title_band_fill'])
-        style = (base_shape + arc_style + shadow_style + f'fillColor={bg};strokeColor={stroke};strokeWidth={line_width};'
+        style = (base_shape + arc_style + shadow_style + alpha_style + f'fillColor={bg};strokeColor={stroke};strokeWidth={line_width};'
                  f'fontFamily={family};fontColor={fg};html=1;whiteSpace=wrap;'
                  f'align={node.get("align", "center")};spacing=3;')
-        if identifier+':title' in fonts:
+        if identifier+':title' in fonts and identifier+':detail' in fonts:
             label = label_html(identifier+':title', bold=True) + label_html(identifier+':detail')
         else:
-            label = label_html(identifier, bold=node.get('bold', False))
+            label = label_html(identifier, bold=node.get('bold', False)) if identifier in fonts else ''
 
         parent_group = enclosing_group.get(identifier)
         if parent_group:
             parent_id = native_ids[parent_group['id']]
             gx, gy, _, _ = parent_group['box']
-            nx, ny, nw, nh = node['box']
+            nx, ny, nw, nh = drawio_box
             node_bounds = (nx - gx, ny - gy, nw, nh)
         else:
             parent_id = '1'
-            node_bounds = node['box']
+            node_bounds = drawio_box
 
         # Preserve the measured label positions for shapes with a reserved
         # text area or attached icon. Each label remains an editable text cell.
-        text_ids = ([identifier+':title', identifier+':detail']
-                    if identifier+':title' in fonts else [identifier])
+        if shape == 'compartment':
+            text_ids = [tid for tid in (f'{identifier}:title', f'{identifier}:detail',
+                                        *[f'{identifier}:section-{k}' for k in range(1, 10)]) if tid in fonts]
+        elif identifier + ':title' in fonts:
+            text_ids = [identifier + ':title', identifier + ':detail'] if identifier + ':detail' in fonts else [identifier + ':title']
+        else:
+            text_ids = [identifier] if identifier in fonts else []
         separate_text = (shape in SCIENTIFIC_SHAPES or node.get('badge') or node.get('accent') or 'title_band_fill' in node
                          or any(fonts[text_id].get('math') for text_id in text_ids)
                          or any(icon.get('node_id') == identifier for icon in report['icons']))
         vertex(root, native_ids[identifier], '' if separate_text else label, style, node_bounds, parent=parent_id)
         x, y, w, h = node['box']
+        if shape == 'compartment' and h > 0:
+            hdr_h = node.get('title_height_pt', min(22.0, max(16.0, 0.28 * h)))
+            if 'header_fill' in node:
+                hfill = color(node['header_fill'])
+                vertex(root, native_ids[identifier] + '-hdr', '',
+                       f'rounded=0;fillColor={hfill};strokeColor=none;', (1, 1, w - 2, hdr_h - 1),
+                       parent=native_ids[identifier])
+            secs = compartment_sections(node)
+            sep_ys = [hdr_h]
+            if secs and len(secs) > 1:
+                counts = [max(1, len(s.splitlines())) for s in secs]
+                total_c = sum(counts)
+                cur_y = hdr_h
+                avail_h = max(1.0, h - hdr_h)
+                for cnt in counts[:-1]:
+                    cur_y += avail_h * (cnt / total_c)
+                    sep_ys.append(cur_y)
+            for si, sy in enumerate(sep_ys):
+                vertex(root, native_ids[identifier] + f'-sep-{si}', '',
+                       f'line;strokeWidth={line_width};strokeColor={stroke};fillColor=none;',
+                       (0, sy - 0.5, w, 1), parent=native_ids[identifier])
+        if identifier in plot_images:
+            p_path, (px_p, py_p, pw_p, ph_p) = plot_images[identifier]
+            payload = image_style_uri(p_path.read_bytes(), 'image/png')
+            vertex(root, native_ids[identifier] + '-plot', '',
+                   f'shape=image;imageAspect=1;image={payload};',
+                   (px_p - x, py_p - y, pw_p, ph_p), parent=native_ids[identifier])
+        if shape == 'operator' and 'quadrants' in node and w > 0 and h > 0:
+            q_offsets = {
+                'left': (0.22 * w, 0.50 * h),
+                'right': (0.78 * w, 0.50 * h),
+                'top': (0.50 * w, 0.22 * h),
+                'bottom': (0.50 * w, 0.78 * h),
+            }
+            q_font_pt = max(float(spec.get('canvas', {}).get('min_font_pt', 7.5)),
+                            float(spec.get('canvas', {}).get('font_pt', 9.0)) - 2.0)
+            q_fs_px = pixels(q_font_pt)
+            for qk, qsym in node['quadrants'].items():
+                qx, qy = q_offsets[qk]
+                qbox_s = max(8.0, q_font_pt * 1.4)
+                q_html = f'<div style="font-family:{font_stack};font-size:{q_fs_px}px;font-weight:bold;">{escape(str(qsym))}</div>'
+                q_style = f'text;strokeColor=none;fillColor=none;html=1;whiteSpace=nowrap;align=center;verticalAlign=middle;spacing=0;fontFamily={family};fontColor={fg};'
+                vertex(root, f'{native_ids[identifier]}-q-{qk}', q_html, q_style,
+                       (qx - qbox_s / 2, qy - qbox_s / 2, qbox_s, qbox_s), parent=native_ids[identifier])
         accent = node.get('accent')
         if accent:
             accent_c = color(node.get('accent_color', node.get('stroke_color', design.get('connector_color', '#334E68'))))
@@ -196,7 +262,8 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
                     d_col = node.get('detail_color', design.get('detail_color'))
                     if d_col:
                         col = color(d_col)
-                child_text_style = (f'text;strokeColor=none;fillColor=none;html=1;whiteSpace=nowrap;align={node.get("align", "center")};'
+                text_align = 'center' if (shape == 'compartment' and text_id.endswith(':title')) else node.get('align', 'center')
+                child_text_style = (f'text;strokeColor=none;fillColor=none;html=1;whiteSpace=nowrap;align={text_align};'
                                     f'verticalAlign=middle;spacing=0;fontFamily={family};fontColor={col};')
                 bold = text_id.endswith(':title') or (text_id == identifier and node.get('bold', False))
                 vertex(root, native_ids[identifier]+f'-text-{j}', label_html(text_id, bold=bold, measured=True),
@@ -210,15 +277,24 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
         identifier = str(edge.get('id', i))
         resolved = ports[identifier]
         stroke = color(edge.get('color', connector_color))
-        style = (f'edgeStyle=segmentEdgeStyle;rounded={round_style};strokeColor={stroke};'
-                 f'strokeWidth={connector_width};html=1;')
-        arrow = edge.get('arrow', 'end')
-        style += f'endArrow={"none" if arrow == "none" else "blockThin"};'
-        style += f'startArrow={"blockThin" if arrow == "both" else "none"};'
-        if edge.get('style') == 'dashed':
+        is_curved = bool(edge.get('curved'))
+        if is_curved:
+            style = f'edgeStyle=none;curved=1;rounded=0;strokeColor={stroke};strokeWidth={connector_width};html=1;'
+        else:
+            style = (f'edgeStyle=segmentEdgeStyle;rounded={round_style};strokeColor={stroke};'
+                     f'strokeWidth={connector_width};html=1;')
+        start_m, end_m = resolve_edge_markers(edge)
+        style += drawio_arrow_attrs(start_m, end_m)
+        e_style = edge.get('style', 'solid')
+        if e_style == 'dashed':
             style += 'dashed=1;'
+        elif e_style == 'dotted':
+            style += 'dashed=1;dashPattern=1 2;'
         for port_name, side, node_key in [('exit', 'start', 'from'), ('entry', 'end', 'to')]:
-            x, y, w, h = nodes[edge[node_key]]['box']
+            n_ref = nodes[edge[node_key]]
+            x, y, w, h = n_ref['box']
+            if n_ref.get('shape') == 'lifeline' and 'lifeline_height_pt' in n_ref:
+                h = n_ref['lifeline_height_pt']
             px, py = resolved[side]
             style += f'{port_name}X={(px-x)/w:.5f};{port_name}Y={(py-y)/h:.5f};{port_name}Perimeter=0;'
         
@@ -236,10 +312,13 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
         cell = ET.SubElement(root, 'mxCell', id=f'edge-{i}', value=edge_value, edge='1', parent='1',
                              source=native_ids[edge['from']], target=native_ids[edge['to']], style=style)
         geometry = ET.SubElement(cell, 'mxGeometry', relative='1', **{'as': 'geometry'})
-        if edge['points'][1:-1]:
+        waypts = edge['points'][1:-1]
+        if is_curved and not waypts and 'curve_handle' in resolved:
+            waypts = [resolved['curve_handle']]
+        if waypts:
             waypoints = ET.SubElement(geometry, 'Array', **{'as': 'points'})
-            for x, y in edge['points'][1:-1]:
-                ET.SubElement(waypoints, 'mxPoint', x=pixels(x), y=pixels(y))
+            for wx, wy in waypts:
+                ET.SubElement(waypoints, 'mxPoint', x=pixels(wx), y=pixels(wy))
 
     for i, note in enumerate(spec.get('annotations', [])):
         style = ('text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;'

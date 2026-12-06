@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added `scripts/edge_markers.py` with 13 semantic markers (`hollow_triangle`, `filled_diamond`, `hollow_diamond`, `tbar`, and 6 Crow's Foot ER cardinality heads), `dotted` shafts, quadratic Bezier `curved` arcs with midpoint labels, and exact Draw.io `mxGraph` arrow/curve mapping.
+- Expanded `scripts/node_shapes.py` from 18 to 25 native shapes adding `compartment` (multi-section UML/SysML/ERD tables), `latent` (`fill_alpha` + `overlap_allowed`), `lifeline` (`umlLifeline` trunk), `activation`, `timeline_bar`, `membrane`, and `plot_inset`, plus `+`/`-` `quadrants` on control `operator` junctions.
+- Added `scripts/plot_insets.py` providing pure-vector `bar_track`, `line_curve`, `heatmap`, and `gradient_bar` insets (`0` raster bitmaps in SVG/PDF, raster snapshot export for `.drawio`) plus shared `apply_editorial_axes()` styling.
+- Added `scripts/domain_layouts.py` and `plan_diagram.py --mode` supporting deterministic `sequence`, `erd` (JSON or `CREATE TABLE` SQL DDL parser), `timeline`, `venn`, and `mindmap` diagrams.
+- Expanded `scripts/vector_icons.py` from 30 to 60 pure-vector 24x24 icons (Biology/Medicine, Chemistry/Lab, Hardware/Circuits, Systems) and added `scripts/fetch_bioicons.py` (license-gated Bioicons CC-0/MIT/BSD fetcher with `--allow-ccby` `attribution.md` logging and optional RDKit `smiles_to_svg`).
+- Added `references/domain-diagram-recipes.md` documenting Stage 4a/4b workflows including Statistical Plots, `schemdraw` circuits, and `Cartopy`/`GeoPandas` study maps.
 - Added measured vertical stack support (`size_pt` + `gap_pt`) for `placement: "top"` icons so centered biological/concept symbols stay paired right above bold headings with symmetrical top/bottom margins inside `content_box` (including composite shapes like `token_strip`).
 - Smoothed `token_strip` corners (`r_box`), clamped divider/fold strokes to shape bounds, and added proportionally capped rounded dog-ear geometry for wide `document` shapes.
 - Updated `references/scientific-shapes.md`, `references/icon-workflow.md`, and `SKILL.md` to enforce preserving true domain semantic shapes alongside clean icon anchoring across *Nature*/*Cell*-style layouts.

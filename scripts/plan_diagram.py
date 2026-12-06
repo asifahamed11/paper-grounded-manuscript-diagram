@@ -13,17 +13,20 @@ import sys
 from tempfile import TemporaryDirectory
 
 try:
+    from .domain_layouts import build_domain_diagram, DOMAIN_MODES
     from .render_diagram import box, color, contrast, number, render, validate_spec, wrap_label, _resolve_math, PROFILES
     from .themes import apply_theme, resolve_font, THEMES
     from .node_shapes import AUTOMATIC_SHAPES, list_shapes, palette_role, text_fractions
     from .vector_icons import list_icons, load_local_svg
 except ImportError:
     try:
+        from scripts.domain_layouts import build_domain_diagram, DOMAIN_MODES
         from scripts.render_diagram import box, color, contrast, number, render, validate_spec, wrap_label, _resolve_math, PROFILES
         from scripts.themes import apply_theme, resolve_font, THEMES
         from scripts.node_shapes import AUTOMATIC_SHAPES, list_shapes, palette_role, text_fractions
         from scripts.vector_icons import list_icons, load_local_svg
     except ImportError:
+        from domain_layouts import build_domain_diagram, DOMAIN_MODES
         from render_diagram import box, color, contrast, number, render, validate_spec, wrap_label, _resolve_math, PROFILES
         from themes import apply_theme, resolve_font, THEMES
         from node_shapes import AUTOMATIC_SHAPES, list_shapes, palette_role, text_fractions
@@ -137,6 +140,12 @@ def paper_palette(node, shape):
 
 
 def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", skip_side="right"):
+    if isinstance(method, dict):
+        domain_built = build_domain_diagram(method)
+        if domain_built is not None:
+            out = apply_theme(domain_built, theme)
+            out['layout_plan'] = {'method': method.get('mode') or method.get('diagram_type')}
+            return out
     if not isinstance(method, dict) or not isinstance(method.get('nodes'), list) or not method['nodes']:
         raise ValueError('Supply a method object with a nonempty nodes list')
     if not isinstance(method.get('edges', []), list):
@@ -753,6 +762,11 @@ def choose_layout(method, asset_dir=None, *, dpi=600, theme=None, profile=None, 
     canvas = method.get('canvas', {})
     if not isinstance(canvas, dict):
         raise ValueError('canvas must be an object')
+    domain_built = build_domain_diagram(method)
+    if domain_built is not None:
+        out = apply_theme(domain_built, theme)
+        out['layout_plan'] = {'method': method.get('mode') or method.get('diagram_type')}
+        return out
     requested = method.get('direction', 'auto')
     width = number(canvas.get('width_pt', 360), 'canvas.width_pt') if fixed_width or compare_layouts else None
     variants = [('default', 'parent-position', requested, 'right')]
@@ -830,6 +844,7 @@ def main():
     parser.add_argument('--eps', action='store_true', help='Export vector EPS format')
     parser.add_argument('--profile', choices=tuple(PROFILES.keys()), help='Export profile constraints')
     parser.add_argument('--theme', choices=tuple(THEMES.keys()), help='Publication theme')
+    parser.add_argument('--mode', choices=sorted(DOMAIN_MODES), help='Optional domain layout mode override (sequence, erd, timeline, venn, mindmap)')
     parser.add_argument('--list-icons', action='store_true', help='List available vector icons')
     parser.add_argument('--list-shapes', action='store_true', help='List shapes for automatic layouts')
     parser.add_argument('--require-sources', action='store_true')
@@ -865,6 +880,8 @@ def main():
     try:
         def build():
             source = json.loads(args.method.read_text(encoding='utf-8-sig'))
+            if args.mode:
+                source['mode'] = args.mode
             return choose_layout(source, args.method.parent, dpi=args.dpi, theme=args.theme,
                                  profile=args.profile, fixed_width=args.fixed_width, compare_layouts=args.compare_layouts)
         report = render(build, args.output_dir, stem=args.stem, dpi=args.dpi,

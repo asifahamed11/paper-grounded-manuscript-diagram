@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 import zlib
 
 from scripts import plan_diagram, render_diagram
-from scripts.node_shapes import SHAPES
+from scripts.node_shapes import AUTOMATIC_SHAPES, NODE_SHAPES, SHAPES
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +32,7 @@ def decode_stencil(cell):
 
 class ShapeReviewTests(unittest.TestCase):
     def test_commands_list_roles_without_render_packages(self):
-        for script, count in [('render_diagram', 18), ('plan_diagram', 16)]:
+        for script, count in [('render_diagram', len(NODE_SHAPES)), ('plan_diagram', len(AUTOMATIC_SHAPES))]:
             with self.subTest(script=script):
                 result = subprocess.run(
                     [sys.executable, '-S', str(ROOT / 'scripts' / f'{script}.py'), '--list-shapes'],

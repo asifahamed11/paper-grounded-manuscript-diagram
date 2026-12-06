@@ -37,7 +37,7 @@ Specify ports on the named bounding-box edges. The renderer intersects that corr
 ```
 
 Use `--list-shapes` and the [shape selection guide](scientific-shapes.md) for
-the 18 native shapes (`7` standard flowchart/container roles plus `11` scientific/architectural forms including `cuboid`, `pyramid`, `token_strip`, and `layer`). `process` is the default. The renderer reserves a text
+the 25 native shapes (`7` standard flowchart/container roles plus `18` scientific and domain roles including `cuboid`, `pyramid`, `token_strip`, `layer`, `compartment`, `latent`, `lifeline`, `activation`, `timeline_bar`, `membrane`, and `plot_inset`). See [domain diagram recipes](domain-diagram-recipes.md) for UML/Crow's Foot `start_marker`/`end_marker` options, `curved` arcs, `operator` quadrants, and deterministic `--mode` layouts. `process` is the default. The renderer reserves a text
 area for new silhouettes and attaches routes to the visible outline. Groups
 are transparent dashed containers. Their label occupies the top 34 points by
 default, adjustable with `label_height_pt`. Other nodes may sit inside that
@@ -143,10 +143,7 @@ Legends default to borderless (`"frame": false`) for an editorial, non-boxy look
 
 ## Pure-vector scientific icon library
 
-In addition to raster PNG icons, the renderer includes a built-in library of 30 pure-vector 24x24 scientific icons spanning Data, AI/Compute, and Science:
-- **Data & Storage**: `database`, `table`, `document`, `documents`, `folder`, `cloud`, `globe`, `satellite`, `sensor`, `waveform`
-- **AI & Compute**: `brain`, `neural_net`, `cpu`, `code`, `layers`, `filter`, `merge`, `split`, `sliders`, `gear`
-- **Science & Analysis**: `microscope`, `dna`, `flask`, `chart_bar`, `chart_line`, `search`, `check`, `alert`, `shield`, `users`
+In addition to raster PNG icons and permissive CC-0/MIT/BSD external SVGs via `scripts/fetch_bioicons.py` (plus optional RDKit `smiles_to_svg`), the renderer includes a built-in library of 60 pure-vector 24x24 scientific icons spanning Data, AI/Compute, Science, Biology/Medicine, Chemistry, Circuits, and Systems.
 
 Attach a vector icon to any node using:
 ```json
@@ -189,4 +186,4 @@ The command matches the input against its successful render receipt, renders a P
 
 ## Choosing another authoring method
 
-Use custom local SVG/Matplotlib for visual relationships this helper cannot express. Use GIS for maps, a scientific plotting library for measured results, and native draw.io/PPTX tooling if the user requires those editable formats. Preserve local fonts and source evidence. Do not install or call hosted tools just to make this template work.
+See [domain diagram recipes](domain-diagram-recipes.md) first: sequence, SQL ERD, timeline, Venn, mindmap, UML class, causal SEM, pathway membranes, control junctions, and `plot_inset` tracks render natively to SVG/PDF/Draw.io. Use custom local Matplotlib/Seaborn (with `plot_insets.apply_editorial_axes`), `schemdraw` for electrical schematics, `Cartopy`/`GeoPandas` for projected maps, or dedicated CAD tooling when metric architectural/mechanical tolerance drawings are required. Do not install or call hosted tools just to make this template work.

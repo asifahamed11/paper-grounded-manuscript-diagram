@@ -87,14 +87,18 @@ the affected step and label any interim deliverable as a draft.
 
 - **Match the drawing tool to the figure's true geometry (avoid the AI-flowchart
   trap):** Use [the planner](references/method-to-figure.md) for clean
-  layerable workflows and PRISMA/screening pipelines, and the
-  [explicit renderer](references/rendering.md) when an editable JSON +
-  `.drawio` layout fits orthogonal connectors and crisp vector silhouettes.
-  If the manuscript figure fundamentally needs curved residual arcs, curly
-  brace brackets, embedded plots/heatmaps/distributions, or irregular anatomical
-  callouts, generate a dedicated publication-grade Matplotlib/SVG vector
-  composition from the same evidence rather than flattening Step 3 concepts
-  into uniform flowchart boxes.
+  layerable workflows and PRISMA/screening pipelines, the deterministic
+  [domain modes and recipes](references/domain-diagram-recipes.md)
+  (`plan_diagram.py --mode sequence|erd|timeline|venn|mindmap`, SQL DDL parsing,
+  UML/Causal markers, `curved` arcs, and pure-vector `plot_inset` tracks), and
+  the [explicit renderer](references/rendering.md) when an editable JSON +
+  `.drawio` layout fits orthogonal/curved connectors and 25 vector shapes.
+  Use `scripts/fetch_bioicons.py` (CC-0/MIT/BSD SVG search + optional RDKit
+  `smiles_to_svg`) alongside the 60 built-in pure-vector icons. For full
+  quantitative plots, detailed electrical schematics, or geographic projections,
+  use Stage 4b dedicated libraries (`plot_insets.apply_editorial_axes` with
+  Matplotlib/Seaborn, `schemdraw`, or `Cartopy`/`GeoPandas`) grounded in the
+  same Figure Contract.
 - When using the editable planner/renderer, preserve **rules-wise domain
   shapes** (`layer` for neural blocks/heads, `tensor` for stacked features or
   multi-track embeddings, `token_strip` for 1D sequences/patch vectors,
