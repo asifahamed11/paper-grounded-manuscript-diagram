@@ -32,7 +32,7 @@ def decode_stencil(cell):
 
 class ShapeReviewTests(unittest.TestCase):
     def test_commands_list_roles_without_render_packages(self):
-        for script, count in [('render_diagram', 14), ('plan_diagram', 12)]:
+        for script, count in [('render_diagram', 18), ('plan_diagram', 16)]:
             with self.subTest(script=script):
                 result = subprocess.run(
                     [sys.executable, '-S', str(ROOT / 'scripts' / f'{script}.py'), '--list-shapes'],
@@ -113,7 +113,8 @@ class ScientificShapeRenderTests(unittest.TestCase):
             report = render_diagram.render(spec, output, 'shapes', drawio=True, profile='ieee-double',
                                            require_sources=True, require_shape_review=True)
             self.assertTrue(report['passed_geometry_checks'], report['errors'])
-            self.assertTrue(set(SHAPES) <= report['node_shape_counts'].keys())
+            template_shapes = {'tensor', 'grid', 'operator', 'document', 'external', 'state', 'event'}
+            self.assertTrue(template_shapes <= report['node_shape_counts'].keys())
             root = ET.parse(Path(output) / 'shapes.drawio').getroot()
         cells = {cell.get('id'): cell for cell in root.iter('mxCell')}
         for index, node in enumerate(spec['nodes']):
@@ -238,6 +239,50 @@ class ScientificShapeRenderTests(unittest.TestCase):
         with TemporaryDirectory() as output:
             report = render_diagram.render(spec, output, preview_only=True)
         self.assertTrue(report['passed_geometry_checks'], report['errors'])
+
+    def test_architecture_shapes_render_with_drawio_stencils(self):
+        arch_shapes = ('cuboid', 'pyramid', 'token_strip', 'layer')
+        spec = {
+            'title': 'Architecture Primitive Shapes',
+            'canvas': {'width_pt': 460, 'height_pt': 140},
+            'nodes': [
+                {'id': 'tokens', 'shape': 'token_strip', 'label': 'Patch Tokens', 'box': [12, 26, 98, 44]},
+                {'id': 'block', 'shape': 'layer', 'label': 'Transformer Block', 'box': [132, 32, 92, 34]},
+                {'id': 'enc', 'shape': 'pyramid', 'label': 'Downsample', 'box': [246, 24, 92, 48]},
+                {'id': 'vol', 'shape': 'cuboid', 'label': '3D Volume', 'box': [360, 22, 88, 52]},
+            ],
+            'edges': [
+                {'id': 'tok-to-block', 'from': 'tokens', 'to': 'block', 'points': [[110, 48], [132, 48]]},
+                {'id': 'block-to-enc', 'from': 'block', 'to': 'enc', 'points': [[224, 48], [246, 48]]},
+                {'id': 'enc-to-vol', 'from': 'enc', 'to': 'vol', 'points': [[338, 48], [360, 48]]},
+            ],
+            'legend': {
+                'box': [12, 96, 436, 24],
+                'items': [
+                    {'shape': 'cuboid', 'label': '3D tensor volume', 'color': '#EAF4FA', 'stroke_color': '#0072B2'},
+                    {'shape': 'token_strip', 'label': 'Token sequence', 'color': '#EAF4FA', 'stroke_color': '#0072B2'},
+                ],
+            },
+        }
+        with TemporaryDirectory() as output:
+            report = render_diagram.render(spec, output, 'arch', drawio=True, profile='ieee-double')
+            self.assertTrue(report['passed_geometry_checks'], report['errors'])
+            for shape in arch_shapes:
+                self.assertEqual(report['node_shape_counts'][shape], 1)
+            root = ET.parse(Path(output) / 'arch.drawio').getroot()
+        cells = {cell.get('id'): cell for cell in root.iter('mxCell')}
+        for index, shape in enumerate(('token_strip', 'layer', 'pyramid', 'cuboid')):
+            stencil = decode_stencil(cells[f'node-{index}'])
+            self.assertEqual(stencil.get('name'), shape)
+            self.assertIsNotNone(stencil.find('background'))
+        for i, shape in enumerate(('cuboid', 'token_strip')):
+            self.assertEqual(decode_stencil(cells[f'legend-swatch-{i}']).get('name'), shape)
+        # Sloped pyramid left/right walls (~10% taper) resolve inside the rectangular bounds.
+        block_enc = next(p for p in report['resolved_ports'] if p['id'] == 'block-to-enc')
+        enc_vol = next(p for p in report['resolved_ports'] if p['id'] == 'enc-to-vol')
+        self.assertGreater(block_enc['end'][0], 249.0)
+        self.assertLess(enc_vol['start'][0], 335.0)
+        self.assertGreater(enc_vol['start'][0], 331.0)
 
 
 if __name__ == '__main__':

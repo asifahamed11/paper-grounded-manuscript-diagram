@@ -37,7 +37,7 @@ Specify ports on the named bounding-box edges. The renderer intersects that corr
 ```
 
 Use `--list-shapes` and the [shape selection guide](scientific-shapes.md) for
-the 14 native shapes. `process` is the default. The renderer reserves a text
+the 18 native shapes (`7` standard flowchart/container roles plus `11` scientific/architectural forms including `cuboid`, `pyramid`, `token_strip`, and `layer`). `process` is the default. The renderer reserves a text
 area for new silhouettes and attaches routes to the visible outline. Groups
 are transparent dashed containers. Their label occupies the top 34 points by
 default, adjustable with `label_height_pt`. Other nodes may sit inside that
@@ -105,8 +105,8 @@ Mathematical formulas use Matplotlib mathtext (100% free, zero external LaTeX in
 ## Scientific themes and typography
 
 The renderer includes two flat academic themes with text contrast checks:
-- `okabe-ito` *(General scientific default)*: Deep ink (`#0F172A`), muted slate detail (`#334155`, `8.0 pt`), header `#0072B2` with white text, clean white/tint fills (`process`: `#FFFFFF`, `data`: `#EAF4FA`, `input`: `#F0F8FD`, `decision`: `#FEF5E6`, `terminator`: `#E6F5F0`), Okabe–Ito strokes (`#475569`, `#0072B2`, `#D55E00`, `#009E73`), connectors `#1E293B` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 4.5`.
-- `print-mono` *(B&W print proceedings)*: 100% grayscale publication theme with ink (`#111827`), detail (`#4B5563`, `8.0 pt`), fills (`#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`), strokes (`#374151`, `#111827`), connectors `#111827` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 3.5`.
+- `okabe-ito` *(General scientific default)*: Deep ink (`#0F172A`), muted slate detail (`#475569`, `8.0 pt`), header `#0072B2` with white text, clean white/tint fills (`process`: `#FFFFFF`, `data`: `#EAF4FA`, `input`: `#F0F8FD`, `decision`: `#FEF5E6`, `terminator`: `#E6F5F0`), Okabe–Ito strokes (`#64748B`, `#0072B2`, `#D55E00`, `#009E73`), connectors `#1E293B` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 3.0`.
+- `print-mono` *(B&W print proceedings)*: 100% grayscale publication theme with ink (`#111827`), detail (`#4B5563`, `8.0 pt`), fills (`#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`), strokes (`#4B5563`, `#111827`), connectors `#111827` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 2.5`.
 
 Specify a theme in the spec via `"style": {"theme": "okabe-ito"}` or on the CLI via `--theme <name>`. An explicit CLI theme selects the preset. Explicit per-node and style values in the JSON continue to override preset defaults. For an older specification, set `style.theme` to `okabe-ito` or `print-mono`. Set `style.detail_color` and `style.detail_font_pt` to tune subtitles. Unknown keys in `style` are rejected.
 
@@ -122,7 +122,7 @@ Set `"canvas": {"font_family": "auto"}` to automatically detect and select the b
 ## Connectors and crossing jumps
 
 - **Arrowhead Scale (`style.arrow_scale`)**: Configurable arrowhead size (default 6.0, themes use 7.0).
-- **Crossing Jump Halos (`style.crossing_jump: true`)**: For allowed crossings (`allowed_crossings`), renders a clean 5 pt white halo behind the foreground connector to produce a clean visual gap over the background connector.
+- **Crossing Jump Halos (`style.crossing_jump`)**: Enabled by default (`true`). For allowed crossings (`allowed_crossings`), renders a clean 5 pt backdrop-matched halo behind the foreground connector (sampling the underlying group `container_fill` or canvas white) to produce a clean visual gap over the background connector.
 
 ## Compact horizontal legends
 

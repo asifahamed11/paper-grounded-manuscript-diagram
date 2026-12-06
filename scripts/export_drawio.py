@@ -262,7 +262,11 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             vcol = color(orig_icon.get('color', orig_icon.get('stroke_color', connector_color)))
             payload = image_style_uri(as_svg(icon['vector_icon'], stroke=vcol).encode('utf-8'), 'image/svg+xml')
         elif icon.get('format') == 'vector-svg' or str(orig_icon.get('path', '')).lower().endswith('.svg'):
-            payload = image_style_uri(icon_paths[icon['id']].read_bytes(), 'image/svg+xml')
+            svg_text = icon_paths[icon['id']].read_text(encoding='utf-8')
+            if 'color' in orig_icon or 'stroke_color' in orig_icon:
+                vcol = color(orig_icon.get('color', orig_icon.get('stroke_color', connector_color)))
+                svg_text = re.sub(r'currentColor', vcol, svg_text, flags=re.IGNORECASE)
+            payload = image_style_uri(svg_text.encode('utf-8'), 'image/svg+xml')
         else:
             payload = image_style_uri(icon_paths[icon['id']].read_bytes(), 'image/png')
         style = f'shape=image;imageAspect=1;image={payload};'
@@ -279,25 +283,44 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
         else:
             vertex(root, 'legend-frame', '', 'rounded=1;fillColor=none;strokeColor=none;', (lx, ly, lw, lh))
         leg_items = leg.get('items', [])
+        leg_color = color(leg.get('text_color', '#334155'))
+        avail_top = ly
+        avail_h = lh
+        if 'legend:title' in fonts:
+            t_rec = fonts['legend:title']
+            ttx, tty, tend_x, tend_y = t_rec['bounds_pt']
+            t_style = (f'text;strokeColor=none;fillColor=none;html=1;whiteSpace=nowrap;align=center;'
+                       f'verticalAlign=middle;spacing=0;fontFamily={family};fontColor={leg_color};')
+            vertex(root, 'legend-title', label_html('legend:title', bold=True), t_style,
+                   (lx, tty, lw, tend_y - tty))
+            avail_top = tend_y + 2.0
+            avail_h = max(1.0, (ly + lh) - avail_top - 2.0)
         if leg_items:
+            import math
             text_gap = 5.0
+            num_cols = leg.get('columns', len(leg_items))
+            num_rows = math.ceil(len(leg_items) / num_cols) if 'columns' in leg else 1
+            row_h = avail_h / num_rows
             for idx, it in enumerate(leg_items):
                 record = fonts[f'legend:item-{idx}']
                 tx, ty, end_x, end_y = record['bounds_pt']
-                scol = color(it.get('color', it.get('fill', '#334E68')))
-                s_stroke = color(it.get('stroke_color', scol))
                 shape = it.get('shape')
                 is_line = it.get('kind') == 'edge' or shape == 'line'
+                scol = color(it.get('color', it.get('stroke_color' if is_line else 'fill', '#334E68')))
+                s_stroke = color(it.get('stroke_color', scol))
                 has_stencil = not is_line and isinstance(shape, str) and shape in SCIENTIFIC_SHAPES
                 swatch_w, swatch_h = shape_swatch_size(shape) if has_stencil else (22.0 if is_line else 11.0, 6.5)
                 ix = tx - swatch_w - text_gap
-                iy = ly + lh / 2
+                row_idx = idx // num_cols if 'columns' in leg else 0
+                iy = avail_top + (row_idx + 0.5) * row_h
                 if is_line:
-                    arrow = it.get('arrow', 'end')
+                    raw_arrow = it.get('arrow', 'end')
+                    arrow = 'end' if raw_arrow is True else ('none' if raw_arrow is False else raw_arrow)
                     end_arr = 'classic' if arrow in ('end', 'both') else 'none'
                     start_arr = 'classic' if arrow in ('start', 'both') else 'none'
                     dash_str = 'dashed=1;' if it.get('style') == 'dashed' or it.get('border_style') == 'dashed' else ''
-                    l_style = f'edgeStyle=none;endArrow={end_arr};startArrow={start_arr};strokeColor={scol};strokeWidth=1.5;{dash_str}'
+                    lw_px = pixels(it.get('line_width_pt', 1.15))
+                    l_style = f'edgeStyle=none;endArrow={end_arr};startArrow={start_arr};strokeColor={scol};strokeWidth={lw_px};{dash_str}'
                     cell = ET.SubElement(root, 'mxCell', id=f'legend-swatch-{idx}', value='', edge='1', parent='1', style=l_style)
                     geom = ET.SubElement(cell, 'mxGeometry', relative='1', **{'as': 'geometry'})
                     ET.SubElement(geom, 'mxPoint', x=pixels(ix), y=pixels(iy), **{'as': 'sourcePoint'})
@@ -306,7 +329,6 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
                     swatch_shape = drawio_stencil(shape) if has_stencil else 'rounded=1;'
                     swatch_style = f'{swatch_shape}fillColor={scol};strokeColor={s_stroke};strokeWidth=0.8;'
                     vertex(root, f'legend-swatch-{idx}', '', swatch_style, (ix, iy - swatch_h / 2, swatch_w, swatch_h))
-                leg_color = color(leg.get('text_color', '#334155'))
                 text_style = (f'text;strokeColor=none;fillColor=none;html=1;whiteSpace=nowrap;align=left;'
                               f'verticalAlign=middle;spacing=0;fontFamily={family};fontColor={leg_color};')
                 vertex(root, f'legend-text-{idx}', label_html(record['id']), text_style,

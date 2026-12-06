@@ -119,3 +119,26 @@ class PlannerTests(unittest.TestCase):
         edge = spec['edges'][0]
         sx = edge['points'][0][0]
         self.assertTrue(nx + nw <= sx or nx >= sx, f'Note [{nx}, {nx+nw}] overlaps vertical connector sx={sx}')
+
+    def test_decision_right_tip_gutter_routes_around_peer_blocker(self):
+        method = {
+            'title': 'Decision Peer Blocker',
+            'direction': 'vertical',
+            'canvas': {'width_pt': 360},
+            'nodes': [
+                {'id': 'gate', 'label': 'Eligible?', 'shape': 'decision'},
+                {'id': 'peer', 'label': 'Unavailable Report'},
+                {'id': 'keep', 'label': 'Included Study'},
+                {'id': 'drop', 'label': 'Excluded Study'},
+            ],
+            'edges': [
+                {'from': 'gate', 'to': 'keep', 'label': 'Yes'},
+                {'from': 'gate', 'to': 'drop', 'label': 'No'},
+                {'from': 'peer', 'to': 'drop'},
+            ],
+        }
+        spec = plan(method)
+        with tempfile.TemporaryDirectory() as folder:
+            report = render(spec, folder, dpi=150, preview_only=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        self.assertEqual(report['connector_crossings'], [])

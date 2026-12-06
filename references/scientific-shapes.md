@@ -55,11 +55,17 @@ the record. The figure and its caption establish what the source shows.
 | `external` | Actor, source, or service outside a system. Put it outside the labeled boundary when the crossing matters. |
 | `state` | A persistent condition, construct, or state. Choose the line and arrow semantics from the evidence. |
 | `event` | A discrete trigger or milestone. Place a dated event on a scaled axis only when time spacing is supported. |
+| `cuboid` | A 3D volumetric tensor, spatial feature block, or multi-channel feature slab rendered in axonometric projection. |
+| `pyramid` | A tapered trapezoidal block for scale-changing encoders, decoders, bottlenecks, or projection heads. |
+| `token_strip` | A 1D sequence of tokens, patch embeddings, or segmented linear vectors with clear sequence boundaries. |
+| `layer` | A compact, sharp-cornered neural/architectural module bar (e.g., MLP, Norm, Attention) that avoids bloated rounded cards. |
 
-Use native swatches for the seven additional shapes when readers need help
+Use native swatches for the 11 additional scientific shapes when readers need help
 interpreting a form. Set the legend item's `shape`, `color` and `stroke_color` to match the
 corresponding node. Keep any sign inside an operator in the actual node or
-explain it with a nearby annotation.
+explain it with a nearby annotation. Avoid mapping neural layers or tensors onto SQL
+`data` cylinders or flowchart `input` parallelograms—choose `cuboid`, `tensor`,
+`token_strip`, `grid`, `pyramid`, or `layer` instead.
 
 Match the drawing method to the source geometry. Use grids and stacks for
 schematic data objects. Use measured heatmaps, maps, imagery, and plots as

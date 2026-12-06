@@ -85,24 +85,31 @@ the affected step and label any interim deliverable as a draft.
 
 ## 4. Build and review the editable layout
 
-- For layerable workflows, start with [the planner](references/method-to-figure.md).
-  For closely coupled feature levels, nested system boundaries, conceptual
-  networks, and mixed panels, choose an appropriate template and use the
-  [explicit renderer](references/rendering.md) when the planner cannot produce
-  the intended composition.
+- **Match the drawing tool to the figure's true geometry (avoid the AI-flowchart
+  trap):** Use [the planner](references/method-to-figure.md) for clean
+  layerable workflows and PRISMA/screening pipelines, and the
+  [explicit renderer](references/rendering.md) when an editable JSON +
+  `.drawio` layout fits orthogonal connectors and crisp vector silhouettes.
+  If the manuscript figure fundamentally needs curved residual arcs, curly
+  brace brackets, embedded plots/heatmaps/distributions, or irregular anatomical
+  callouts, generate a dedicated publication-grade Matplotlib/SVG vector
+  composition from the same evidence rather than flattening Step 3 concepts
+  into uniform flowchart boxes.
+- When using the editable planner/renderer, choose domain-native shapes via
+  `--list-shapes` (`cuboid`, `pyramid`, `token_strip`, `layer`, `tensor`,
+  `grid`, `operator`) instead of generic rounded rectangles, SQL `data`
+  cylinders, or `input` parallelograms in neural/systems architectures.
+- Enforce publication restraint from [print styling](references/design-system.md):
+  flat `0.75 pt` borders, subtle corners (`3.0 pt` / `0 pt` on `layer` bars),
+  Okabe–Ito or monochrome accents, typography-led hierarchy (no heavy all-bold
+  slabs), and no SaaS clutter (never stamp wireframe icons or status `badge`
+  tags across ordinary boxes). Keep [icon preparation](references/icon-workflow.md)
+  strictly limited to components where a visual symbol carries domain meaning.
 - When a layout is crowded or routing fails, keep the evidence-backed
   connections. Check the diagnostic and attempt JSON, then choose a different
   arrangement, draw explicit routes, or split the explanation into linked
   panels. For a dense diagram, compare the plausible alternatives at the same
   physical width before selecting one.
-- Use [design conventions](references/diagram-conventions.md) and
-  [print styling](references/design-system.md) for the chosen figure. Use
-  Okabe–Ito accents or a monochrome palette. Use shape, grouping, annotation,
-  or line style when it conveys information.
-  Use `--list-shapes` to discover native shapes for feature stacks, matrices,
-  operators, documents, external actors, states, and timeline events.
-  Keep illustrations and icons limited to those that help identify a real
-  component. [Icon preparation](references/icon-workflow.md) is optional.
 
 ## 5. Verify and deliver
 

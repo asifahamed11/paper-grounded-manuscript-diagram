@@ -9,6 +9,7 @@ Provides:
 from __future__ import annotations
 
 import base64
+import math
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Tuple
@@ -279,10 +280,69 @@ ICONS: Dict[str, Dict[str, Any]] = {
 }
 
 
+def _arc_to_cubics(x1: float, y1: float, rx: float, ry: float, phi_deg: float,
+                   large_arc: int, sweep: int, x2: float, y2: float) -> List[Tuple[Tuple[float, float], Tuple[float, float], Tuple[float, float]]]:
+    """Convert an SVG elliptical arc segment into cubic Bezier control triples."""
+    if x1 == x2 and y1 == y2:
+        return []
+    rx = abs(rx)
+    ry = abs(ry)
+    if rx <= 1e-12 or ry <= 1e-12:
+        return [((x1, y1), (x2, y2), (x2, y2))]
+    phi = math.radians(phi_deg % 360.0)
+    cos_p, sin_p = math.cos(phi), math.sin(phi)
+    dx2, dy2 = (x1 - x2) / 2.0, (y1 - y2) / 2.0
+    x1p = cos_p * dx2 + sin_p * dy2
+    y1p = -sin_p * dx2 + cos_p * dy2
+    lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
+    if lam > 1.0:
+        scale = math.sqrt(lam)
+        rx *= scale
+        ry *= scale
+    num = max(0.0, (rx * ry) ** 2 - (rx * y1p) ** 2 - (ry * x1p) ** 2)
+    den = (rx * y1p) ** 2 + (ry * x1p) ** 2
+    coef = (-1.0 if bool(large_arc) == bool(sweep) else 1.0) * (math.sqrt(num / den) if den > 1e-12 else 0.0)
+    cxp = coef * (rx * y1p / ry)
+    cyp = coef * (-ry * x1p / rx)
+    cx = cos_p * cxp - sin_p * cyp + (x1 + x2) / 2.0
+    cy = sin_p * cxp + cos_p * cyp + (y1 + y2) / 2.0
+
+    def vec_angle(ux: float, uy: float, vx: float, vy: float) -> float:
+        return math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+
+    ux0, uy0 = (x1p - cxp) / rx, (y1p - cyp) / ry
+    vx0, vy0 = (-x1p - cxp) / rx, (-y1p - cyp) / ry
+    theta1 = vec_angle(1.0, 0.0, ux0, uy0)
+    dtheta = vec_angle(ux0, uy0, vx0, vy0)
+    if not sweep and dtheta > 0:
+        dtheta -= 2.0 * math.pi
+    elif sweep and dtheta < 0:
+        dtheta += 2.0 * math.pi
+
+    segs = max(1, math.ceil(abs(dtheta) / (math.pi / 2.0)))
+    delta = dtheta / segs
+    alpha = (4.0 / 3.0) * math.tan(delta / 4.0)
+
+    def map_pt(px: float, py: float) -> Tuple[float, float]:
+        return cx + cos_p * rx * px - sin_p * ry * py, cy + sin_p * rx * px + cos_p * ry * py
+
+    cubics = []
+    for k in range(segs):
+        t1 = theta1 + k * delta
+        t2 = t1 + delta
+        c1, s1 = math.cos(t1), math.sin(t1)
+        c2, s2 = math.cos(t2), math.sin(t2)
+        cp1 = map_pt(c1 - alpha * s1, s1 + alpha * c1)
+        cp2 = map_pt(c2 + alpha * s2, s2 - alpha * c2)
+        end = (x2, y2) if k == segs - 1 else map_pt(c2, s2)
+        cubics.append((cp1, cp2, end))
+    return cubics
+
+
 def parse_svg_path(d: str, scale_x: float = 1.0, scale_y: float = 1.0, offset_x: float = 0.0, offset_y: float = 0.0):
     """Parse SVG path string into Matplotlib Path transformed to target coordinates."""
     from matplotlib.path import Path
-    tokens = re.findall(r'[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)', d)
+    tokens = re.findall(r'[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?', d)
     verts: List[Tuple[float, float]] = []
     codes: List[int] = []
     i = 0
@@ -408,6 +468,43 @@ def parse_svg_path(d: str, scale_x: float = 1.0, scale_y: float = 1.0, offset_x:
             cur_x, cur_y = x, y
             prev_cp_x, prev_cp_y = x1, y1
             prev_cmd = 'q'
+        elif cmd == 'T':
+            if prev_cmd in ('Q', 'q', 'T', 't'):
+                x1, y1 = 2 * cur_x - prev_cp_x, 2 * cur_y - prev_cp_y
+            else:
+                x1, y1 = cur_x, cur_y
+            x, y = float(tokens[i]), float(tokens[i+1])
+            i += 2
+            verts.extend([tr(x1, y1), tr(x, y)])
+            codes.extend([Path.CURVE3, Path.CURVE3])
+            cur_x, cur_y = x, y
+            prev_cp_x, prev_cp_y = x1, y1
+            prev_cmd = 'T'
+        elif cmd == 't':
+            if prev_cmd in ('Q', 'q', 'T', 't'):
+                x1, y1 = 2 * cur_x - prev_cp_x, 2 * cur_y - prev_cp_y
+            else:
+                x1, y1 = cur_x, cur_y
+            x, y = cur_x + float(tokens[i]), cur_y + float(tokens[i+1])
+            i += 2
+            verts.extend([tr(x1, y1), tr(x, y)])
+            codes.extend([Path.CURVE3, Path.CURVE3])
+            cur_x, cur_y = x, y
+            prev_cp_x, prev_cp_y = x1, y1
+            prev_cmd = 't'
+        elif cmd in ('A', 'a'):
+            rx, ry = float(tokens[i]), float(tokens[i+1])
+            phi = float(tokens[i+2])
+            large_arc, sweep = int(float(tokens[i+3])), int(float(tokens[i+4]))
+            nx, ny = float(tokens[i+5]), float(tokens[i+6])
+            if cmd == 'a':
+                nx, ny = cur_x + nx, cur_y + ny
+            i += 7
+            for cp1, cp2, end in _arc_to_cubics(cur_x, cur_y, rx, ry, phi, large_arc, sweep, nx, ny):
+                verts.extend([tr(*cp1), tr(*cp2), tr(*end)])
+                codes.extend([Path.CURVE4, Path.CURVE4, Path.CURVE4])
+            cur_x, cur_y = nx, ny
+            prev_cmd = cmd
         elif cmd in ('Z', 'z'):
             verts.append(tr(start_x, start_y))
             codes.append(Path.CLOSEPOLY)
@@ -480,14 +577,16 @@ def load_local_svg(path: str | Path) -> Dict[str, Any]:
         raise ValueError(f"SVG {p.name} contains forbidden entity/doctype declarations")
     if '<?xml-stylesheet' in text.lower():
         raise ValueError(f"SVG {p.name} contains forbidden xml-stylesheet processing instruction")
-    if re.search(r'<\s*(?:script|foreignObject)\b', text, re.IGNORECASE):
-        raise ValueError(f"SVG {p.name} contains forbidden script or foreignObject elements")
+    if re.search(r'<\s*(?:script|foreignObject|animate|animateTransform|animateMotion|set|discard)\b', text, re.IGNORECASE):
+        raise ValueError(f"SVG {p.name} contains forbidden active or animated elements")
     if re.search(r'\bon[a-zA-Z]+\s*=', text, re.IGNORECASE):
         raise ValueError(f"SVG {p.name} contains forbidden event handler attributes")
-    if re.search(r'(?:href|src|url)\s*=\s*["\']\s*(?:https?:|ftp:|data:|file:)', text, re.IGNORECASE):
-        raise ValueError(f"SVG {p.name} contains forbidden external resource reference")
-    if re.search(r'url\s*\(\s*["\']?\s*(?:https?:|ftp:|data:|file:)', text, re.IGNORECASE):
+    if re.search(r'(?:href|src|url)\s*=\s*["\']\s*(?:https?:|ftp:|data:|file:|javascript:|vbscript:|//)', text, re.IGNORECASE):
+        raise ValueError(f"SVG {p.name} contains forbidden external or script resource reference")
+    if re.search(r'url\s*\(\s*["\']?\s*(?:https?:|ftp:|data:|file:|javascript:|vbscript:|//)', text, re.IGNORECASE):
         raise ValueError(f"SVG {p.name} contains forbidden external URL reference")
+    if re.search(r'@import\b|expression\s*\(', text, re.IGNORECASE):
+        raise ValueError(f"SVG {p.name} contains forbidden CSS @import or expression()")
 
     try:
         root_elem = ET.fromstring(text)

@@ -25,20 +25,20 @@ try:
     from .export_review import check_exports
     from .node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
     from .themes import apply_theme, resolve_font, THEMES
-    from .vector_icons import draw_matplotlib as draw_vector_icon, list_icons, as_data_uri as vector_as_data_uri, load_local_svg, draw_svg_file
+    from .vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
 except ImportError:
     try:
         from scripts.figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
         from scripts.export_review import check_exports
         from scripts.node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
         from scripts.themes import apply_theme, resolve_font, THEMES
-        from scripts.vector_icons import draw_matplotlib as draw_vector_icon, list_icons, as_data_uri as vector_as_data_uri, load_local_svg, draw_svg_file
+        from scripts.vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
     except ImportError:
         from figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
         from export_review import check_exports
         from node_shapes import NODE_SHAPES, SHAPES, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
         from themes import apply_theme, resolve_font, THEMES
-        from vector_icons import draw_matplotlib as draw_vector_icon, list_icons, as_data_uri as vector_as_data_uri, load_local_svg, draw_svg_file
+        from vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
 
 PALETTE = {"blue": "#0072B2", "sky_blue": "#56B4E9", "orange": "#E69F00",
            "green": "#009E73", "purple": "#CC79A7", "black": "#000000",
@@ -408,6 +408,10 @@ def validate_spec(spec):
             raise ValueError(f"Edge {eid} style must be solid or dashed")
         if 'color' in edge:
             color(edge['color'])
+        if 'label_color' in edge:
+            color(edge['label_color'])
+        if 'text_color' in edge:
+            color(edge['text_color'])
         if edge.get('arrow','end') not in ('end','both','none'):
             raise ValueError(f'Edge {eid} arrow must be end, both or none')
         if 'label' in edge and (not isinstance(edge['label'], str) or not edge['label'].strip()):
@@ -425,6 +429,8 @@ def validate_spec(spec):
                 or entry['edges'][0] == entry['edges'][1]
                 or not isinstance(entry.get('reason'), str) or not entry['reason'].strip()):
             raise ValueError('Each allowed crossing needs two different edge ids and a reason')
+        if 'kind' in entry and (not isinstance(entry['kind'], str) or not entry['kind'].strip()):
+            raise ValueError('allowed_crossings.kind must be nonempty text')
     annotations=spec.get('annotations',[])
     if not isinstance(annotations,list):raise ValueError('annotations must be a list')
     for note in annotations:
@@ -511,9 +517,18 @@ def validate_spec(spec):
         for idx, it in enumerate(items):
             if not isinstance(it, dict) or not isinstance(it.get('label'), str) or not it['label'].strip():
                 raise ValueError(f'legend item {idx} needs a nonempty label')
-            color(it.get('color', it.get('fill', '#334E68')))
+            is_line = it.get('kind') == 'edge' or it.get('shape') == 'line'
+            color(it.get('color', it.get('stroke_color' if is_line else 'fill', '#334E68')))
             if 'stroke_color' in it:
                 color(it['stroke_color'])
+            if 'arrow' in it and it['arrow'] not in (True, False, 'end', 'both', 'start', 'none'):
+                raise ValueError(f'legend item {idx} arrow must be end, both, start, none, or boolean')
+        if 'columns' in leg:
+            cols = leg['columns']
+            if isinstance(cols, bool) or not isinstance(cols, int) or cols < 1:
+                raise ValueError('legend.columns must be a positive integer')
+        if 'title' in leg and (not isinstance(leg['title'], str) or not leg['title'].strip()):
+            raise ValueError('legend.title must be nonempty text')
         if 'fill' in leg:
             color(leg['fill'])
         if 'stroke_color' in leg:
@@ -1016,7 +1031,6 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib import font_manager
     from matplotlib.ft2font import FT2Font
     from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Ellipse, PathPatch, Polygon, Rectangle
     from matplotlib.path import Path as PlotPath
@@ -1127,7 +1141,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     if shape in SHAPES:
                         scientific_patches(shape, (x+sdx,y+sdy,w,h), '#E8EEF2', 'none', 0, 1.5)
                     elif shape in ('process', 'terminator', 'header'):
-                        srad = min(h/2, 16) if shape == 'terminator' else rad
+                        srad = min(h/2, 9) if shape == 'terminator' else rad
                         ax.add_patch(FancyBboxPatch((x+sdx, y+sdy), w, h, boxstyle=f'round,pad=0,rounding_size={srad}',
                                                     facecolor='#E8EEF2', edgecolor='none', zorder=1.5))
                     elif shape == 'data':
@@ -1157,7 +1171,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                                            linestyle=g_ls, zorder=0.5)
                     ax.add_patch(patch)
                 elif shape in {'process', 'terminator', 'header'}:
-                    radius = min(h/2, 16) if shape == 'terminator' else rad
+                    radius = min(h/2, 9) if shape == 'terminator' else rad
                     patch = FancyBboxPatch((x, y), w, h, boxstyle=f'round,pad=0,rounding_size={radius}',
                                            facecolor=fill, edgecolor=stroke, lw=line_width,
                                            linestyle='solid', zorder=2)
@@ -1214,7 +1228,13 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
 
                 if shape != 'group' and n.get('badge'):
                     badge_str = str(n['badge']).strip()
-                    badge_font = max(6.0, base - 2.5)
+                    profile_rules = PROFILES.get(profile, {})
+                    p_min = profile_rules.get('min_font', 8.0 if profile == 'plos-one' else 0.0)
+                    p_max = profile_rules.get('max_font', 12.0 if profile == 'plos-one' else 36.0)
+                    badge_font = min(p_max, max(p_min, 6.5 if not p_min else p_min, base - 2.0))
+                    missing_badge = sorted({ord(c) for c in badge_str if not c.isspace() and ord(c) not in supported_codepoints})
+                    if missing_badge:
+                        report['errors'].append(f'Badge {n["id"]}:badge has missing glyphs in {font}: ' + ', '.join(f'U+{c:04X}' for c in missing_badge))
                     badge_fg = color(n.get('badge_text_color', '#FFFFFF'))
                     badge_bg = color(n.get('badge_fill', n.get('accent_color', design.get('connector_color', '#334E68'))))
                     if 'badge_fill' not in n and contrast(badge_fg, badge_bg) < 4.5:
@@ -1448,8 +1468,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     report['warnings'].append(f"Reviewed route {meeting['kind']} {pair[0]} / {pair[1]}: {reason}")
                     if design.get('crossing_jump', True):
                         cx, cy = meeting['point_pt']
+                        halo_bg = next((fill for outline, fill in backdrops if outline.contains_point((cx, cy))), '#FFFFFF')
                         ax.add_patch(Ellipse((cx, cy), connector_width + 4.0, connector_width + 4.0,
-                                             facecolor='white', edgecolor='none', zorder=1.1))
+                                             facecolor=halo_bg, edgecolor='none', zorder=1.1))
                         route_info = edge_routes_by_id.get(str(pair[1]))
                         if route_info:
                             e2, e2_cmds, _ = route_info
@@ -1631,18 +1652,27 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     raise ValueError(f"Node {n['id']} title_height_pt must lie within its box")
                 # Measure title and body separately: local bold hierarchy without mathtext
                 # escaping or rasterising the editable labels.
-                title=dict(n,box=[x,y,w,split],shape='process',bold=True,padding_pt=3)
-                detail=dict(n,box=[x,y+split,w,h-split],shape='process',label=n['detail'],bold=False,padding_pt=3,
+                bx, by, bw, bsplit = x, y, w, split
+                dx, dy, dw, dh = x, y + split, w, h - split
+                if n.get('accent') == 'left':
+                    bx += 3.5; bw -= 3.5
+                    dx += 3.5; dw -= 3.5
+                elif n.get('accent') == 'top':
+                    by += 3.5; bsplit = max(1.0, bsplit - 3.5)
+                if n.get('badge') and bsplit > 13.0:
+                    by += 12.0; bsplit -= 12.0
+                title=dict(n,box=[bx,by,bw,bsplit],shape='process',bold=True,padding_pt=3)
+                detail=dict(n,box=[dx,dy,dw,dh],shape='process',label=n['detail'],bold=False,padding_pt=3,
                             font_pt=n.get('detail_font_pt',design.get('detail_font_pt',base)),
                             text_color=n.get('detail_color',design.get('detail_color',n.get('text_color','black'))))
                 if n.get('shape')=='data':
                     # Clear the entire six-point cylinder cap, including its stroke.
                     if split <= 9:raise ValueError('Data-node title band must clear the cylinder cap')
-                    title['box']=[x+6,y+7,w-12,split-7];title['padding_pt']=2
-                    detail['box']=[x+6,y+split,w-12,h-split-2]
+                    title['box']=[bx+6,max(by,y+7),bw-12,max(1.0,split-7-(by-y))];title['padding_pt']=2
+                    detail['box']=[dx+6,dy,dw-12,dh-2]
                 elif n.get('shape')=='input':
-                    title['box']=[x+6,y+2,w-12,split-2]
-                    detail['box']=[x+6,y+split,w-12,h-split-2]
+                    title['box']=[bx+6,by+2,bw-12,max(1.0,bsplit-2)]
+                    detail['box']=[dx+6,dy,dw-12,dh-2]
                 add_label(title,n['id']+':title');add_label(detail,n['id']+':detail')
             for i,n in enumerate(spec.get('annotations',[])):add_label(n,f'annotation-{i}',annotation=True)
             for ann_idx, note in enumerate(spec.get('annotations', [])):
@@ -1690,6 +1720,34 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     p_min = profile_rules.get('min_font', 8.0 if profile == 'plos-one' else 0.0)
                     leg_font_size = max(p_min, 7.5 if minimum <= 8.5 else max(7.5, min(8.0, minimum - 0.5)))
                     leg_font_size = min(leg_font_size, profile_rules.get('max_font', leg_font_size))
+                    effective_bg = leg_fill if has_frame else color(spec.get('canvas', {}).get('fill', '#FFFFFF'))
+                    avail_top = ly
+                    avail_h = lh
+                    leg_title = leg.get('title')
+                    if isinstance(leg_title, str) and leg_title.strip():
+                        lt_text = leg_title.strip()
+                        missing_lt = sorted({ord(c) for c in lt_text if not c.isspace() and ord(c) not in supported_codepoints})
+                        if missing_lt:
+                            report['errors'].append(f'Legend title has missing glyphs in {font}: ' + ', '.join(f'U+{c:04X}' for c in missing_lt))
+                        lt_artist = ax.text(lx + lw / 2, ly + 3, lt_text, ha='center', va='top',
+                                            fontsize=leg_font_size, fontweight='bold', color=leg_text_color, zorder=2.2)
+                        lt_tb = lt_artist.get_window_extent(measurement_renderer).transformed(ax.transData.inverted())
+                        lt_bounds = (min(lt_tb.x0, lt_tb.x1), min(lt_tb.y0, lt_tb.y1), max(lt_tb.x0, lt_tb.x1), max(lt_tb.y0, lt_tb.y1))
+                        lt_h = lt_bounds[3] - lt_bounds[1]
+                        lt_contrast = contrast(leg_text_color, effective_bg)
+                        if lt_contrast < 4.5:
+                            report['errors'].append(f'Legend title contrast is {lt_contrast:.2f}, below 4.5')
+                        report['text'].append({
+                            'id': 'legend:title',
+                            'node_id': None,
+                            'text': lt_text,
+                            'font_pt': leg_font_size,
+                            'bounds_pt': list(lt_bounds),
+                            'contrast': round(lt_contrast, 3)
+                        })
+                        avail_top = lt_bounds[3] + 2.0
+                        avail_h = max(1.0, (ly + lh) - avail_top - 2.0)
+
                     line_swatch_w = 22.0
                     node_swatch_w = 11.0
                     node_swatch_h = 6.5
@@ -1721,60 +1779,70 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                             start_x = lx + (lw - total_items_w) / 2
                             item_xs = []
                             cur_x = start_x
-                            for w in item_widths:
+                            for w_it in item_widths:
                                 item_xs.append(cur_x)
-                                cur_x += w + desired_gap
-                            slot_widths = [w + desired_gap for w in item_widths]
+                                cur_x += w_it + desired_gap
+                            slot_widths = [w_it + desired_gap for w_it in item_widths]
                         else:
                             slot_w = (lw - 12) / len(items)
                             item_xs = [lx + 6 + idx * slot_w for idx in range(len(items))]
                             slot_widths = [slot_w] * len(items)
+                        item_ys = [avail_top + avail_h / 2] * len(items)
+                        row_h = avail_h
                     else:
+                        num_rows = math.ceil(len(items) / num_cols)
                         slot_w = (lw - 12) / num_cols
-                        item_xs = [lx + 6 + idx * slot_w for idx in range(len(items))]
+                        row_h = avail_h / num_rows
+                        item_xs = [lx + 6 + (idx % num_cols) * slot_w for idx in range(len(items))]
+                        item_ys = [avail_top + (idx // num_cols + 0.5) * row_h for idx in range(len(items))]
                         slot_widths = [slot_w] * len(items)
 
                     for idx, it in enumerate(items):
                         ix = item_xs[idx]
-                        iy = ly + lh / 2
+                        iy = item_ys[idx]
                         slot_w = slot_widths[idx]
-                        scol = color(it.get('color', it.get('fill', '#334E68')))
-                        s_stroke = color(it.get('stroke_color', scol))
                         shape = it.get('shape')
                         is_line = it.get('kind') == 'edge' or shape == 'line'
+                        scol = color(it.get('color', it.get('stroke_color' if is_line else 'fill', '#334E68')))
+                        s_stroke = color(it.get('stroke_color', scol))
+                        raw_arrow = it.get('arrow', 'end')
+                        norm_arrow = 'end' if raw_arrow is True else ('none' if raw_arrow is False else raw_arrow)
                         swatch_w, swatch_h = swatches[idx]
                         swatch_box = (ix, iy - swatch_h / 2, swatch_w, swatch_h)
                         if is_line:
                             is_dashed = it.get('style') == 'dashed' or it.get('border_style') == 'dashed'
                             l_style = (0, (3.2, 2.0)) if is_dashed else 'solid'
-                            if is_dashed and it.get('arrow', 'end') != 'none':
+                            lw_item = number(it.get('line_width_pt', 1.15), 'legend.item.line_width_pt')
+                            if is_dashed and norm_arrow != 'none':
                                 draw_connector([('M', (ix, iy)), ('L', (ix + swatch_w, iy))],
-                                               'both' if it.get('arrow') == 'both' else 'end',
-                                               scol, scale=6.0, linewidth=1.15,
+                                               'both' if norm_arrow == 'both' else 'end',
+                                               scol, scale=6.0, linewidth=lw_item,
                                                zorder=2.2, dashes=(3.2, 2.0))
-                            elif it.get('arrow', 'end') != 'none':
+                            elif norm_arrow != 'none':
                                 ax.add_patch(FancyArrowPatch((ix, iy), (ix + swatch_w, iy),
                                                              arrowstyle='-|>,head_length=0.5,head_width=0.25', mutation_scale=6.0,
-                                                             color=scol, linewidth=1.15,
+                                                             color=scol, linewidth=lw_item,
                                                              linestyle=l_style, zorder=2.2))
                             else:
                                 ax.plot([ix, ix + swatch_w], [iy, iy], color=scol,
-                                        lw=1.15, ls=l_style, zorder=2.2)
+                                        lw=lw_item, ls=l_style, zorder=2.2)
                         elif isinstance(shape, str) and shape in SHAPES:
-                            if swatch_h > lh:
+                            if swatch_h > row_h:
                                 report['errors'].append(f'Legend item {idx} shape overflows legend height')
                             scientific_patches(shape, swatch_box, scol, s_stroke, .6, 2.2)
                         else:
                             ax.add_patch(FancyBboxPatch(swatch_box[:2], swatch_w, swatch_h,
                                                         boxstyle='round,pad=0,rounding_size=1.0',
                                                         facecolor=scol, edgecolor=s_stroke, lw=0.6, zorder=2.2))
+                        missing_item = sorted({ord(c) for c in it['label'] if not c.isspace() and ord(c) not in supported_codepoints})
+                        if missing_item:
+                            report['errors'].append(f'Legend item {idx} has missing glyphs in {font}: ' + ', '.join(f'U+{c:04X}' for c in missing_item))
                         lt = ax.text(ix + swatch_w + text_gap, iy, it['label'], ha='left', va='center',
                                      fontsize=leg_font_size, color=leg_text_color, zorder=2.2)
                         tb = lt.get_window_extent(measurement_renderer).transformed(ax.transData.inverted())
                         leg_bounds = (min(tb.x0, tb.x1), min(tb.y0, tb.y1), max(tb.x0, tb.x1), max(tb.y0, tb.y1))
-                        if leg_bounds[2] > min(ix + slot_w, lx + lw - 1.0) + 0.05 or leg_bounds[2] > lx + lw:
+                        if leg_bounds[2] > min(ix + slot_w, lx + lw - 1.0) + 0.05 or leg_bounds[2] > lx + lw or leg_bounds[1] < ly - 0.05 or leg_bounds[3] > ly + lh + 0.05:
                             report['errors'].append(f'Legend item {idx} label overflows allocated slot')
-                        effective_bg = leg_fill if has_frame else color(spec.get('canvas', {}).get('fill', '#FFFFFF'))
                         l_contrast = contrast(leg_text_color, effective_bg)
                         if l_contrast < 4.5:
                             report['errors'].append(f'Legend item {idx} contrast is {l_contrast:.2f}, below 4.5')
@@ -1795,6 +1863,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     ax_a, ay_a, aw_a, ah_a = ann['box']
                     if intersects((lx, ly, lx + lw, ly + lh), (ax_a, ay_a, ax_a + aw_a, ay_a + ah_a)):
                         report['errors'].append(f'Legend overlaps annotation annotation-{ann_idx}')
+                for icon, ibounds, _, _ in placed_icons:
+                    if intersects((lx, ly, lx + lw, ly + lh), ibounds):
+                        report['errors'].append(f'Legend overlaps icon {icon["id"]}')
                 for ei, (e, samples) in enumerate(routes):
                     if any(segment_hits(a, b, (lx, ly, lx + lw, ly + lh)) for a, b in zip(samples, samples[1:])):
                         report['errors'].append(f'Edge {e.get("id", ei)} crosses legend')

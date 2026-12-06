@@ -18,13 +18,13 @@ THEMES: Dict[str, Dict[str, Any]] = {
         'name': 'okabe-ito',
         'text_color': '#0F172A',
         'header_text_color': '#FFFFFF',
-        'detail_color': '#334155',
+        'detail_color': '#475569',
         'detail_font_pt': 8.0,
         'title_detail_gap_pt': 2.2,
         'connector_color': '#1E293B',
         'connector_width_pt': 1.15,
-        'line_width_pt': 0.85,
-        'corner_radius_pt': 4.5,
+        'line_width_pt': 0.75,
+        'corner_radius_pt': 3.0,
         'arrow_scale': 7.0,
         'shadow': False,
         'container_fill': '#F8FAFC',
@@ -37,13 +37,13 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'header': '#0072B2',
         },
         'strokes': {
-            'process': '#475569',
+            'process': '#64748B',
             'data': '#0072B2',
             'input': '#0072B2',
             'decision': '#D55E00',
             'terminator': '#009E73',
             'header': '#0072B2',
-            'group': '#64748B',
+            'group': '#94A3B8',
         },
         'accents': {
             'data': '#0072B2',
@@ -62,8 +62,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
         'title_detail_gap_pt': 2.2,
         'connector_color': '#111827',
         'connector_width_pt': 1.15,
-        'line_width_pt': 0.85,
-        'corner_radius_pt': 3.5,
+        'line_width_pt': 0.75,
+        'corner_radius_pt': 2.5,
         'arrow_scale': 7.0,
         'shadow': False,
         'container_fill': '#F9FAFB',
@@ -76,13 +76,13 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'header': '#111827',
         },
         'strokes': {
-            'process': '#374151',
+            'process': '#4B5563',
             'data': '#374151',
             'input': '#374151',
             'decision': '#111827',
             'terminator': '#374151',
             'header': '#111827',
-            'group': '#6B7280',
+            'group': '#9CA3AF',
         },
         'accents': {
             'data': '#111827',
@@ -94,7 +94,7 @@ THEMES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-AUTO_FONTS = ['Inter', 'IBM Plex Sans', 'Liberation Sans', 'Arial', 'Helvetica', 'Segoe UI', 'DejaVu Sans']
+AUTO_FONTS = ['Helvetica', 'Arial', 'Liberation Sans', 'Inter', 'IBM Plex Sans', 'Segoe UI', 'DejaVu Sans']
 
 
 def resolve_font(requested_font: str = 'DejaVu Sans') -> tuple[str, str]:

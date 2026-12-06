@@ -313,13 +313,32 @@ class CustomSvgIconsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             vector_icons.load_local_svg(p)
 
+        # 7. SMIL animate tag
+        p = self.dir / 'animate.svg'
+        p.write_text('<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"><animate attributeName="x" from="0" to="10" dur="1s"/></rect></svg>', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            vector_icons.load_local_svg(p)
+
+        # 8. CSS @import
+        p = self.dir / 'import.svg'
+        p.write_text('<svg xmlns="http://www.w3.org/2000/svg"><style>@import url("evil.css");</style></svg>', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            vector_icons.load_local_svg(p)
+
+        # 9. javascript: href
+        p = self.dir / 'js_href.svg'
+        p.write_text('<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect width="5" height="5"/></a></svg>', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            vector_icons.load_local_svg(p)
+
     @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
     def test_parse_svg_path_curves(self):
-        d = "M 10 10 Q 20 20 30 30 T 40 40 S 50 50 60 60 s 10 10 20 20 Z"
+        d = "M 10 10 Q 20 20 30 30 T 40 40 S 50 50 60 60 s 10 10 20 20 A 15 10 0 0 1 90 90 a 5e0 5.0 0 0 0 1e1 0 Z"
         path_obj = vector_icons.parse_svg_path(d)
         self.assertIsInstance(path_obj, MplPath)
         self.assertIn(MplPath.CURVE3, path_obj.codes)
         self.assertIn(MplPath.CURVE4, path_obj.codes)
+        self.assertGreater(len(path_obj.vertices), 8)
 
     @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
     def test_render_diagram_pure_vector_with_svg_icon(self):
@@ -423,6 +442,52 @@ class LayeredPlannerTests(unittest.TestCase):
         report = renderer.render(planned, self.out, stem='horizontal-pipe', preview_only=True)
         self.assertTrue(report['passed_geometry_checks'])
         self.assertEqual(len(report['errors']), 0)
+
+    def test_multi_feedback_loops_vertical_and_horizontal(self):
+        for direction, width in [('vertical', 360), ('horizontal', 580)]:
+            with self.subTest(direction=direction):
+                method = {
+                    'title': f'Multi-Feedback ({direction})',
+                    'direction': direction,
+                    'canvas': {'width_pt': width},
+                    'nodes': [
+                        {'id': 's1', 'label': 'Encode Input'},
+                        {'id': 's2', 'label': 'Refine Features'},
+                        {'id': 's3', 'label': 'Decode Output'},
+                        {'id': 's4', 'label': 'Evaluate Loss', 'shape': 'decision'},
+                    ],
+                    'edges': [
+                        {'from': 's1', 'to': 's2'},
+                        {'from': 's2', 'to': 's3'},
+                        {'from': 's3', 'to': 's4'},
+                        {'from': 's3', 'to': 's2', 'label': 'Inner loop'},
+                        {'from': 's4', 'to': 's1', 'label': 'Outer loop'},
+                    ],
+                }
+                planned = plan_diagram.plan(method)
+                self.assertEqual(len(planned['layout_plan']['feedback_edges']), 2)
+                report = renderer.render(planned, self.out, stem=f'multi-fb-{direction}', preview_only=True)
+                self.assertTrue(report['passed_geometry_checks'], report['errors'])
+
+    def test_horizontal_stacked_node_skip_routing(self):
+        method = {
+            'title': 'Horizontal Skip Route',
+            'direction': 'horizontal',
+            'canvas': {'width_pt': 460},
+            'nodes': [
+                {'id': 'n1', 'label': 'Input Tokens'},
+                {'id': 'n2', 'label': 'Attention Block'},
+                {'id': 'n3', 'label': 'Projection Head'},
+            ],
+            'edges': [
+                {'from': 'n1', 'to': 'n2'},
+                {'from': 'n2', 'to': 'n3'},
+                {'from': 'n1', 'to': 'n3', 'label': 'Residual'},
+            ],
+        }
+        planned = plan_diagram.plan(method)
+        report = renderer.render(planned, self.out, stem='horiz-skip', preview_only=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
 
 
 class FetchPapersTests(unittest.TestCase):

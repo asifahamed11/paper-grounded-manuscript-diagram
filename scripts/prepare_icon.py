@@ -80,7 +80,7 @@ def solid_matte(image, foreground):
         out_arr[..., 1] = fg[1]
         out_arr[..., 2] = fg[2]
         out_arr[..., 3] = np.round(255.0 * alpha).astype(np.uint8)
-        return Image.fromarray(out_arr, 'RGBA')
+        return Image.fromarray(out_arr)
 
     data = []
     for r, g, b, a in image.getdata():
@@ -109,7 +109,7 @@ def unmatte_white(image):
             unmatted = np.round((rgb - 255.0 * (1.0 - alpha_frac[:, None])) / alpha_frac[:, None])
             unmatted = np.clip(unmatted, 0, 255).astype(np.uint8)
             out_arr[mask_a, :3] = unmatted
-        return Image.fromarray(out_arr, 'RGBA')
+        return Image.fromarray(out_arr)
     else:
         pixels = []
         for r, g, b, a in image.getdata():

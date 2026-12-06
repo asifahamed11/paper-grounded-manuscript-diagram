@@ -35,8 +35,8 @@ GUTTER = 15
 MIN_COLUMN = 77
 INK = '#172D3C'
 MUTED = '#385365'
-TINTS = {'data': '#EAF4FA', 'input': '#EDF4F5', 'decision': '#FCF5E4', 'terminator': '#E9F5EF'}
-ROLE_COLOURS = {'data': 'blue', 'input': 'sky_blue', 'decision': 'orange', 'terminator': 'green'}
+TINTS = {'data': '#EAF4FA', 'input': '#F0F8FD', 'decision': '#FEF5E6', 'terminator': '#E6F5F0'}
+ROLE_COLOURS = {'data': '#0072B2', 'input': '#0072B2', 'decision': '#D55E00', 'terminator': '#009E73'}
 
 
 class LabelMeasure:
@@ -57,7 +57,7 @@ class LabelMeasure:
         self.artist.set_fontsize(size)
         self.artist.set_fontweight('bold' if bold else 'normal')
         extent = self.artist.get_window_extent(self.renderer)
-        return extent.width / 2, extent.height / 2
+        return float(extent.width / 2), float(extent.height / 2)
 
     def wrapped(self, text, size, bold, width, math=None):
         resolved_text, use_math = _resolve_math(text, math, self.canvas_math)
@@ -126,11 +126,14 @@ def paper_palette(node, shape):
     node.setdefault('fill', TINTS.get(role, 'white'))
     if role in ROLE_COLOURS:
         node.setdefault('stroke_color', ROLE_COLOURS[role])
+    else:
+        node.setdefault('stroke_color', '#64748B')
     background = color(node['fill'])
     foreground = next(candidate for candidate in (INK, 'black', 'white')
                       if contrast(color(candidate), background) >= 4.5)
     node.setdefault('text_color', foreground)
-    node.setdefault('bold', True)
+    default_bold = ('detail' in node) or shape in ('header', 'decision', 'terminator', 'operator')
+    node.setdefault('bold', default_bold)
 
 
 def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", skip_side="right"):
@@ -163,10 +166,13 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
     style = spec.setdefault('style', {})
     if not isinstance(style, dict):
         raise ValueError('style must be an object')
-    for key, value in {'stroke_color': '#879AA6', 'connector_color': '#465D6C',
-                       'line_width_pt': .8, 'title_detail_gap_pt': 3.2}.items():
+    for key, value in {'stroke_color': '#64748B', 'connector_color': '#1E293B',
+                       'line_width_pt': .75, 'corner_radius_pt': 3.0,
+                       'detail_font_pt': max(minimum, size - .5),
+                       'title_detail_gap_pt': 2.5}.items():
         style.setdefault(key, value)
     detail_gap = number(style['title_detail_gap_pt'], 'style.title_detail_gap_pt')
+    default_detail_size = number(style.get('detail_font_pt', max(minimum, size - .5)), 'style.detail_font_pt')
     font_family = canvas.get('font_family', 'DejaVu Sans')
     if not isinstance(font_family, str) or not font_family.strip():
         raise ValueError('canvas.font_family must be a nonempty font family')
@@ -208,9 +214,11 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
         raise ValueError('direction must be auto, vertical or horizontal')
 
     has_edge_labels = any(e.get('label') for e in edges)
-    max_label_w = 0.0
-    if has_edge_labels:
-        max_label_w = max((measure.box(e['label'], max(8.5, size - 0.5), math=e.get('math'))[0] for e in edges if e.get('label')), default=0.0)
+    max_label_w = max(
+        (measure.box(e['label'], max(8.5, size - 0.5), math=e.get('math'))[0]
+         for e in edges if e.get('label') and rank[e['to']] - rank[e['from']] == 1),
+        default=0.0,
+    )
     horiz_gutter = max(GUTTER, max_label_w + 14.0) if max_label_w > 0 else GUTTER
     horiz_col_width = (width - 2 * MARGIN - horiz_gutter * (len(rows) - 1)) / max(1, len(rows))
 
@@ -315,7 +323,7 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             side = max(pad, 10 if shape == 'input' else 7 if shape == 'data' else pad)
             top = max(pad, 8 if shape == 'data' else pad)
             node_size = number(node.get('font_pt', size), 'node font size')
-            detail_size = number(node.get('detail_font_pt', size), 'detail font size')
+            detail_size = number(node.get('detail_font_pt', default_detail_size), 'detail font size')
             max_width = slot_width if lanes or len(row) > 1 else min(width - 2 * MARGIN, slot_width * 1.4)
             _, _, width_fraction, height_fraction = text_fractions(shape)
             if shape == 'decision':
@@ -430,33 +438,89 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             icon['box'] = [ix, iy, iw, ih]
 
     if horizontal:
-        max_b = max(nodes[n]['box'][1] + nodes[n]['box'][3] for n in nodes)
+        cur_bottom = max(nodes[n]['box'][1] + nodes[n]['box'][3] for n in nodes)
         for s_idx, edge in enumerate(skip_edges):
             u, v = edge['from'], edge['to']
             ux, uy, uw, uh = nodes[u]['box']
             vx, vy, vw, vh = nodes[v]['box']
-            track_y = max_b + 12.0 + s_idx * 8.0
-            edge['points'] = [[ux + uw / 2, uy + uh], [ux + uw / 2, track_y], [vx + vw / 2, track_y], [vx + vw / 2, vy + vh]]
+            edge_lbl = edge.get('label')
+            lbl_h = measure.box(edge_lbl, size, math=edge.get('math'))[1] + 6.0 if edge_lbl else 0.0
+            track_y = cur_bottom + max(12.0, lbl_h / 2.0 + 8.0)
+            cur_bottom = track_y + (lbl_h / 2.0 if edge_lbl else 0.0)
+            u_blocked = any(nodes[other]['box'][1] > uy + 1e-6 for other in rows[rank[u]])
+            v_blocked = any(nodes[other]['box'][1] > vy + 1e-6 for other in rows[rank[v]])
+            pts = []
+            if u_blocked:
+                gx = ux + uw + horiz_gutter * 0.35
+                pts.extend([[ux + uw, uy + uh / 2], [gx, uy + uh / 2], [gx, track_y]])
+            else:
+                pts.extend([[ux + uw / 2, uy + uh], [ux + uw / 2, track_y]])
+            if v_blocked:
+                gx = vx - horiz_gutter * 0.35
+                pts.extend([[gx, track_y], [gx, vy + vh / 2], [vx, vy + vh / 2]])
+            else:
+                pts.extend([[vx + vw / 2, track_y], [vx + vw / 2, vy + vh]])
+            edge['points'] = pts
             edge.setdefault('arrow', 'end')
-        min_t = min(nodes[n]['box'][1] for n in nodes)
-        for l_idx, edge in enumerate(feedback_edges):
+
+        ordered_fb = sorted(feedback_edges, key=lambda e: (abs(rank[e['from']] - rank[e['to']]), rank[e['from']], rank[e['to']]))
+        fb_targets = defaultdict(list)
+        fb_sources = defaultdict(list)
+        for edge in ordered_fb:
+            fb_targets[edge['to']].append(edge)
+            fb_sources[edge['from']].append(edge)
+        cur_top = min(nodes[n]['box'][1] for n in nodes)
+        routed_fb = []
+        for l_idx, edge in enumerate(ordered_fb):
             u, v = edge['from'], edge['to']
-            ux, uy, uw, uh = nodes[u]['box']
-            vx, vy, vw, vh = nodes[v]['box']
-            track_y = min_t - 12.0 - l_idx * 8.0
-            if track_y < MARGIN:
-                shift_y = MARGIN - track_y
+            edge_lbl = edge.get('label')
+            lbl_h = measure.box(edge_lbl, size, math=edge.get('math'))[1] + 6.0 if edge_lbl else 0.0
+            track_y = cur_top - max(12.0, lbl_h / 2.0 + 8.0)
+            if track_y - lbl_h / 2.0 < MARGIN:
+                shift_y = MARGIN - (track_y - lbl_h / 2.0)
                 for n in nodes.values():
                     n['box'][1] += shift_y
                 for icon_info in spec.get('icons', []):
                     if 'box' in icon_info:
                         icon_info['box'][1] += shift_y
-                min_t += shift_y
-                track_y = MARGIN
-            edge['points'] = [[ux + uw / 2, uy], [ux + uw / 2, track_y], [vx + vw / 2, track_y], [vx + vw / 2, vy]]
+                for prev_edge in routed_fb:
+                    for point in prev_edge['points']:
+                        point[1] += shift_y
+                for prev_skip in skip_edges:
+                    for point in prev_skip['points']:
+                        point[1] += shift_y
+                for note in notes:
+                    note['box'][1] += shift_y
+                cur_top += shift_y
+                track_y += shift_y
+            cur_top = track_y - (lbl_h / 2.0 if edge_lbl else 0.0)
+            ux, uy, uw, uh = nodes[u]['box']
+            vx, vy, vw, vh = nodes[v]['box']
+            s_group = fb_sources[u]
+            t_group = fb_targets[v]
+            # Outer (later) loops exit/enter toward the outer left/right so nested loops never cross.
+            s_idx_p = len(s_group) - 1 - s_group.index(edge)
+            t_idx_p = len(t_group) - 1 - t_group.index(edge)
+            exit_x = ux + uw / 2 if len(s_group) == 1 else ux + uw * (0.25 + 0.5 * (s_idx_p + 0.5) / len(s_group))
+            enter_x = vx + vw / 2 if len(t_group) == 1 else vx + vw * (0.25 + 0.5 * (t_idx_p + 0.5) / len(t_group))
+            u_blocked = any(nodes[other]['box'][1] < uy - 1e-6 for other in rows[rank[u]])
+            v_blocked = any(nodes[other]['box'][1] < vy - 1e-6 for other in rows[rank[v]])
+            pts = []
+            if u_blocked:
+                gx = ux + uw + horiz_gutter * 0.35
+                pts.extend([[ux + uw, uy + uh / 2], [gx, uy + uh / 2], [gx, track_y]])
+            else:
+                pts.extend([[exit_x, uy], [exit_x, track_y]])
+            if v_blocked:
+                gx = vx - horiz_gutter * 0.35
+                pts.extend([[gx, track_y], [gx, vy + vh / 2], [vx, vy + vh / 2]])
+            else:
+                pts.extend([[enter_x, track_y], [enter_x, vy]])
+            edge['points'] = pts
             edge.setdefault('style', 'dashed')
             edge.setdefault('arrow', 'end')
             edge.setdefault('meaning', 'Feedback iteration' if not edge.get('label') else edge.get('label'))
+            routed_fb.append(edge)
         for edge in adjacent_edges:
             start, finish = edge['from'], edge['to']
             x, y, w, h = nodes[start]['box']
@@ -469,12 +533,19 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             edge['points'] = ([[x+w,sy],[dx,sy]] if abs(sy-ty) < .2
                               else [[x+w,sy],[mid,sy],[mid,ty],[dx,ty]])
     else:
-        min_l = min(nodes[n]['box'][0] for n in nodes)
-        for l_idx, edge in enumerate(feedback_edges):
+        cur_left = min(nodes[n]['box'][0] for n in nodes)
+        ordered_fb = sorted(feedback_edges, key=lambda e: (abs(rank[e['from']] - rank[e['to']]), rank[e['from']], rank[e['to']]))
+        fb_targets = defaultdict(list)
+        fb_sources = defaultdict(list)
+        for edge in ordered_fb:
+            fb_targets[edge['to']].append(edge)
+            fb_sources[edge['from']].append(edge)
+        routed_fb = []
+        for l_idx, edge in enumerate(ordered_fb):
             edge_lbl = edge.get('label')
-            note_w = measure.box(edge_lbl, size, math=edge.get('math'))[0] + 6.0 if edge_lbl else 0.0
-            corridor_w = max(14.0, note_w + 10.0)
-            track_x = min_l - corridor_w - l_idx * 10.0
+            note_w = measure.box(edge_lbl, note_size, math=edge.get('math'))[0] + 4.0 if edge_lbl else 0.0
+            corridor_w = max(14.0, note_w + 8.0) if edge_lbl else 14.0
+            track_x = cur_left - corridor_w
             if track_x < MARGIN:
                 shift_x = MARGIN - track_x
                 for n in nodes.values():
@@ -482,29 +553,42 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                 for icon_info in spec.get('icons', []):
                     if 'box' in icon_info:
                         icon_info['box'][0] += shift_x
-                min_l += shift_x
+                for prev_edge in routed_fb:
+                    for point in prev_edge['points']:
+                        point[0] += shift_x
+                for note in notes:
+                    note['box'][0] += shift_x
+                cur_left += shift_x
                 track_x = MARGIN
                 width += shift_x
                 canvas['width_pt'] = width
+            cur_left = track_x
             u, v = edge['from'], edge['to']
             ux, uy, uw, uh = nodes[u]['box']
             vx, vy, vw, vh = nodes[v]['box']
-            edge['points'] = [[ux, uy + uh / 2], [track_x, uy + uh / 2], [track_x, vy + vh / 2], [vx, vy + vh / 2]]
+            s_group = fb_sources[u]
+            t_group = fb_targets[v]
+            s_idx_p = len(s_group) - 1 - s_group.index(edge)
+            t_idx_p = len(t_group) - 1 - t_group.index(edge)
+            exit_y = uy + uh / 2 if len(s_group) == 1 else uy + uh * (0.25 + 0.5 * (s_idx_p + 0.5) / len(s_group))
+            enter_y = vy + vh / 2 if len(t_group) == 1 else vy + vh * (0.25 + 0.5 * (t_idx_p + 0.5) / len(t_group))
+            edge['points'] = [[ux, exit_y], [track_x, exit_y], [track_x, enter_y], [vx, enter_y]]
             edge.setdefault('style', 'dashed')
             edge.setdefault('arrow', 'end')
             edge.setdefault('meaning', 'Feedback iteration' if not edge.get('label') else edge.get('label'))
+            routed_fb.append(edge)
             if edge.get('label'):
                 edge_label = edge.pop('label')
-                notes.append(branch_note(edge_label, track_x, (uy + uh / 2 + vy + vh / 2) / 2,
+                notes.append(branch_note(edge_label, track_x, (exit_y + enter_y) / 2,
                                          note_size, width, measure, edge=edge, avoid_x=track_x))
-        max_r = max(nodes[n]['box'][0] + nodes[n]['box'][2] for n in nodes)
+        cur_right = max(nodes[n]['box'][0] + nodes[n]['box'][2] for n in nodes)
         use_left = skip_side == 'left' and not feedback_edges
         for s_idx, edge in enumerate(skip_edges):
             edge_lbl = edge.get('label')
-            note_w = measure.box(edge_lbl, size, math=edge.get('math'))[0] + 6.0 if edge_lbl else 0.0
-            corridor_w = max(14.0, note_w + 10.0)
+            note_w = measure.box(edge_lbl, note_size, math=edge.get('math'))[0] + 4.0 if edge_lbl else 0.0
+            corridor_w = max(14.0, note_w + 8.0) if edge_lbl else 14.0
             if use_left:
-                track_x = min_l - corridor_w - s_idx * 10.0
+                track_x = cur_left - corridor_w
                 if track_x < MARGIN:
                     shift = MARGIN - track_x
                     for node in nodes.values():
@@ -517,12 +601,14 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                             point[0] += shift
                     for note in notes:
                         note['box'][0] += shift
-                    min_l += shift
+                    cur_left += shift
                     width += shift
                     canvas['width_pt'] = width
                     track_x = MARGIN
+                cur_left = track_x
             else:
-                track_x = max_r + corridor_w + s_idx * 10.0
+                track_x = cur_right + corridor_w
+                cur_right = track_x
                 if track_x + MARGIN > width:
                     width = track_x + MARGIN
                     canvas['width_pt'] = width
@@ -548,8 +634,8 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             tx = port_coordinate(nodes, finish, start, entries, 0)
             sx, tx = round(sx,5), round(tx,5)
             if nodes[start].get('shape') == 'decision' and tx > x + w + 12 and len(rows[rank[start]]) <= 2:
-                blocked = any(n != start and x < nodes[n]['box'][0] < tx for n in rows[rank[start]])
-                if not blocked:
+                blockers = [nodes[n]['box'][0] for n in rows[rank[start]] if n != start and x < nodes[n]['box'][0] < tx]
+                if not blockers:
                     edge['points'] = [[x+w, y+h/2], [tx, y+h/2], [tx, dy]]
                     edge_label = edge.pop('label', None)
                     if edge_label:
@@ -559,6 +645,20 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                         note_y = (y + h / 2) - 3.5 - bh / 2
                         notes.append(branch_note(edge_label, (x + w + tx) / 2, note_y, note_size, width, measure,
                                                   edge=edge, avoid_x=tx))
+                    continue
+                first_blocker = min(blockers)
+                if first_blocker > x + w + 4:
+                    gutter_x = round((x + w + first_blocker) / 2, 5)
+                    corridor_y = (y + h + dy) / 2
+                    edge['points'] = [[x+w, y+h/2], [gutter_x, y+h/2], [gutter_x, corridor_y], [tx, corridor_y], [tx, dy]]
+                    edge_label = edge.pop('label', None)
+                    if edge_label:
+                        edge_math = edge.get('math')
+                        nw, nh = measure.box(edge_label, note_size, math=edge_math)
+                        bh = nh + 3
+                        note_y = corridor_y - 3.5 - bh / 2
+                        notes.append(branch_note(edge_label, (gutter_x + tx) / 2, note_y, note_size, width, measure,
+                                                 edge=edge, avoid_x=gutter_x, sx=gutter_x, tx=tx))
                     continue
             if abs(sx - tx) < .2:
                 tx = sx

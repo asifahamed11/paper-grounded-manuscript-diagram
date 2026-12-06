@@ -55,6 +55,23 @@ class SpecTests(unittest.TestCase):
             spec=minimal();spec['style']=style
             with self.assertRaises(ValueError):R.validate_spec(spec)
 
+    def test_edge_label_color_and_legend_validation(self):
+        spec = minimal()
+        spec['edges'][0]['label'] = 'Flow'
+        spec['edges'][0]['label_color'] = 'notacolor'
+        with self.assertRaises(ValueError):
+            R.validate_spec(spec)
+
+        for bad_legend in [
+            {'box': [20, 130, 210, 24], 'columns': 0, 'items': [{'label': 'A', 'fill': '#EAF4FA'}]},
+            {'box': [20, 130, 210, 24], 'columns': True, 'items': [{'label': 'A', 'fill': '#EAF4FA'}]},
+            {'box': [20, 130, 210, 24], 'title': '   ', 'items': [{'label': 'A', 'fill': '#EAF4FA'}]},
+        ]:
+            spec_leg = minimal()
+            spec_leg['legend'] = bad_legend
+            with self.assertRaises(ValueError):
+                R.validate_spec(spec_leg)
+
 try:
     import matplotlib
     HAS_MPL=True
@@ -434,5 +451,65 @@ class RenderTests(unittest.TestCase):
         self.assertTrue(report['passed_geometry_checks'], report['errors'])
         text_node = next(t for t in report['text'] if t['id'] == 'a:detail')
         self.assertTrue(any("($k_1=1.2, b=0.75$)" in line for line in text_node['text'].split('\n')))
+
+    def test_legend_columns_title_and_drawio_parity(self):
+        spec = minimal()
+        spec['canvas']['height_pt'] = 215
+        spec['legend'] = {
+            'box': [15, 148, 222, 60],
+            'title': 'Legend Key',
+            'columns': 2,
+            'frame': True,
+            'items': [
+                {'label': 'Stage', 'fill': '#FFFFFF', 'stroke_color': '#64748B'},
+                {'label': 'Tensor', 'fill': '#EAF4FA', 'stroke_color': '#0072B2'},
+                {'label': 'Forward', 'kind': 'edge', 'stroke_color': '#0072B2', 'arrow': True},
+                {'label': 'No Arrow', 'kind': 'edge', 'stroke_color': '#D55E00', 'arrow': False},
+            ],
+        }
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        out = Path(tmp.name)
+        report = R.render(spec, out, 'legend-test', dpi=150, drawio=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        text_ids = {t['id']: t for t in report['text']}
+        self.assertIn('legend:title', text_ids)
+        # Verify 2-column grid places items 0 & 1 above items 2 & 3
+        self.assertAlmostEqual(text_ids['legend:item-0']['bounds_pt'][1],
+                               text_ids['legend:item-1']['bounds_pt'][1], delta=0.5)
+        self.assertLess(text_ids['legend:item-0']['bounds_pt'][3],
+                        text_ids['legend:item-2']['bounds_pt'][1])
+        drawio_xml = (out / 'legend-test.drawio').read_text(encoding='utf-8')
+        self.assertIn('legend-title', drawio_xml)
+        self.assertIn('strokeColor=#D55E00', drawio_xml)
+        self.assertIn('endArrow=none;startArrow=none;strokeColor=#D55E00', drawio_xml)
+
+    def test_legend_overlap_with_icon_and_badge_ieee_profile(self):
+        # Overlapping legend + icon must be reported as an error
+        spec_collide = minimal()
+        spec_collide['canvas']['height_pt'] = 180
+        spec_collide['nodes'][0]['icon_space_pt'] = 26
+        spec_collide['icons'] = [
+            {'id': 'ic-overlap', 'vector_icon': 'database', 'node': 'a',
+             'box': [28, 22, 16, 16], 'alt': 'DB icon'}
+        ]
+        spec_collide['legend'] = {
+            'box': [22, 16, 120, 32],
+            'items': [{'label': 'Overlap', 'fill': '#EAF4FA', 'stroke_color': '#0072B2'}],
+        }
+        collide_report = self.draw(spec_collide)
+        self.assertFalse(collide_report['passed_geometry_checks'])
+        self.assertTrue(any('Legend overlaps icon ic-overlap' in err for err in collide_report['errors']))
+
+        # Node badge should stay >= min_font (8.0 pt) under ieee-double profile at 300 DPI
+        spec_badge = minimal()
+        spec_badge['nodes'][0]['badge'] = 'STAGE 1'
+        spec_badge['nodes'][0]['badge_placement'] = 'top-right'
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        badge_report = R.render(spec_badge, Path(tmp.name), 'badge-ieee', dpi=300, profile='ieee-double')
+        self.assertTrue(badge_report['passed_geometry_checks'], badge_report['errors'])
+        badge_text = next(t for t in badge_report['text'] if t['id'] == 'a:badge')
+        self.assertGreaterEqual(badge_text['font_pt'], 8.0)
 
 if __name__=='__main__':unittest.main()

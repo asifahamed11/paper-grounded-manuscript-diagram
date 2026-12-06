@@ -11,7 +11,7 @@
   },
   "style": {
     "theme": "okabe-ito",
-    "corner_radius_pt": 5,
+    "corner_radius_pt": 3.0,
     "line_width_pt": 0.75,
     "connector_width_pt": 1.15,
     "arrow_scale": 7.5,
@@ -115,7 +115,7 @@
     },
     {
       "id": "findings",
-      "shape": "data",
+      "shape": "terminator",
       "box": [410, 166, 145, 42],
       "label": "14 Replicated Loci",
       "source_refs": ["study-protocol"]
@@ -220,12 +220,12 @@
       {
         "label": "Molecular Assay",
         "fill": "#FFFFFF",
-        "stroke_color": "#475569"
+        "stroke_color": "#64748B"
       },
       {
         "label": "Replicated Findings",
         "fill": "#E6F5F0",
-        "stroke_color": "#007B59"
+        "stroke_color": "#009E73"
       }
     ]
   }

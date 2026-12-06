@@ -245,10 +245,10 @@ def fetch_crossref(query: str, limit: int = 10) -> list[dict]:
         title = next(iter(item.get('title') or []), '').strip()
         if not title:
             continue
-        date_parts = item.get('published', {}).get('date-parts') or []
+        date_parts = (item.get('published') or {}).get('date-parts') or []
         year = date_parts[0][0] if date_parts and date_parts[0] else ''
         authors = [' '.join(filter(None, (author.get('given'), author.get('family'))))
-                   for author in item.get('author', [])]
+                   for author in (item.get('author') or [])]
         records.append({'title': title, 'authors': ', '.join(filter(None, authors)), 'year': str(year),
                         'venue': next(iter(item.get('container-title') or []), ''),
                         'doi': normalize_doi(item.get('DOI') or ''), 'url': item.get('URL') or '',
@@ -300,7 +300,7 @@ def search_papers(query: str, limit: int = 20, sources: list[str] | None = None,
 
     for src in dict.fromkeys(s.strip().lower() for s in sources):
         if src not in providers:
-            sys.stderr.write(f"Warning: Unknown source '{src}', skipping.\\n")
+            sys.stderr.write(f"Warning: Unknown source '{src}', skipping.\n")
             continue
         try:
             candidates = providers[src](build_targeted_query(query, dt, source=src), limit=fetch_limit)
@@ -318,9 +318,9 @@ def search_papers(query: str, limit: int = 20, sources: list[str] | None = None,
             streams.append(sorted(ranked, key=_priority, reverse=True))
 
     if not streams and errors:
-        raise RuntimeError('No candidates available. Provider failures:\\n' + '\\n'.join(errors))
+        raise RuntimeError('No candidates available. Provider failures:\n' + '\n'.join(errors))
     for error in errors:
-        sys.stderr.write(f'Warning: Partial paper search: {error}\\n')
+        sys.stderr.write(f'Warning: Partial paper search: {error}\n')
 
     streams.sort(key=lambda stream: _priority(stream[0]), reverse=True)
     combined = [paper for batch in zip_longest(*streams) for paper in batch if paper is not None]

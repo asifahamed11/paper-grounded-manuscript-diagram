@@ -66,6 +66,38 @@ SHAPES = {
         'lines': (),
         'text': (0, 0, 1, .76),
     },
+    'cuboid': {
+        'meaning': '3D feature volume or multi-channel tensor slab',
+        'palette': 'data',
+        'body': (('polygon', ((0, .18), (.14, 0), (1, 0), (1, .82), (.86, 1), (0, 1))),),
+        'lines': (((0, .18), (.86, .18), (.86, 1)), ((.86, .18), (1, 0))),
+        'text': (0, .18, .86, .82),
+    },
+    'pyramid': {
+        'meaning': 'Tapered scale-changing encoder, decoder, or projection block',
+        'palette': 'process',
+        'body': (('polygon', ((.10, 0), (.90, 0), (1, 1), (0, 1))),),
+        'lines': (),
+        'text': (.10, 0, .80, 1),
+    },
+    'token_strip': {
+        'meaning': 'Token sequence, patch array, or 1D embedding vector',
+        'palette': 'data',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (
+            ((0, .24), (1, .24)),
+            ((1/6, 0), (1/6, .24)), ((2/6, 0), (2/6, .24)),
+            ((3/6, 0), (3/6, .24)), ((4/6, 0), (4/6, .24)), ((5/6, 0), (5/6, .24)),
+        ),
+        'text': (0, .24, 1, .76),
+    },
+    'layer': {
+        'meaning': 'Compact sharp-cornered neural or architectural module bar',
+        'palette': 'process',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (0, 0, 1, 1),
+    },
 }
 
 STANDARD_SHAPES = {
