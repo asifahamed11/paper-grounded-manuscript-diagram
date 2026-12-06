@@ -104,13 +104,15 @@ Mathematical formulas use Matplotlib mathtext (100% free, zero external LaTeX in
 
 ## Scientific themes and typography
 
-The renderer includes two flat academic themes with text contrast checks:
-- `okabe-ito` *(General scientific default)*: Deep ink (`#0F172A`), muted slate detail (`#475569`, `8.0 pt`), header `#0072B2` with white text, clean white/tint fills (`process`: `#FFFFFF`, `data`: `#EAF4FA`, `input`: `#F0F8FD`, `decision`: `#FEF5E6`, `terminator`: `#E6F5F0`), Okabe–Ito strokes (`#64748B`, `#0072B2`, `#D55E00`, `#009E73`), connectors `#1E293B` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 3.0`.
-- `print-mono` *(B&W print proceedings)*: 100% grayscale publication theme with ink (`#111827`), detail (`#4B5563`, `8.0 pt`), fills (`#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`), strokes (`#4B5563`, `#111827`), connectors `#111827` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 2.5`.
+The renderer includes four flat academic themes with verified WCAG contrast checks:
+- `nature-editorial` *(Recommended editorial default)*: Deep obsidian ink (`#0F172A`), muted slate detail (`#475569`, `8.0 pt`), connectors `#334155` (`1.15 pt`), header `#1E3A5F` with white text, harmonious muted fills (`process`: `#FFFFFF`, `data`: `#EEF4F9`, `input`: `#F3F2F8`, `decision`: `#FBF5EC`, `terminator`: `#EDF5F2`) and refined strokes (`#64748B`, `#2B5B84`, `#524E7D`, `#9C6126`, `#246A59`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 5.0`.
+- `tol-muted` *(Paul Tol muted colorblind-safe theme)*: Deep ink (`#111827`), muted gray detail (`#4B5563`, `8.0 pt`), connectors `#2D3748`, indigo `#332288`, teal `#277D70`, olive-sand `#8A7928`, forest `#117733`, hairline `0.75 pt` borders, `corner_radius_pt: 5.0`.
+- `okabe-ito` *(Strict Okabe–Ito theme)*: High-recognition Okabe–Ito strokes (`#64748B`, `#0072B2`, `#D55E00`, `#009E73`), connectors `#1E293B` (`1.15 pt`), `0.75 pt` borders, `corner_radius_pt: 5.0`.
+- `print-mono` *(B&W print proceedings)*: 100% grayscale publication theme with ink (`#111827`), detail (`#4B5563`, `8.0 pt`), fills (`#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`), strokes (`#4B5563`, `#111827`), connectors `#111827` (`1.15 pt`), `arrow_scale: 7.0`, flat print vector (`shadow: false`), `corner_radius_pt: 4.0`.
 
-Specify a theme in the spec via `"style": {"theme": "okabe-ito"}` or on the CLI via `--theme <name>`. An explicit CLI theme selects the preset. Explicit per-node and style values in the JSON continue to override preset defaults. For an older specification, set `style.theme` to `okabe-ito` or `print-mono`. Set `style.detail_color` and `style.detail_font_pt` to tune subtitles. Unknown keys in `style` are rejected.
+Specify a theme in the spec via `"style": {"theme": "nature-editorial"}` or on the CLI via `--theme <name>`. An explicit CLI theme selects the preset (`nature-editorial`, `tol-muted`, `okabe-ito`, `print-mono`). Explicit per-node and style values in the JSON continue to override preset defaults. Set `style.detail_color` and `style.detail_font_pt` to tune subtitles. Unknown keys in `style` are rejected.
 
-Set `"canvas": {"font_family": "auto"}` to automatically detect and select the best installed sans-serif font from `['Inter', 'IBM Plex Sans', 'Liberation Sans', 'Arial', 'Helvetica', 'Segoe UI', 'DejaVu Sans']`.
+Set `"canvas": {"font_family": "auto"}` to automatically detect and select the best installed sans-serif font from `['Helvetica', 'Arial', 'Liberation Sans', 'Inter', 'IBM Plex Sans', 'Segoe UI', 'DejaVu Sans']`.
 
 ## Visual polish: cards, containers, and badges
 
@@ -124,9 +126,9 @@ Set `"canvas": {"font_family": "auto"}` to automatically detect and select the b
 - **Arrowhead Scale (`style.arrow_scale`)**: Configurable arrowhead size (default 6.0, themes use 7.0).
 - **Crossing Jump Halos (`style.crossing_jump`)**: Enabled by default (`true`). For allowed crossings (`allowed_crossings`), renders a clean 5 pt backdrop-matched halo behind the foreground connector (sampling the underlying group `container_fill` or canvas white) to produce a clean visual gap over the background connector.
 
-## Compact horizontal legends
+## Optional horizontal legends (only when requested)
 
-Specify a top-level `legend` object to render a clean horizontal legend:
+Include a top-level `legend` object **only when the user explicitly asks for an in-figure legend** (or when unlabelled color/line styles cannot be explained cleanly in the caption or direct labels):
 ```json
 "legend": {
   "box": [40, 220, 300, 24],

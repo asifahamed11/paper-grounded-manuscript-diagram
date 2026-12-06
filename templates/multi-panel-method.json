@@ -3,15 +3,15 @@
   "description": "Integrated discovery, experimental validation, and cross-cohort replication pipeline across three panels.",
   "canvas": {
     "width_pt": 585,
-    "height_pt": 268,
+    "height_pt": 230,
     "font_family": "auto",
     "font_pt": 9,
     "min_font_pt": 7.5,
     "math": true
   },
   "style": {
-    "theme": "okabe-ito",
-    "corner_radius_pt": 3.0,
+    "theme": "nature-editorial",
+    "corner_radius_pt": 5.0,
     "line_width_pt": 0.75,
     "connector_width_pt": 1.15,
     "arrow_scale": 7.5,
@@ -182,16 +182,16 @@
   "icons": [
     {
       "id": "icon-db",
-      "vector_icon": "database",
+      "path": "multi-panel-assets/registry.png",
       "node": "cohort",
       "placement": "title",
-      "size_pt": [14, 14],
-      "alt": "Clinical database",
+      "size_pt": [16, 13],
+      "alt": "Clinical registry folder",
       "source_refs": ["study-protocol"]
     },
     {
       "id": "icon-dna",
-      "vector_icon": "dna",
+      "path": "multi-panel-assets/sequencing.png",
       "node": "sequencing",
       "placement": "title",
       "size_pt": [14, 14],
@@ -200,33 +200,12 @@
     },
     {
       "id": "icon-users",
-      "vector_icon": "users",
+      "path": "multi-panel-assets/cohort.png",
       "node": "replication",
       "placement": "title",
-      "size_pt": [14, 14],
-      "alt": "Patient cohort",
+      "size_pt": [18, 12],
+      "alt": "Patient replication cohort",
       "source_refs": ["study-protocol"]
     }
-  ],
-  "legend": {
-    "box": [15, 230, 555, 26],
-    "frame": false,
-    "items": [
-      {
-        "label": "Clinical Registry",
-        "fill": "#EAF4FA",
-        "stroke_color": "#0072B2"
-      },
-      {
-        "label": "Molecular Assay",
-        "fill": "#FFFFFF",
-        "stroke_color": "#64748B"
-      },
-      {
-        "label": "Replicated Findings",
-        "fill": "#E6F5F0",
-        "stroke_color": "#009E73"
-      }
-    ]
-  }
+  ]
 }

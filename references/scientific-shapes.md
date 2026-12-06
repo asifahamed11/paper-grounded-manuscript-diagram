@@ -60,12 +60,9 @@ the record. The figure and its caption establish what the source shows.
 | `token_strip` | A 1D sequence of tokens, patch embeddings, or segmented linear vectors with clear sequence boundaries. |
 | `layer` | A compact, sharp-cornered neural/architectural module bar (e.g., MLP, Norm, Attention) that avoids bloated rounded cards. |
 
-Use native swatches for the 11 additional scientific shapes when readers need help
-interpreting a form. Set the legend item's `shape`, `color` and `stroke_color` to match the
-corresponding node. Keep any sign inside an operator in the actual node or
+Do **not** append a legend by default—label forms directly inside the figure or explain them in the caption, adding `legend` native swatches **only when the user asks for a legend** (matching the item's `shape`, `color`, and `stroke_color` to the corresponding node). Keep any sign inside an operator in the actual node or
 explain it with a nearby annotation. Avoid mapping neural layers or tensors onto SQL
-`data` cylinders or flowchart `input` parallelograms—choose `cuboid`, `tensor`,
-`token_strip`, `grid`, `pyramid`, or `layer` instead.
+`data` cylinders or flowchart `input` parallelograms.
 
 Match the drawing method to the source geometry. Use grids and stacks for
 schematic data objects. Use measured heatmaps, maps, imagery, and plots as

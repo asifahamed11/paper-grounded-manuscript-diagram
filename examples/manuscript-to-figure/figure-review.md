@@ -25,10 +25,6 @@ The full-text PDFs and figure captions were inspected. The papers informed layou
 
 The code ran on both example queries. Changing the fixed judgments changed the evaluation scores and left the rankings identical.
 
-## Icons and export checks
+## Shapes and export checks
 
-Five vector symbols (`database`, `search`, `layers`, `table`, `check`)
-identify the inputs and operations in the archived comparison. The archived
-image records the two illustrated outputs. Use the commands in the
-[current quickstart](../../README.md#quickstart) to regenerate examples with
-complete sources and current QA receipts.
+Rules-wise scientific shapes (`tensor` for the passage/vector archive, rounded `layer` modules for BM25, cosine ranking, and RRF fusion, `document` for held-out relevance judgments, and `terminator` for evaluation) styled with the muted `nature-editorial` palette and rounded `5.0 pt` corners replace harsh primary boxes and unrequested legends in the refreshed [comparison banner](../../assets/readme/hero-comparison.png). Use the commands in the [current quickstart](../../README.md#quickstart) to regenerate examples with complete sources and current QA receipts.

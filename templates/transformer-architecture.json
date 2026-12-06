@@ -1,0 +1,143 @@
+{
+  "title": "Vision-Transformer Multi-Scale Feature Architecture",
+  "description": "Explicit IEEE double-column architecture using the nature-editorial palette and smoothly rounded domain silhouettes: cuboid 3D volume, stacked tensor embedding, rounded neural layers, operator sum, residual skip, and rounded pyramid decoder.",
+  "canvas": {
+    "width_pt": 515.0,
+    "height_pt": 146.0,
+    "font_family": "auto",
+    "font_pt": 9.0,
+    "min_font_pt": 8.0,
+    "math": true
+  },
+  "style": {
+    "theme": "nature-editorial",
+    "corner_radius_pt": 5.0,
+    "line_width_pt": 0.75,
+    "connector_width_pt": 1.15,
+    "arrow_scale": 7.0,
+    "shadow": false,
+    "crossing_jump": true,
+    "detail_color": "#475569",
+    "detail_font_pt": 8.0,
+    "title_detail_gap_pt": 2.2
+  },
+  "sources": [
+    {
+      "id": "vit-decoder",
+      "kind": "method",
+      "title": "Hierarchical Vision-Transformer Segmentation Architecture",
+      "locator": "Model Architecture §3.1-3.3"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "input-vol",
+      "shape": "cuboid",
+      "box": [8, 38, 86, 54],
+      "label": "Input Volume",
+      "detail": "\\( H \\times W \\times C \\)",
+      "math": true,
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "patch-tokens",
+      "shape": "tensor",
+      "box": [112, 38, 94, 52],
+      "label": "Patch Tensor",
+      "detail": "\\( N \\times d \\) tokens",
+      "math": true,
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "grp-encoder",
+      "shape": "group",
+      "box": [222, 8, 118, 108],
+      "label": "Transformer Block",
+      "label_height_pt": 22,
+      "container_fill": "#F8FAFC",
+      "border_style": "dashed"
+    },
+    {
+      "id": "mhsa",
+      "shape": "layer",
+      "box": [230, 34, 102, 34],
+      "label": "Multi-Head Attn",
+      "detail": "8 heads, LN",
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "ffn",
+      "shape": "layer",
+      "box": [230, 76, 102, 32],
+      "label": "Feed-Forward",
+      "detail": "GELU MLP",
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "fuse-op",
+      "shape": "operator",
+      "box": [356, 51, 28, 28],
+      "label": "+",
+      "padding_pt": 2,
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "decoder-head",
+      "shape": "pyramid",
+      "box": [400, 40, 107, 50],
+      "label": "Decoder Head",
+      "detail": "Multi-scale logits",
+      "fill": "#EDF5F2",
+      "stroke_color": "#246A59",
+      "source_refs": ["vit-decoder"]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-vol-patch",
+      "from": "input-vol",
+      "to": "patch-tokens",
+      "points": [[94, 65], [112, 65]],
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "e-patch-attn",
+      "from": "patch-tokens",
+      "to": "mhsa",
+      "points": [[206, 51], [230, 51]],
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "e-attn-ffn",
+      "from": "mhsa",
+      "to": "ffn",
+      "points": [[281, 68], [281, 76]],
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "e-ffn-fuse",
+      "from": "ffn",
+      "to": "fuse-op",
+      "points": [[332, 92], [344, 92], [344, 65], [356, 65]],
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "e-residual",
+      "from": "patch-tokens",
+      "to": "fuse-op",
+      "points": [[154, 90], [154, 130], [370, 130], [370, 79]],
+      "style": "dashed",
+      "color": "#2B5B84",
+      "label": "Residual skip",
+      "meaning": "Identity skip connection from patch tensor to fusion sum",
+      "source_refs": ["vit-decoder"]
+    },
+    {
+      "id": "e-fuse-head",
+      "from": "fuse-op",
+      "to": "decoder-head",
+      "points": [[384, 65], [400, 65]],
+      "source_refs": ["vit-decoder"]
+    }
+  ]
+}

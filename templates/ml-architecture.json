@@ -3,21 +3,21 @@
   "description": "Four-stage horizontal double-column architecture with shaded backbone and calibration containers, validation feedback loop, and isolated held-out test path.",
   "canvas": {
     "width_pt": 515.0,
-    "height_pt": 248.0,
+    "height_pt": 216.0,
     "font_family": "auto",
     "font_pt": 9.0,
     "min_font_pt": 8.0,
     "math": true
   },
   "style": {
-    "theme": "okabe-ito",
-    "corner_radius_pt": 4.5,
-    "line_width_pt": 0.85,
+    "theme": "nature-editorial",
+    "corner_radius_pt": 5.0,
+    "line_width_pt": 0.75,
     "connector_width_pt": 1.15,
     "arrow_scale": 7.0,
     "shadow": false,
     "crossing_jump": true,
-    "detail_color": "#334155",
+    "detail_color": "#475569",
     "detail_font_pt": 8.0,
     "title_detail_gap_pt": 2.2
   },
@@ -32,8 +32,8 @@
   "nodes": [
     {
       "id": "train-split",
-      "shape": "data",
-      "box": [10, 40, 102, 58],
+      "shape": "tensor",
+      "box": [10, 42, 102, 54],
       "label": "Training Corpus",
       "detail": "Tokens \\( \\mathbf{x}_i \\in \\mathbb{R}^{d_0} \\)",
       "math": true,
@@ -41,18 +41,18 @@
     },
     {
       "id": "test-split",
-      "shape": "input",
-      "box": [10, 168, 102, 40],
+      "shape": "document",
+      "box": [10, 165, 102, 44],
       "label": "Held-Out Test",
       "detail": "Zero-leakage split",
-      "fill": "#FDF2F8",
-      "stroke_color": "#CC79A7",
+      "fill": "#F6F0F5",
+      "stroke_color": "#7A4971",
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "grp-backbone",
       "shape": "group",
-      "box": [130, 12, 128, 144],
+      "box": [130, 10, 128, 144],
       "label": "Backbone Encoder",
       "label_height_pt": 24,
       "container_fill": "#F8FAFC",
@@ -60,8 +60,8 @@
     },
     {
       "id": "embed",
-      "shape": "process",
-      "box": [138, 42, 112, 48],
+      "shape": "layer",
+      "box": [138, 40, 112, 48],
       "label": "Token Projection",
       "detail": "\\( \\mathbf{h} = f_\\theta(\\mathbf{x}) \\in \\mathbb{R}^d \\)",
       "math": true,
@@ -69,8 +69,8 @@
     },
     {
       "id": "attn",
-      "shape": "process",
-      "box": [138, 100, 112, 46],
+      "shape": "layer",
+      "box": [138, 98, 112, 46],
       "label": "Self-Attention",
       "detail": "Residual LayerNorm",
       "source_refs": ["pipeline-arch"]
@@ -78,7 +78,7 @@
     {
       "id": "grp-calib",
       "shape": "group",
-      "box": [276, 12, 130, 144],
+      "box": [276, 10, 130, 144],
       "label": "Objective & Calibration",
       "label_height_pt": 24,
       "container_fill": "#F8FAFC",
@@ -86,30 +86,30 @@
     },
     {
       "id": "objective",
-      "shape": "process",
-      "box": [284, 42, 114, 48],
+      "shape": "layer",
+      "box": [284, 40, 114, 48],
       "label": "Joint Loss",
       "detail": "\\( \\mathcal{L}_{\\text{CE}} + \\lambda \\mathcal{L}_{\\text{cal}} \\)",
       "math": true,
-      "fill": "#FEF5E6",
-      "stroke_color": "#D55E00",
+      "fill": "#FBF5EC",
+      "stroke_color": "#9C6126",
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "temp-scale",
-      "shape": "process",
-      "box": [284, 100, 114, 46],
+      "shape": "layer",
+      "box": [284, 98, 114, 46],
       "label": "Temp. Scaling",
       "detail": "\\( \\hat{p}_i = \\sigma(z_i / T^*) \\)",
       "math": true,
-      "fill": "#E6F5F0",
-      "stroke_color": "#009E73",
+      "fill": "#EDF5F2",
+      "stroke_color": "#246A59",
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "eval",
       "shape": "terminator",
-      "box": [422, 82, 83, 52],
+      "box": [422, 80, 83, 52],
       "label": "Evaluate",
       "detail": "AUROC & ECE",
       "source_refs": ["pipeline-arch"]
@@ -120,44 +120,44 @@
       "id": "e-train-embed",
       "from": "train-split",
       "to": "embed",
-      "points": [[112, 66], [138, 66]],
+      "points": [[112, 64], [138, 64]],
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "e-embed-attn",
       "from": "embed",
       "to": "attn",
-      "points": [[194, 90], [194, 100]],
+      "points": [[194, 88], [194, 98]],
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "e-attn-obj",
       "from": "attn",
       "to": "objective",
-      "points": [[250, 123], [267, 123], [267, 66], [284, 66]],
+      "points": [[250, 121], [267, 121], [267, 64], [284, 64]],
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "e-obj-temp",
       "from": "objective",
       "to": "temp-scale",
-      "points": [[341, 90], [341, 100]],
+      "points": [[341, 88], [341, 98]],
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "e-temp-eval",
       "from": "temp-scale",
       "to": "eval",
-      "points": [[398, 123], [412, 123], [412, 108], [422, 108]],
+      "points": [[398, 121], [412, 121], [412, 106], [422, 106]],
       "source_refs": ["pipeline-arch"]
     },
     {
       "id": "e-cal-loop",
       "from": "temp-scale",
       "to": "attn",
-      "points": [[341, 146], [341, 174], [194, 174], [194, 146]],
+      "points": [[341, 144], [341, 172], [194, 172], [194, 144]],
       "style": "dashed",
-      "color": "#009E73",
+      "color": "#246A59",
       "label": "Val. calibration T*",
       "meaning": "Validation temperature feedback to backbone representation",
       "source_refs": ["pipeline-arch"]
@@ -166,62 +166,13 @@
       "id": "e-test-eval",
       "from": "test-split",
       "to": "eval",
-      "points": [[112, 192], [463, 192], [463, 134]],
+      "points": [[112, 190], [463, 190], [463, 132]],
       "style": "dashed",
-      "color": "#CC79A7",
+      "color": "#7A4971",
       "label": "Leakage-free test path (eval only)",
       "meaning": "Held-out evaluation split bypasses training and tuning",
       "source_refs": ["pipeline-arch"]
     }
   ],
-  "icons": [
-    {
-      "id": "icon-corpus",
-      "vector_icon": "database",
-      "node": "train-split",
-      "placement": "title",
-      "size_pt": [12, 12],
-      "alt": "Training corpus database",
-      "source_refs": ["pipeline-arch"]
-    },
-    {
-      "id": "icon-eval",
-      "vector_icon": "check",
-      "node": "eval",
-      "placement": "title",
-      "size_pt": [12, 12],
-      "alt": "Evaluation metrics check",
-      "source_refs": ["pipeline-arch"]
-    }
-  ],
-  "legend": {
-    "box": [10, 218, 495, 22],
-    "frame": false,
-    "items": [
-      {
-        "label": "Training & Backbone",
-        "fill": "#EAF4FA",
-        "stroke_color": "#0072B2"
-      },
-      {
-        "label": "Loss Formulation",
-        "fill": "#FEF5E6",
-        "stroke_color": "#D55E00"
-      },
-      {
-        "label": "Val. Calibration Loop",
-        "kind": "edge",
-        "style": "dashed",
-        "color": "#009E73",
-        "arrow": "end"
-      },
-      {
-        "label": "Held-Out Test Only",
-        "kind": "edge",
-        "style": "dashed",
-        "color": "#CC79A7",
-        "arrow": "end"
-      }
-    ]
-  }
+  "icons": []
 }

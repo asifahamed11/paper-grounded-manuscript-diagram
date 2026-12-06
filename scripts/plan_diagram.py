@@ -33,10 +33,10 @@ except ImportError:
 MARGIN = 9
 GUTTER = 15
 MIN_COLUMN = 77
-INK = '#172D3C'
-MUTED = '#385365'
-TINTS = {'data': '#EAF4FA', 'input': '#F0F8FD', 'decision': '#FEF5E6', 'terminator': '#E6F5F0'}
-ROLE_COLOURS = {'data': '#0072B2', 'input': '#0072B2', 'decision': '#D55E00', 'terminator': '#009E73'}
+INK = '#0F172A'
+MUTED = '#475569'
+TINTS = {'data': '#EEF4FA', 'input': '#F3F2F8', 'decision': '#FBF5EC', 'terminator': '#EDF5F2'}
+ROLE_COLOURS = {'data': '#2B5B84', 'input': '#524E7D', 'decision': '#9C6126', 'terminator': '#246A59'}
 
 
 class LabelMeasure:
@@ -166,8 +166,8 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
     style = spec.setdefault('style', {})
     if not isinstance(style, dict):
         raise ValueError('style must be an object')
-    for key, value in {'stroke_color': '#64748B', 'connector_color': '#1E293B',
-                       'line_width_pt': .75, 'corner_radius_pt': 3.0,
+    for key, value in {'stroke_color': '#64748B', 'connector_color': '#334155',
+                       'line_width_pt': .75, 'corner_radius_pt': 5.0,
                        'detail_font_pt': max(minimum, size - .5),
                        'title_detail_gap_pt': 2.5}.items():
         style.setdefault(key, value)

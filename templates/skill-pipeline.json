@@ -1,0 +1,156 @@
+{
+  "title": "Five-Stage Paper-Grounded Manuscript Diagram Workflow",
+  "description": "Rounded publication workflow showing evidence scoping, 5-paper review, ImageGen concept & icon preparation, dual editable/custom vector routing, and deterministic print QA.",
+  "canvas": {
+    "width_pt": 515.0,
+    "height_pt": 176.0,
+    "font_family": "auto",
+    "font_pt": 9.0,
+    "min_font_pt": 8.0
+  },
+  "style": {
+    "theme": "nature-editorial",
+    "corner_radius_pt": 5.0,
+    "line_width_pt": 0.75,
+    "connector_width_pt": 1.15,
+    "arrow_scale": 7.0,
+    "shadow": false,
+    "detail_color": "#475569",
+    "detail_font_pt": 8.0,
+    "title_detail_gap_pt": 2.0
+  },
+  "sources": [
+    {
+      "id": "skill-spec",
+      "kind": "method",
+      "title": "Paper-Grounded Manuscript Diagram 5-Stage Skill Protocol",
+      "locator": "SKILL.md Steps 1-5"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "grp-research",
+      "shape": "group",
+      "box": [4, 4, 244, 162],
+      "label": "Evidence & Paper Precedents",
+      "label_height_pt": 22,
+      "container_fill": "#F8FAFC",
+      "border_style": "dashed"
+    },
+    {
+      "id": "stage1",
+      "shape": "process",
+      "box": [12, 30, 108, 50],
+      "label": "1. Scope & Contract",
+      "detail": "Manuscript, code\n& target width",
+      "fill": "#EEF4FA",
+      "stroke_color": "#2B5B84",
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "stage2",
+      "shape": "process",
+      "box": [12, 102, 108, 52],
+      "label": "2. Paper Review",
+      "detail": "5 published figures\n& shape inventory",
+      "fill": "#FBF5EC",
+      "stroke_color": "#9C6126",
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "stage3",
+      "shape": "process",
+      "box": [138, 64, 102, 54],
+      "label": "3. Concept Art",
+      "detail": "Whole composition\n& ImageGen icons",
+      "fill": "#FBF5EC",
+      "stroke_color": "#9C6126",
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "grp-build",
+      "shape": "group",
+      "box": [262, 4, 134, 162],
+      "label": "Stage 4 · Layout Gate",
+      "label_height_pt": 22,
+      "container_fill": "#F8FAFC",
+      "border_style": "dashed"
+    },
+    {
+      "id": "stage4a",
+      "shape": "process",
+      "box": [270, 30, 118, 50],
+      "label": "4a. JSON / Draw.io",
+      "detail": "Workflows, PRISMA\n& modular panels",
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "stage4b",
+      "shape": "process",
+      "box": [270, 102, 118, 52],
+      "label": "4b. Custom Vector",
+      "detail": "Curved arcs, braces\n& embedded plots",
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "stage5",
+      "shape": "terminator",
+      "box": [414, 56, 97, 64],
+      "label": "5. Print QA",
+      "detail": "SVG, PDF, PNG\n& Draw.io verify",
+      "fill": "#EDF5F2",
+      "stroke_color": "#246A59",
+      "source_refs": ["skill-spec"]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-3",
+      "from": "stage1",
+      "to": "stage3",
+      "points": [[120, 55], [129, 55], [129, 80], [138, 80]],
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "e2-3",
+      "from": "stage2",
+      "to": "stage3",
+      "points": [[120, 128], [129, 128], [129, 102], [138, 102]],
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "e3-4a",
+      "from": "stage3",
+      "to": "stage4a",
+      "points": [[240, 80], [254, 80], [254, 55], [270, 55]],
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "e3-4b",
+      "from": "stage3",
+      "to": "stage4b",
+      "points": [[240, 102], [254, 102], [254, 128], [270, 128]],
+      "style": "dashed",
+      "color": "#2B5B84",
+      "meaning": "Custom Matplotlib/SVG path when curved geometry exceeds orthogonal JSON",
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "e4a-5",
+      "from": "stage4a",
+      "to": "stage5",
+      "points": [[388, 55], [400, 55], [400, 77], [414, 77]],
+      "source_refs": ["skill-spec"]
+    },
+    {
+      "id": "e4b-5",
+      "from": "stage4b",
+      "to": "stage5",
+      "points": [[388, 128], [400, 128], [400, 99], [414, 99]],
+      "style": "dashed",
+      "color": "#2B5B84",
+      "meaning": "Custom vector artifacts also undergo visual and print-size inspection",
+      "source_refs": ["skill-spec"]
+    }
+  ]
+}

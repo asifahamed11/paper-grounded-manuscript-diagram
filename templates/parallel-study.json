@@ -400,11 +400,11 @@
         ],
         [
           264,
-          264
+          258
         ],
         [
           330,
-          264
+          258
         ],
         [
           330,
@@ -449,9 +449,9 @@
     "theme": "okabe-ito",
     "stroke_color": "#475569",
     "connector_color": "#2D3748",
-    "line_width_pt": 0.85,
+    "line_width_pt": 0.75,
     "connector_width_pt": 1.15,
-    "corner_radius_pt": 4.5,
+    "corner_radius_pt": 5.0,
     "connector_radius_pt": 5,
     "arrow_scale": 7.0,
     "shadow": false,

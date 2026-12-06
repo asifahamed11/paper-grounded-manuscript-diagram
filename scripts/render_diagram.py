@@ -1103,15 +1103,21 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             x, y, w, h = bounds
             patches = []
             for kind, geometry in SHAPES[shape]['body']:
-                kwargs = dict(facecolor=fill, edgecolor=stroke, lw=linewidth, zorder=zorder)
+                kwargs = dict(facecolor=fill, edgecolor=stroke, lw=linewidth, zorder=zorder, joinstyle='round')
                 if kind == 'polygon':
                     points = [(x+a*w, y+b*h) for a,b in geometry]
-                    commands = [('M', points[0]), *[('L', point) for point in points[1:]], ('Z', points[0])]
+                    if corner > 0 and shape in ('pyramid', 'external', 'event'):
+                        commands = rounded_polygon(points, min(corner, 4.0))
+                    else:
+                        commands = [('M', points[0]), *[('L', point) for point in points[1:]], ('Z', points[0])]
                     patch = PathPatch(plot_path(commands), **kwargs)
                 else:
                     ox, oy, sw, sh = transform_box(bounds, geometry)
                     if kind == 'ellipse':
                         patch = Ellipse((ox+sw/2, oy+sh/2), sw, sh, **kwargs)
+                    elif corner > 0 and shape in ('layer', 'tensor', 'grid'):
+                        r_box = min(corner, sw / 2, sh / 2, 4.5)
+                        patch = FancyBboxPatch((ox, oy), sw, sh, boxstyle=f'round,pad=0,rounding_size={r_box}', **kwargs)
                     else:
                         patch = Rectangle((ox, oy), sw, sh, **kwargs)
                 ax.add_patch(patch)
@@ -1381,7 +1387,15 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 report['connector_contrast'].append({'id': eid, 'minimum_ratio': round(ratio, 3)})
                 if ratio < 3.0:
                     report['errors'].append(f'Edge {eid} contrast is {ratio:.2f}, below 3.0 against its route background')
-                draw_connector(commands, e.get('arrow', 'end'), stroke, scale=arrow_scale,
+                arrow_kind = e.get('arrow', 'end')
+                if arrow_kind != 'none' and len(commands) >= 2:
+                    if arrow_kind in ('end', 'both'):
+                        end_seg = math.dist(commands[-1][1], commands[-2][1])
+                        if end_seg < 0.55 * arrow_scale:
+                            report['warnings'].append(
+                                f'Edge {eid} final straight segment ({end_seg:.1f} pt) is shorter than full arrowhead ({0.55 * arrow_scale:.1f} pt); increase clearance before target bend.'
+                            )
+                draw_connector(commands, arrow_kind, stroke, scale=arrow_scale,
                                linewidth=connector_width, zorder=1, dashes=(3, 2) if e.get('style') == 'dashed' else None)
                 if e.get('label') and e['label'].strip():
                     raw_edge_label = e['label'].strip()

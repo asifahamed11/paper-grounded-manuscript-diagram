@@ -2,126 +2,151 @@
 
 <h1>Paper-Grounded Manuscript Diagram</h1>
 
-<p>Build editable scientific diagrams from study evidence, inspect them at their intended print width, and export them locally.</p>
+<p><strong>Ground scientific figures in peer-reviewed precedents. Verify print geometry. Export editable vectors locally.</strong></p>
 
 <p>
   <a href="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml"><img src="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml/badge.svg" alt="CI Validation"></a>
-  <img src="https://img.shields.io/badge/Renderer-Free_Local_Python-10B981?style=flat-square" alt="Free local Python renderer">
-  <img src="https://img.shields.io/badge/CLI-No_Paid_API_Required-0072B2?style=flat-square" alt="The local CLI needs no paid API">
-  <img src="https://img.shields.io/badge/Exports-SVG_%C2%B7_PDF_%C2%B7_Draw.io-334155?style=flat-square" alt="Editable SVG PDF Draw.io">
+  <img src="https://img.shields.io/badge/Standard-Agent_Skills-6366F1?style=flat-square" alt="Agent Skills standard">
+  <img src="https://img.shields.io/badge/Renderer-Free_Local_Python_3.10%2B-10B981?style=flat-square" alt="Free local Python 3.10+ renderer">
+  <img src="https://img.shields.io/badge/Exports-SVG_%C2%B7_PDF_%C2%B7_EPS_%C2%B7_Draw.io-0072B2?style=flat-square" alt="Editable SVG PDF EPS Draw.io">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square" alt="License: MIT"></a>
 </p>
 
 <p>
   <a href="#before-vs-after">Before vs. After</a> &middot;
-  <a href="#showcase-gallery">Gallery</a> &middot;
-  <a href="#how-it-works">How It Works</a> &middot;
+  <a href="#how-it-works">5-Stage Pipeline</a> &middot;
+  <a href="#showcase-gallery">Showcase Gallery</a> &middot;
+  <a href="#built-for-real-publishing-standards">Shapes &amp; Profiles</a> &middot;
   <a href="#quickstart">Quickstart</a> &middot;
-  <a href="#built-for-real-publishing-standards">Palettes &amp; Profiles</a> &middot;
-  <a href="#every-format-reviewers--co-authors-ask-for">Exports</a>
+  <a href="#privacy-integrity">Privacy &amp; QA Gates</a>
 </p>
 
 </div>
 
 ---
 
-<h2 id="before-vs-after">Illustrated Comparison</h2>
+An open [Agent Skills](https://agentskills.io) package and offline Python rendering toolkit for **Claude Code, Codex CLI, Antigravity, Cursor, and Gemini CLI**. Instead of prompting an LLM to guess a generic box-and-arrow flowchart, this skill inspects your manuscript and code, studies comparable published figures, enforces deterministic print-width geometry checks, and exports publication-ready **SVG, PDF, EPS, high-DPI PNG, TIFF, and native Draw.io** deliverables.
 
-The [archived comparison image](assets/readme/hero-comparison.png) shows one
-synthetic retrieval example. Both runs began with the same prompt, method and
-code. The figure-review record describes the published figures consulted for
-the skill-guided run. Use the [quickstart](#quickstart) to regenerate the
-current diagrams from complete JSON specifications.
+<h2 id="before-vs-after">Before vs. After: Same Prompt, Same Paper, Same Code</h2>
 
 <p align="center">
-  <em>Inspect the inputs:</em>
-  <a href="assets/readme/comparison-prompt.txt">Prompt</a> &middot;
-  <a href="examples/manuscript-to-figure/manuscript.md">Manuscript</a> &middot;
-  <a href="examples/manuscript-to-figure/retrieval.py">Code</a> &middot;
-  <a href="examples/manuscript-to-figure/figure-review.md">5-Paper Figure Review</a>
+  <a href="assets/readme/hero-comparison.png">
+    <img src="assets/readme/hero-comparison.png" alt="Side-by-side comparison of generic AI diagram versus Paper-Grounded Manuscript Diagram on the same hybrid retrieval manuscript and code" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <sub>
+    <strong>Inspect the reproducible baseline &amp; inputs:</strong>
+    <a href="assets/readme/comparison-prompt.txt">Prompt</a> &middot;
+    <a href="examples/manuscript-to-figure/manuscript.md">Manuscript</a> &middot;
+    <a href="examples/manuscript-to-figure/retrieval.py">Code</a> &middot;
+    <a href="examples/manuscript-to-figure/figure-review.md">5-Paper Figure Review</a>
+  </sub>
 </p>
 
 ---
 
-## What the skill checks
+## What You Ask &rarr; What You Get
 
-- **Study evidence.** The Figure Contract records the claim, target width and visual cues. Source checks cover scientific nodes, edges, annotations and legend items.
-- **Paper precedents.** Search helpers write candidate metadata and available access links. Inspect the selected figures and record the exact conventions they informed.
-- **Print and exports.** Check text fit, connector contrast, physical dimensions, exported fonts and raster DPI. Compare the full and label-free previews at print size.
-- **Local workflow.** The CLI uses free local packages. Start with a supplied specification and PDFs to work offline. Agent hosting, if used, follows the selected host's terms.
+| Prompt Intent | Paper Grounding &amp; Layout Rules | Verified Outputs |
+|---|---|---|
+| *"Draw my transformer / multimodal encoder architecture from `model.py` for an IEEE double-column paper."* | Pairs rules-wise `cuboid`, rounded `tensor`, rounded `layer`, `operator`, and `pyramid` shapes at `515 pt` width using the muted `nature-editorial` palette (`0.75 pt` strokes, `5.0 pt` corners). | `figure.svg`, `figure-outlined.svg`, `figure.pdf`, `figure.eps`, `figure.drawio`, `figure-print-size.png`, `figure-qa.json` |
+| *"Turn `methods.md` into a 3-panel translational workflow with custom icons."* | Generates custom flat-vector ImageGen icons cleaned via `prepare_icon.py`, aligns Panels A–C cleanly, and omits legends unless requested. | `multi-panel.svg`, `multi-panel.pdf`, `multi-panel.drawio`, verified print preview &amp; geometry receipt |
+| *"Lay out my PRISMA screening criteria without crossing exclusion lines."* | Runs `plan_diagram.py --compare-layouts` across directions, routes decision exits around same-rank peers with `0` overlaps/crossings. | `selection.svg`, `selection-topology.png`, `selection.tiff`, `selection.drawio`, `-source.json` |
+| *"Illustrate a figure needing curved residual arcs, curly braces, or embedded plots/heatmaps."* | Step 4 detects orthogonal-box limits and routes directly to a custom vector SVG / Matplotlib script grounded in the same Figure Contract. | Custom publication SVG / PDF inspected at target print width |
 
 ---
 
-<h2 id="how-it-works">From a method to an editable figure</h2>
+<h2 id="how-it-works">How the 5-Stage Grounded Pipeline Works</h2>
 
-Open your manuscript, code, or outline in your workspace and ask your agent:
+Invoke the skill against a draft, manuscript, codebase, or experimental outline:
 
 ```text
-Use $paper-grounded-manuscript-diagram to explain my model architecture.
-Show how the inputs, feature scales, and output connect at the target print width.
+Use $paper-grounded-manuscript-diagram to draw the architecture diagram from methods.md and model.py.
+Inspect 5 peer-reviewed figures first, target ieee-double width, and verify print-size readability.
 ```
 
-The [skill](SKILL.md) has five required steps:
+<p align="center">
+  <a href="assets/readme/showcase-pipeline.png">
+    <img src="assets/readme/showcase-pipeline.png" alt="Five-stage paper-grounded manuscript diagram workflow built with the skill itself" width="100%">
+  </a><br>
+  <sub><strong>Generated directly using this skill</strong> (<a href="templates/skill-pipeline.json">source JSON</a>) &mdash; Stages 1–3 build evidence &amp; custom ImageGen assets; Stage 4 routes cleanly between editable JSON/Draw.io flows and custom vector SVG; Stage 5 runs geometry &amp; print QA.</sub>
+</p>
 
-1. Set the reader question, evidence, physical width and figure contract.
-2. Inspect comparable figures and captions from five distinct published
-   papers by default, then document their relevance in `design_review`.
-3. Combine the study evidence and reviewed conventions into a full-figure
-   [ImageGen concept](references/imagegen-preview.md). Review the actual image
-   for scientific accuracy, composition and connector clarity.
-4. Rebuild the text, shapes and connectors in an editable local layout.
-5. Verify the science, print-size design, arrow endpoints and requested exports.
+### Machine-Checked Quality Gates
 
-A revision can reuse reviewed evidence and a concept that still fit. If a
-required input or an approved generator is unavailable, label any interim
-result as a draft and state which step is incomplete. Asset generation
-follows the selected host's terms. The CLI examples below exercise local
-authoring and export.
-
-The Python tools rank metadata, prepare review pages, plan routes, render, and
-check export geometry. An author or agent inspects the publications and the
-figure at print size and checks the scientific claims against the study.
+| Gate / Flag | Scope | What Fails the Build |
+|---|---|---|
+| `--check-only` / `--layout-only` | Stdlib-only preflight | Malformed nodes, out-of-canvas bounds, non-orthogonal segments, cramped spacing advisories |
+| `--require-contract` | Communicative intent | Missing central reader question, claim–element mapping, or physical target width |
+| `--require-sources` | Evidence provenance | Substantive nodes, edges, annotations, or legend claims missing method/code/dataset `source_refs` |
+| `--require-shape-review` &amp; `--require-design-review` | Visual precedent trace | Unmapped node shapes or design choices missing cited observations from `design_review` |
+| `--require-paper-figures` | Literature grounding | Fewer than `N` (default `5`) distinct inspected published paper figures recorded in `sources` |
+| Renderer Geometry QA | Print-ready correctness | Label overflow at min pt, `< 4.5:1` text contrast, `< 3.0:1` connector contrast, overlaps, unexpected crossings, or missing font glyphs |
+| `validate_svg.py` &amp; `verify_drawio.py` | Post-export validation | Active/external SVG injection risks (`<script>`, `<animate*>`, `@import`, remote URLs), missing `viewBox`, or broken `.drawio` Desktop render |
 
 ---
 
 <h2 id="showcase-gallery">Publication Showcase Gallery</h2>
 
-Every figure below was rendered directly from editable JSON specifications in [`templates/`](templates/) using our local engine (`render_diagram.py` / `plan_diagram.py`) and verified with `validate_svg.py`:
+Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our updated engine (`nature-editorial` muted palette, `0.75 pt` hairline strokes, rounded `5.0 pt` corners across semantic silhouettes, selective bold typography, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
+
+<p align="center">
+  <a href="assets/readme/showcase-transformer.png">
+    <img src="assets/readme/showcase-transformer.png" alt="Vision-Transformer multi-scale feature architecture rendered with cuboid, rounded tensor, rounded layer, operator, and pyramid shapes" width="100%">
+  </a><br>
+  <strong>1. Vision-Transformer Architecture &middot; <code>nature-editorial</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
+  <sub>Rules-wise <code>cuboid</code> volume slab, rounded <code>tensor</code> embedding stack, rounded neural <code>layer</code>s inside a dashed block, circular <code>+</code> operator, residual skip, and rounded <code>pyramid</code> decoder (<a href="templates/transformer-architecture.json">source JSON</a>).</sub>
+</p>
 
 <p align="center">
   <a href="assets/readme/showcase-architecture.png">
-    <img src="assets/readme/showcase-architecture.png" alt="Horizontal double-column ML architecture diagram rendered with okabe-ito palette and IEEE double-column profile" width="100%">
+    <img src="assets/readme/showcase-architecture.png" alt="Horizontal double-column ML training and calibration pipeline rendered with nature-editorial palette and IEEE double-column profile" width="100%">
   </a><br>
-  <strong>ML / AI Architecture &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong> — Shaded dashed containers, sans-serif LaTeX math, leakage-free held-out test route, and validation loop (<a href="templates/ml-architecture.json">source JSON</a>).
+  <strong>2. ML Training &amp; Calibration Pipeline &middot; <code>nature-editorial</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
+  <sub>Stacked rounded <code>tensor</code> corpus, rounded <code>layer</code> modules, Matplotlib mathtext, <code>document</code> test split, validation feedback loop, and leakage-free evaluation path (<a href="templates/ml-architecture.json">source JSON</a>).</sub>
 </p>
 
 <p align="center">
-  <a href="assets/readme/showcase-framework.png">
-    <img src="assets/readme/showcase-framework.png" alt="Parallel study framework with matched paths and dashed context links" width="640">
+  <a href="assets/readme/showcase-multipanel.png">
+    <img src="assets/readme/showcase-multipanel.png" alt="Three-panel translational biomarker validation pipeline with custom ImageGen icons" width="100%">
   </a><br>
-  <strong>Parallel Research Framework &middot; <code>okabe-ito</code></strong><br>
-  Coordinated retrospective and prospective tracks with dashed context boundaries (<a href="templates/parallel-study.json">source JSON</a>).
+  <strong>3. Three-Panel Translational Biomarker Study &middot; ImageGen Custom Icons &middot; <code>nature-editorial</code></strong><br>
+  <sub>Coordinated Panels A–C featuring bespoke flat-vector icons generated with <strong>ImageGen</strong> and cleanly alpha-cut with <code>prepare_icon.py</code> (<a href="templates/multi-panel-method.json">source JSON</a>).</sub>
 </p>
 
-<p align="center">
-  <a href="assets/readme/showcase-prisma.png">
-    <img src="assets/readme/showcase-prisma.png" alt="Selection workflow showing screening, eligibility and recorded exits" width="560">
-  </a><br>
-  <strong>PRISMA-style Selection Flowchart &middot; <code>okabe-ito</code></strong><br>
-  Planned screening lanes, an eligibility decision and recorded exits (<a href="templates/review-selection-method.json">source JSON</a>).
-</p>
+<table>
+  <tr>
+    <td width="54%" align="center" valign="top">
+      <a href="assets/readme/showcase-framework.png">
+        <img src="assets/readme/showcase-framework.png" alt="Parallel study framework with matched paths and dashed context links" width="100%">
+      </a><br>
+      <strong>4. Parallel Research Framework</strong><br>
+      <sub>Retrospective vs. prospective tracks with dashed context-only interpretation links (<a href="templates/parallel-study.json">source JSON</a>).</sub>
+    </td>
+    <td width="46%" align="center" valign="top">
+      <a href="assets/readme/showcase-prisma.png">
+        <img src="assets/readme/showcase-prisma.png" alt="Selection workflow showing screening, eligibility decision and recorded exits" width="100%">
+      </a><br>
+      <strong>5. Auto-Planned PRISMA Screening Flow</strong><br>
+      <sub><code>plan_diagram.py</code> multi-lane DAG layout routing the right decision tip past peer exclusions with 0 crossings (<a href="templates/review-selection-method.json">source JSON</a>).</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-<h2 id="built-for-real-publishing-standards">Built for Real Publishing Standards</h2>
+<h2 id="built-for-real-publishing-standards">Shapes, Palettes &amp; Journal Profiles</h2>
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>Scientific Palettes</h3>
+      <h3>18 Native Shapes (incl. 11 Scientific Roles)</h3>
       <ul>
-        <li><code>okabe-ito</code> — General scientific default (ML/AI pipelines, experimental workflows, labelled comparisons)</li>
-        <li><code>print-mono</code> — High-contrast black &amp; white print proceedings</li>
+        <li><strong>Neural &amp; Tensor Architectures:</strong> <code>cuboid</code>, <code>pyramid</code>, <code>token_strip</code>, <code>layer</code>, <code>tensor</code>, <code>grid</code>, compact <code>operator</code></li>
+        <li><strong>Workflow &amp; Systems:</strong> <code>process</code>, <code>data</code>, <code>input</code>, <code>decision</code>, <code>terminator</code>, <code>document</code>, <code>external</code>, <code>state</code>, <code>event</code></li>
+        <li><strong>Hierarchy:</strong> <code>group</code> (dashed/tinted containers &amp; title bands) and <code>header</code></li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -135,19 +160,19 @@ Every figure below was rendered directly from editable JSON specifications in [`
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>3-Tier Vector &amp; Cutout Icon System</h3>
+      <h3>Four Editorial &amp; Scientific Themes + ImageGen Icons</h3>
       <ul>
-        <li><strong>30 Built-in Pure-Vector Icons:</strong> Data, AI/compute &amp; lab symbols listed via <code>--list-icons</code></li>
-        <li><strong>Custom Local SVGs:</strong> Pure-vector paths embedded cleanly across SVG, PDF, EPS &amp; Draw.io</li>
-        <li><strong>Transparent Cutouts:</strong> Deterministic matte cleanup via <code>scripts/prepare_icon.py</code></li>
+        <li><strong>Editorial &amp; Muted Palettes:</strong> <code>nature-editorial</code> *(default: Oxford steel, warm sand, pine sage, dusty plum)* and <code>tol-muted</code> *(Paul Tol colorblind-safe)*, plus <code>okabe-ito</code> and <code>print-mono</code> — all with <code>0.75 pt</code> hairline strokes &amp; softly rounded corners</li>
+        <li><strong>ImageGen Custom Icons + <code>prepare_icon.py</code>:</strong> Generate domain-matched flat symbols on white, crop and clean transparent mattes deterministically; 30 built-in SVG glyphs also available via <code>--list-icons</code></li>
+        <li><strong>Optional Legends Only:</strong> Legends stay omitted by default unless you explicitly ask to include a legend</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3 id="every-format-reviewers--co-authors-ask-for">Every Format Reviewers &amp; Co-Authors Ask For</h3>
+      <h3 id="every-format-reviewers--co-authors-ask-for">Editable &amp; Submission-Ready Exports</h3>
       <ul>
-        <li>Editable <code>.svg</code> &amp; font-independent Outlined <code>.svg</code></li>
-        <li>Vector <code>.pdf</code> &amp; <code>.eps</code> + 600-DPI &amp; <code>1:1</code> Print-Size <code>.png</code></li>
-        <li>Native <strong>Draw.io</strong> (<code>.drawio</code>) with container groups &amp; connectors</li>
+        <li>Editable <code>.svg</code> (live <code>&lt;text&gt;</code>) &amp; font-independent Outlined <code>.svg</code></li>
+        <li>Vector <code>.pdf</code> &amp; <code>.eps</code> + 600-DPI &amp; <code>1:1</code> Print-Size <code>.png</code> + label-free <code>-topology.png</code></li>
+        <li>Native <strong>Draw.io</strong> (<code>.drawio</code>) with container groups, stencil shapes, MathJax labels &amp; connectors</li>
         <li>Lossless RGB LZW <code>.tiff</code>, portable <code>-source.json</code> &amp; auditable <code>-qa.json</code></li>
       </ul>
     </td>
@@ -158,66 +183,101 @@ Every figure below was rendered directly from editable JSON specifications in [`
 
 <h2 id="quickstart">30-Second Quickstart</h2>
 
-### 1. With Your AI Coding Agent (Claude Code, Codex, Cursor, Antigravity, Gemini CLI)
+### 1 · Install as an AI Coding Agent Skill
 
-Clone or copy `paper-grounded-manuscript-diagram` into your agent's skill directory (see [platform setup guide](references/platform-compatibility.md)) and ask:
+Copy or clone this repository into your host's skill directory (see [platform compatibility guide](references/platform-compatibility.md)):
+
+```bash
+# Claude Code (personal skills)
+git clone https://github.com/asifahamed11/paper-grounded-manuscript-diagram.git ~/.claude/skills/paper-grounded-manuscript-diagram
+
+# Codex CLI / Agents standard (~/.agents/skills)
+git clone https://github.com/asifahamed11/paper-grounded-manuscript-diagram.git ~/.agents/skills/paper-grounded-manuscript-diagram
+
+# Antigravity global skills (~/.gemini/config/skills)
+git clone https://github.com/asifahamed11/paper-grounded-manuscript-diagram.git ~/.gemini/config/skills/paper-grounded-manuscript-diagram
+```
+
+Then ask your agent:
 
 ```text
 Use $paper-grounded-manuscript-diagram to draw my method from methods.md.
-Ground it in at least 5 peer-reviewed published diagrams of the same type,
-apply a colorblind-safe palette, and inspect the 1:1 print-size PNG.
+Ground it in at least 5 peer-reviewed published diagrams, choose domain-appropriate shapes,
+verify at 1:1 print size, and export SVG, PDF, PNG, and native Draw.io.
 ```
 
-### 2. Try Locally in Python (3 Commands)
+### 2 · Run Locally in Python (No Paid API Required)
 
-Rendering uses Python 3.10+, Matplotlib and Pillow. PDF review uses optional PyMuPDF.
+Rendering uses Python 3.10+, `matplotlib`, and `Pillow` (plus optional `PyMuPDF` and `pypdf` for PDF inspection and font-embedding checks).
 
-```sh
+```bash
 python -m pip install -r requirements-render.txt
 python scripts/plan_diagram.py --doctor
-python scripts/plan_diagram.py templates/review-selection-method.json --output-dir demo --drawio --require-contract --require-sources --compare-layouts --topology-preview
+
+# Auto-plan a selection flowchart and inspect topology, SVG, and Draw.io
+python scripts/plan_diagram.py templates/review-selection-method.json \
+  --output-dir demo --stem selection --drawio \
+  --require-contract --require-sources --compare-layouts --topology-preview
+
+# Render an IEEE double-column transformer architecture with full checks
+python scripts/render_diagram.py templates/transformer-architecture.json \
+  --output-dir demo --stem transformer --profile ieee-double --drawio --require-sources
+python scripts/validate_svg.py demo/transformer.svg
+python scripts/verify_drawio.py demo/transformer.drawio
 ```
 
-Inspect `demo/method-print-size.png`, `demo/method-topology.png`, `demo/method.svg`,
-and `demo/method.drawio` with the provenance and export receipt `demo/method-qa.json`.
-For a reproducible
-[architecture overview and detail](templates/multiscale-architecture.json),
-render the synthetic four-scale example:
+Run the test suite to verify your local environment:
 
-```sh
-python scripts/render_diagram.py templates/multiscale-architecture.json --output-dir demo --stem multiscale --drawio --require-contract --require-sources --require-paper-figures --require-shape-review --topology-preview
-python scripts/verify_drawio.py demo/multiscale.drawio
+```bash
+python -m unittest discover -s tests -v
 ```
-
-The last command uses the optional free Draw.io Desktop app and produces a
-native preview for visual inspection. Reproduce the 224-pt single-column
-example with `python scripts/render_diagram.py templates/linear-workflow.json --output-dir demo --stem single --require-contract`.
-For the Python 3.12 reference environment, install from `requirements-render-locked.txt`.
-
-The [shape guide](references/scientific-shapes.md) explains how to inventory the
-shapes in each inspected paper figure, then map the conventions to study-backed
-nodes. It includes a [second example](templates/scientific-shapes.json) covering
-all seven additional shapes in a comparison pipeline and system handoff.
 
 ---
 
-## Privacy, Scientific Integrity & Documentation
+<details>
+<summary><strong>Repository Structure &amp; Helper CLI Reference</strong></summary>
 
-- **Local-First Privacy:** Unpublished manuscripts, codebases, and extracted PDF figures stay strictly on your local machine — never uploaded to third-party diagram SaaS platforms or external image models.
-- **Evidence checks** `--require-sources` requires method, code or dataset
-  references for substantive nodes, edges, annotations and legend claims. `--require-design-review` checks
-  the mappings from reader questions and figure precedents to elements.
-  Combined with `--require-paper-figures`, it counts distinct papers with
-  recorded inspection and publication status. DOI/URL normalization and these
-  structural checks run offline. Confirm actual access, publication, and
-  scientific support during review.
+```text
+paper-grounded-manuscript-diagram/
+├── SKILL.md                       # 5-stage instructions & Step 4 aesthetic/custom-vector gate
+├── agents/openai.yaml             # Host integration metadata
+├── assets/readme/                 # Refreshed comparison & showcase images + comparison prompt
+├── examples/manuscript-to-figure/ # Complete worked hybrid-retrieval example & 5-paper review
+├── references/                    # Domain guides (design system, scientific shapes, QA, rendering)
+├── scripts/
+│   ├── fetch_papers.py            # OpenAlex, arXiv & Crossref metadata + OA link search (stdlib)
+│   ├── score_papers.py            # Transparent paper candidate scoring
+│   ├── extract_pdf_figures.py     # PyMuPDF page rendering & caption indexing
+│   ├── build_contact_sheet.py     # Labeled figure thumbnail sheet for visual review
+│   ├── figure_review.py           # Strict contract, source-ref, design-review & shape checks
+│   ├── node_shapes.py             # 18 native shapes + compressed Draw.io stencil encoder
+│   ├── themes.py                  # okabe-ito & print-mono flat print presets + font lookup
+│   ├── vector_icons.py            # 30 pure-vector icons + sanitized local SVG loader
+│   ├── prepare_icon.py            # Local RGBA matte cleanup & sprite cutout helper
+│   ├── plan_diagram.py            # Layered DAG/feedback auto-planner & layout comparator
+│   ├── render_diagram.py          # Explicit renderer, geometry QA & SVG/PDF/EPS/PNG/TIFF export
+│   ├── export_drawio.py           # Native editable diagrams.net XML generator
+│   ├── verify_drawio.py           # Local Draw.io Desktop headless render verification
+│   └── validate_svg.py            # Structural & security SVG check
+├── templates/                     # 10 JSON templates + CSV paper matrix + Mermaid starter
+└── tests/                         # Unit & integration test suite (unittest)
+```
 
-<p align="center">
-  <a href="SKILL.md">Skill Instructions</a> &middot;
-  <a href="references/paper-research-protocol.md">Research Protocol</a> &middot;
-  <a href="references/design-system.md">Design System</a> &middot;
-  <a href="references/rendering.md">Rendering Contract</a> &middot;
-  <a href="references/method-to-figure.md">Method-to-Figure Guide</a> &middot;
-  <a href="CONTRIBUTING.md">Contributing</a> &middot;
-  <a href="LICENSE">MIT License</a>
-</p>
+</details>
+
+---
+
+<h2 id="privacy-integrity">Local-First Privacy, Scientific Integrity &amp; Scope</h2>
+
+- **Private by default:** Unpublished manuscripts, code, and local PDFs never leave your machine when running the CLI or local renderer. Hosted generation is used only when you explicitly invoke an external ImageGen model on public/sanitized briefs.
+- **No fabricated citations or evidence:** `--require-sources`, `--require-design-review`, `--require-shape-review`, and `--require-paper-figures` verify provenance locally offline; final scientific claims, access confirmation, and visual inspection remain explicit human/agent review checkpoints.
+- **Documentation links:**
+  [Skill Instructions](SKILL.md) &middot;
+  [Design System](references/design-system.md) &middot;
+  [Shape Selection Guide](references/scientific-shapes.md) &middot;
+  [Paper Research Protocol](references/paper-research-protocol.md) &middot;
+  [Method-to-Figure Guide](references/method-to-figure.md) &middot;
+  [Rendering Contract](references/rendering.md) &middot;
+  [QA Guide](references/quality-assurance.md) &middot;
+  [Contributing](CONTRIBUTING.md) &middot;
+  [MIT License](LICENSE)

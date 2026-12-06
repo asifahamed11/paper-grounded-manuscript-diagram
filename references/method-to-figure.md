@@ -97,7 +97,7 @@ new figure. [Shape inventory and placement](scientific-shapes.md)
 
 ## Prefer a clean starting composition
 
-Choose `okabe-ito` for color diagrams or `print-mono` for grayscale. Set `style.theme` or pass `--theme`. Use labels, shapes or dash patterns to carry meaning. Inspect the actual print-size figure, then try `--topology-preview` to see whether the paths remain clear with the labels hidden.
+Choose `nature-editorial` (default) or `tol-muted` for modern muted color figures, `okabe-ito` for strict Okabe–Ito primaries, or `print-mono` for grayscale. Set `style.theme` or pass `--theme`. Use labels, shapes or dash patterns to carry meaning. Inspect the actual print-size figure, then try `--topology-preview` to see whether the paths remain clear with the labels hidden.
 
 Compare the full composition at the intended width. Keep room between parallel branches, around arrowheads and near branch labels. Choose the layout that reads most naturally, even if another candidate has a higher occupancy fraction.
 

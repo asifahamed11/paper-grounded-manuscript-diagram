@@ -95,16 +95,24 @@ the affected step and label any interim deliverable as a draft.
   callouts, generate a dedicated publication-grade Matplotlib/SVG vector
   composition from the same evidence rather than flattening Step 3 concepts
   into uniform flowchart boxes.
-- When using the editable planner/renderer, choose domain-native shapes via
-  `--list-shapes` (`cuboid`, `pyramid`, `token_strip`, `layer`, `tensor`,
-  `grid`, `operator`) instead of generic rounded rectangles, SQL `data`
-  cylinders, or `input` parallelograms in neural/systems architectures.
-- Enforce publication restraint from [print styling](references/design-system.md):
-  flat `0.75 pt` borders, subtle corners (`3.0 pt` / `0 pt` on `layer` bars),
-  Okabe–Ito or monochrome accents, typography-led hierarchy (no heavy all-bold
-  slabs), and no SaaS clutter (never stamp wireframe icons or status `badge`
-  tags across ordinary boxes). Keep [icon preparation](references/icon-workflow.md)
-  strictly limited to components where a visual symbol carries domain meaning.
+- When using the editable planner/renderer, preserve **rules-wise domain
+  shapes** (`layer` for neural blocks, `tensor` for stacked features, `cuboid`
+  for 3D volumes, `pyramid` for encoders/decoders, `operator` for `+`/`Δ`,
+  `document` for artifacts/splits, `decision` for gates, `terminator` for
+  outputs) while keeping corners softly rounded (`corner_radius_pt: 5.0` in
+  `nature-editorial` / `tol-muted`, `4.0` in `print-mono`). Avoid SQL `data`
+  cylinders or `input` parallelograms inside neural/systems architectures
+  unless representing a real database or tabular file store.
+- Apply our refined publication themes (`nature-editorial` by default, or
+  `tol-muted` for multi-category colorblind-safe distinction; reserve raw
+  `okabe-ito` or `print-mono` when specifically requested) with flat `0.75 pt`
+  borders, typography-led hierarchy, and uncluttered cards. **Do NOT add a
+  `legend` strip by default**—convey meaning directly on node labels,
+  annotations, and captions, emitting a `legend` block **only when the user
+  explicitly requests a legend**. When icons add clarity, prefer custom
+  flat-vector ImageGen symbols cleaned with `scripts/prepare_icon.py`
+  ([icon workflow](references/icon-workflow.md)) rather than stamping plain
+  wireframe glyphs onto every stage box.
 - When a layout is crowded or routing fails, keep the evidence-backed
   connections. Check the diagnostic and attempt JSON, then choose a different
   arrangement, draw explicit routes, or split the explanation into linked

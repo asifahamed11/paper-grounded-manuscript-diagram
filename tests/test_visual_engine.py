@@ -48,7 +48,7 @@ class VisualEngineTests(unittest.TestCase):
 
     # 1. Themes
     def test_themes_definitions_and_application(self):
-        expected = {'okabe-ito', 'print-mono'}
+        expected = {'nature-editorial', 'tol-muted', 'okabe-ito', 'print-mono'}
         self.assertEqual(set(themes.THEMES.keys()), expected)
         for theme_name in sorted(expected):
             theme = themes.THEMES[theme_name]
@@ -304,11 +304,11 @@ class VisualEngineTests(unittest.TestCase):
     # 11. Showcase Templates Pass Geometry Checks
     @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
     def test_bundled_showcase_templates(self):
-        for tpl_name in ['ml-architecture.json', 'multi-panel-method.json']:
+        for tpl_name in ['ml-architecture.json', 'multi-panel-method.json', 'transformer-architecture.json', 'skill-pipeline.json']:
             with self.subTest(template=tpl_name):
                 path = ROOT / 'templates' / tpl_name
                 spec = json.loads(path.read_text(encoding='utf-8'))
-                report = self.draw(spec, drawio=True, eps=True)
+                report = self.draw(spec, asset_dir=path.parent, drawio=True, eps=True)
                 self.assertTrue(report['passed_geometry_checks'], report['errors'])
 
 
