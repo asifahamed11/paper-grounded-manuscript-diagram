@@ -46,17 +46,20 @@ def image_style_uri(data, media_type):
     return f'data:{media_type},' + base64.b64encode(data).decode('ascii')
 
 
-def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=None, plot_images=None):
+def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=None, plot_images=None,
+                 specimen_images=None):
     """Create editable objects. The native editor can rewrap labels and reroute edges."""
     node_outlines = node_outlines or {}
     plot_images = plot_images or {}
+    specimen_images = specimen_images or {}
     canvas = spec['canvas']
     design = spec.get('style', {})
+    bg_canvas = color(canvas.get('fill', '#FFFFFF'))
     file = ET.Element('mxfile', host='drawio')
     page = ET.SubElement(file, 'diagram', name=spec['title'])
     model = ET.SubElement(page, 'mxGraphModel', page='1', pageScale='1', grid='0',
                           pageWidth=pixels(canvas['width_pt']), pageHeight=pixels(canvas['height_pt']),
-                          background='#FFFFFF')
+                          background=bg_canvas)
     root = ET.SubElement(model, 'root')
     ET.SubElement(root, 'mxCell', id='0')
     ET.SubElement(root, 'mxCell', id='1', parent='0')
@@ -145,6 +148,8 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             base_shape = 'rounded=1;'
         elif shape in ('activation', 'timeline_bar', 'plot_inset'):
             base_shape = 'rounded=1;'
+        elif shape == 'specimen':
+            base_shape = 'rounded=0;'
         else:
             base_shape = drawio_stencil(shape) if shape in SCIENTIFIC_SHAPES else SHAPES[shape]
         if shape == 'group' and dash_override:
@@ -212,6 +217,12 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             vertex(root, native_ids[identifier] + '-plot', '',
                    f'shape=image;imageAspect=1;image={payload};',
                    (px_p - x, py_p - y, pw_p, ph_p), parent=native_ids[identifier])
+        if identifier in specimen_images:
+            s_path, (sx_s, sy_s, sw_s, sh_s) = specimen_images[identifier]
+            payload = image_style_uri(s_path.read_bytes(), 'image/png')
+            vertex(root, native_ids[identifier] + '-specimen', '',
+                   f'shape=image;imageAspect=1;image={payload};',
+                   (sx_s - x, sy_s - y, sw_s, sh_s), parent=native_ids[identifier])
         if shape == 'operator' and 'quadrants' in node and w > 0 and h > 0:
             q_offsets = {
                 'left': (0.22 * w, 0.50 * h),

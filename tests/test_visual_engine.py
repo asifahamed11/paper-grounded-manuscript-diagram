@@ -381,6 +381,20 @@ class VisualEngineTests(unittest.TestCase):
         self.assertAlmostEqual(top_margin, bottom_margin, delta=1.5)
         self.assertAlmostEqual(title_bounds[1] - ico_bounds[3], 4.0, delta=0.8)
 
+    def test_okabe_ito_palette_includes_white_and_parallel_study_headers_centered(self):
+        self.assertEqual(themes.OKABE_ITO_PALETTE['white'], '#FFFFFF')
+        self.assertEqual(len(themes.OKABE_ITO_PALETTE), 9)
+        okabe = themes.THEMES['okabe-ito']
+        self.assertEqual(okabe['canvas_fill'], '#FFFFFF')
+        self.assertEqual(okabe['fills']['base'], '#FFFFFF')
+        self.assertEqual(okabe['shape_fills']['specimen'], '#FFFFFF')
+
+        parallel_spec = json.loads((ROOT / 'templates' / 'parallel-study.json').read_text(encoding='utf-8'))
+        nodes_by_id = {n['id']: n for n in parallel_spec['nodes']}
+        self.assertEqual(nodes_by_id['lane-a'].get('align'), 'center')
+        self.assertEqual(nodes_by_id['lane-b'].get('align'), 'center')
+        self.assertEqual(nodes_by_id['reference'].get('fill'), '#FFFFFF')
+
 
 if __name__ == '__main__':
     unittest.main()

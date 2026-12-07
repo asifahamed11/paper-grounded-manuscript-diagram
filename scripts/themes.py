@@ -6,16 +6,34 @@ from typing import Any, Dict
 
 try:
     from .node_shapes import palette_role
+    from .specimen_panels import ROLE_DEFAULT_STROKES
 except ImportError:
     try:
         from scripts.node_shapes import palette_role
+        from scripts.specimen_panels import ROLE_DEFAULT_STROKES
     except ImportError:
         from node_shapes import palette_role
+        from specimen_panels import ROLE_DEFAULT_STROKES
+
+
+# Canonical 9-color Okabe-Ito Color Universal Design (CUD) palette including neutral white.
+OKABE_ITO_PALETTE: Dict[str, str] = {
+    'black': '#000000',
+    'orange': '#E69F00',
+    'sky_blue': '#56B4E9',
+    'bluish_green': '#009E73',
+    'yellow': '#F0E442',
+    'blue': '#0072B2',
+    'vermillion': '#D55E00',
+    'reddish_purple': '#CC79A7',
+    'white': '#FFFFFF',
+}
 
 
 THEMES: Dict[str, Dict[str, Any]] = {
     'nature-editorial': {
         'name': 'nature-editorial',
+        'canvas_fill': '#FFFFFF',
         'text_color': '#0F172A',
         'header_text_color': '#FFFFFF',
         'detail_color': '#1E293B',
@@ -34,6 +52,7 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#E6E2F3',
             'decision': '#F8E6CE',
             'terminator': '#D4EDE4',
+            'base': '#FFFFFF',
             'header': '#1E3A5F',
         },
         'strokes': {
@@ -42,8 +61,17 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#524E7D',
             'decision': '#9C5B16',
             'terminator': '#1C6E58',
+            'base': '#476685',
             'header': '#1E3A5F',
             'group': '#64748B',
+        },
+        'shape_fills': {
+            'plot_inset': '#FFFFFF',
+            'specimen': '#FFFFFF',
+        },
+        'shape_strokes': {
+            'plot_inset': '#476685',
+            'specimen': '#1E4E79',
         },
         'accents': {
             'data': '#1E4E79',
@@ -55,6 +83,7 @@ THEMES: Dict[str, Dict[str, Any]] = {
     },
     'tol-muted': {
         'name': 'tol-muted',
+        'canvas_fill': '#FFFFFF',
         'text_color': '#111827',
         'header_text_color': '#FFFFFF',
         'detail_color': '#4B5563',
@@ -73,6 +102,7 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#EDF7F5',
             'decision': '#FAF7EB',
             'terminator': '#EDF5EF',
+            'base': '#FFFFFF',
             'header': '#332288',
         },
         'strokes': {
@@ -81,8 +111,17 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#277D70',
             'decision': '#8A7928',
             'terminator': '#117733',
+            'base': '#5B6573',
             'header': '#332288',
             'group': '#94A3B8',
+        },
+        'shape_fills': {
+            'plot_inset': '#FFFFFF',
+            'specimen': '#FFFFFF',
+        },
+        'shape_strokes': {
+            'plot_inset': '#332288',
+            'specimen': '#332288',
         },
         'accents': {
             'data': '#332288',
@@ -94,6 +133,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
     },
     'okabe-ito': {
         'name': 'okabe-ito',
+        'canvas_fill': '#FFFFFF',
+        'palette': dict(OKABE_ITO_PALETTE),
         'text_color': '#0F172A',
         'header_text_color': '#FFFFFF',
         'detail_color': '#1E293B',
@@ -112,6 +153,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#EED0E0',        # Okabe-Ito Reddish Purple 35%
             'decision': '#F7D994',     # Okabe-Ito Orange 38%
             'terminator': '#B3E6D8',   # Okabe-Ito Bluish Green 30%
+            'base': '#FFFFFF',         # CUD White neutral surface (17.8:1 ink contrast)
+            'neutral': '#FFFFFF',      # Alias for explicit neutral / baseline blocks
             'header': '#0072B2',       # Canonical Okabe-Ito Blue (5.19:1 vs white)
         },
         'strokes': {
@@ -120,6 +163,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#B25287',        # Reddish Purple high-contrast edge (4.72:1)
             'decision': '#D55E00',     # Canonical Okabe-Ito Vermillion (3.87:1)
             'terminator': '#009E73',   # Canonical Okabe-Ito Bluish Green (3.42:1)
+            'base': '#0072B2',
+            'neutral': '#0F172A',
             'header': '#0072B2',
             'group': '#0072B2',
         },
@@ -134,6 +179,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'pyramid': '#B3E6D8',      # Bluish Green 30%
             'membrane': '#F7D994',     # Orange 38%
             'plot_inset': '#FFFFFF',   # Clean white backing for inset charts
+            'specimen': '#FFFFFF',     # Neutral CUD White backing preserves true specimen tone
+            'compartment': '#FFFFFF',  # Clean CUD White body backing for structured UML/ERD tables
         },
         'shape_strokes': {
             'input': '#0072B2',
@@ -146,6 +193,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'pyramid': '#009E73',
             'membrane': '#D55E00',
             'plot_inset': '#0072B2',
+            'specimen': '#0072B2',
+            'compartment': '#0072B2',
         },
         'accents': {
             'data': '#0072B2',
@@ -156,10 +205,14 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'document': '#CC79A7',
             'exclusion': '#D55E00',
             'operator': '#F0E442',
+            'base': '#0072B2',
+            'neutral': '#0F172A',
+            'white': '#FFFFFF',
         },
     },
     'print-mono': {
         'name': 'print-mono',
+        'canvas_fill': '#FFFFFF',
         'text_color': '#111827',
         'header_text_color': '#FFFFFF',
         'detail_color': '#4B5563',
@@ -178,6 +231,7 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#E5E7EB',
             'decision': '#F9FAFB',
             'terminator': '#F3F4F6',
+            'base': '#FFFFFF',
             'header': '#111827',
         },
         'strokes': {
@@ -186,8 +240,17 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'input': '#374151',
             'decision': '#111827',
             'terminator': '#374151',
+            'base': '#374151',
             'header': '#111827',
             'group': '#9CA3AF',
+        },
+        'shape_fills': {
+            'plot_inset': '#FFFFFF',
+            'specimen': '#FFFFFF',
+        },
+        'shape_strokes': {
+            'plot_inset': '#374151',
+            'specimen': '#374151',
         },
         'accents': {
             'data': '#111827',
@@ -244,6 +307,8 @@ def apply_theme(spec: dict, theme_override: str | None = None) -> dict:
 
     # Style defaults
     canvas = resolved.get('canvas', {})
+    if isinstance(canvas, dict) and 'canvas_fill' in theme and 'fill' not in canvas:
+        canvas['fill'] = theme['canvas_fill']
     for key in ('connector_color', 'connector_width_pt', 'line_width_pt', 'corner_radius_pt', 'arrow_scale', 'shadow',
                 'detail_color', 'detail_font_pt', 'title_detail_gap_pt'):
         if key in theme and key not in style:
@@ -282,7 +347,9 @@ def apply_theme(spec: dict, theme_override: str | None = None) -> dict:
                     elif role in theme.get('fills', {}):
                         node['fill'] = theme['fills'][role]
                 if 'stroke_color' not in node:
-                    if shape in s_strokes:
+                    if shape == 'specimen' and theme_name != 'print-mono' and node.get('role') in ROLE_DEFAULT_STROKES:
+                        node['stroke_color'] = ROLE_DEFAULT_STROKES[node['role']]
+                    elif shape in s_strokes:
                         node['stroke_color'] = s_strokes[shape]
                     elif role in theme.get('strokes', {}):
                         node['stroke_color'] = theme['strokes'][role]

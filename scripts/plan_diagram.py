@@ -17,6 +17,7 @@ try:
     from .render_diagram import box, color, contrast, number, render, validate_spec, wrap_label, _resolve_math, PROFILES
     from .themes import apply_theme, resolve_font, THEMES
     from .node_shapes import AUTOMATIC_SHAPES, list_shapes, palette_role, text_fractions
+    from .specimen_panels import ROLE_DEFAULT_STROKES, load_specimen_image, resolve_specimen_source, validate_specimen_node
     from .vector_icons import list_icons, load_local_svg
 except ImportError:
     try:
@@ -24,12 +25,14 @@ except ImportError:
         from scripts.render_diagram import box, color, contrast, number, render, validate_spec, wrap_label, _resolve_math, PROFILES
         from scripts.themes import apply_theme, resolve_font, THEMES
         from scripts.node_shapes import AUTOMATIC_SHAPES, list_shapes, palette_role, text_fractions
+        from scripts.specimen_panels import ROLE_DEFAULT_STROKES, load_specimen_image, resolve_specimen_source, validate_specimen_node
         from scripts.vector_icons import list_icons, load_local_svg
     except ImportError:
         from domain_layouts import build_domain_diagram, DOMAIN_MODES
         from render_diagram import box, color, contrast, number, render, validate_spec, wrap_label, _resolve_math, PROFILES
         from themes import apply_theme, resolve_font, THEMES
         from node_shapes import AUTOMATIC_SHAPES, list_shapes, palette_role, text_fractions
+        from specimen_panels import ROLE_DEFAULT_STROKES, load_specimen_image, resolve_specimen_source, validate_specimen_node
         from vector_icons import list_icons, load_local_svg
 
 
@@ -44,6 +47,8 @@ TINTS = {
     'input': '#EED0E0',
     'decision': '#F7D994',
     'terminator': '#B3E6D8',
+    'base': '#FFFFFF',
+    'neutral': '#FFFFFF',
 }
 ROLE_COLOURS = {
     'process': '#0072B2',
@@ -51,6 +56,8 @@ ROLE_COLOURS = {
     'input': '#B25287',
     'decision': '#D55E00',
     'terminator': '#009E73',
+    'base': '#0072B2',
+    'neutral': '#0F172A',
 }
 
 
@@ -139,7 +146,8 @@ def graph_rows(nodes, edges, allow_cycles=False, *, order="parent-position"):
 def paper_palette(node, shape):
     role = palette_role(shape)
     node.setdefault('fill', TINTS.get(role, 'white'))
-    node.setdefault('stroke_color', ROLE_COLOURS.get(role, '#0072B2'))
+    default_stroke = ROLE_DEFAULT_STROKES.get(node.get('role'), ROLE_COLOURS.get(role, '#0072B2')) if shape == 'specimen' else ROLE_COLOURS.get(role, '#0072B2')
+    node.setdefault('stroke_color', default_stroke)
     background = color(node['fill'])
     foreground = next(candidate for candidate in (INK, 'black', 'white')
                       if contrast(color(candidate), background) >= 4.5)
@@ -347,16 +355,48 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
             if shape == 'decision':
                 width_fraction = height_fraction = .5
             min_width = 32 if shape == 'operator' else MIN_COLUMN
+            cb = node.get('colorbar') if shape == 'specimen' else None
+            cb_reserve = (28.0 if cb and cb.get('label') else 20.0) if cb else 0.0
+            if shape == 'specimen':
+                validate_specimen_node(node, color, number)
+                min_width = max(min_width, 74.0 + cb_reserve)
             natural = max(measure.box(node['label'], node_size, node.get('bold', True), math=node.get('math'))[0],
                           measure.box(node.get('detail',''), detail_size, math=node.get('math'))[0])
             if horizontal:
                 max_width = column_width
             box_width = min(max_width, max(min_width, (natural + 2 * side + 14) / width_fraction))
+            if shape == 'specimen' and cb_reserve:
+                box_width = min(max_width, max(box_width, 64.0 + cb_reserve))
             if (horizontal and shape != 'operator') or (lanes and shape not in ('decision', 'operator')):
                 box_width = max_width
             icon_data = icons_by_node.get(identifier)
             if icon_data:
                 box_width = min(max_width, max(box_width, natural + 2 * side + 9 + icon_data[1]))
+            if shape == 'specimen':
+                text_w = max(8.0, box_width - 4.0)
+                t_lines, t_w, t_h = measure.wrapped(node['label'], node_size, node.get('bold', True), text_w, math=node.get('math'))
+                d_lines, d_w, d_h = (0, 0.0, 0.0)
+                if 'detail' in node:
+                    d_lines, d_w, d_h = measure.wrapped(node['detail'], detail_size, False, text_w, math=node.get('math'))
+                if t_w > text_w or d_w > text_w:
+                    raise ValueError(f'Specimen {identifier} text does not fit at requested width')
+                aspect = 1.0
+                if asset_dir is not None:
+                    try:
+                        src_path = resolve_specimen_source(node['image_path'], asset_dir)
+                        sp_img, _ = load_specimen_image(src_path)
+                        aspect = max(0.35, min(3.0, sp_img.width / max(1, sp_img.height)))
+                    except Exception:
+                        aspect = 1.0
+                hdr_h = float(node.get('title_height_pt', round(max(13.0, t_h + 4.5), 2)))
+                dtl_h = float(node.get('detail_height_pt', round(max(12.0, d_h + 4.0), 2))) if 'detail' in node else 0.0
+                img_h = max(36.0, min(88.0, (box_width - 7.0 - cb_reserve) / aspect))
+                sp_height = round(hdr_h + 4.5 + img_h + dtl_h, 2)
+                node['title_height_pt'] = round(hdr_h, 2)
+                if 'detail' in node:
+                    node['detail_height_pt'] = round(dtl_h, 2)
+                node['box'] = [0, 0, box_width, sp_height]
+                continue
             inner = box_width * width_fraction - side * 2
             if inner <= 0:
                 raise ValueError(f'Node {identifier} is too narrow for its shape and padding')

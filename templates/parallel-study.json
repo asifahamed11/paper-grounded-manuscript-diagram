@@ -18,13 +18,13 @@
         242,
         24
       ],
-      "label": "A  Retrospective modelling",
+      "label": "A Retrospective modelling",
       "fill": "#0072B2",
       "text_color": "#FFFFFF",
       "font_pt": 10,
       "bold": true,
       "stroke_color": "#0072B2",
-      "align": "left",
+      "align": "center",
       "padding_pt": 5
     },
     {
@@ -36,13 +36,13 @@
         180,
         24
       ],
-      "label": "B  Prospective follow-up",
+      "label": "B Prospective follow-up",
       "fill": "#E69F00",
       "font_pt": 10,
       "bold": true,
       "stroke_color": "#D55E00",
       "text_color": "#0F172A",
-      "align": "left",
+      "align": "center",
       "padding_pt": 5
     },
     {
@@ -118,7 +118,7 @@
       "label": "Reference model",
       "text_color": "#0F172A",
       "stroke_color": "#0072B2",
-      "fill": "#C4E8FC"
+      "fill": "#FFFFFF"
     },
     {
       "id": "candidate",

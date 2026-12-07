@@ -2,12 +2,13 @@
 
 ## 1. Palette
 
-Use the venue or project palette when specified. Otherwise default to the calibrated **full 8-color Okabe–Ito** (`okabe-ito`) colorblind-safe system, using `tol-muted`, `nature-editorial`, or `print-mono` when specifically requested.
+Use the venue or project palette when specified. Otherwise default to the calibrated **complete 9-color Okabe–Ito Color Universal Design (CUD)** system (`okabe-ito` — chromatic hues plus neutral `#FFFFFF` White and Black/Obsidian), using `tol-muted`, `nature-editorial`, or `print-mono` when specifically requested.
 
-### Okabe–Ito
+### Okabe–Ito (CUD 9-Color System)
 
 | Role | Color | Hex |
 |---|---|---|
+| Canvas / neutral baseline / specimen surround | White | `#FFFFFF` |
 | Neutral / text | Black | `#000000` |
 | Primary accent | Blue | `#0072B2` |
 | Secondary accent | Bluish green | `#009E73` |
@@ -17,13 +18,17 @@ Use the venue or project palette when specified. Otherwise default to the calibr
 | Secondary category | Reddish purple | `#CC79A7` |
 | Caution accent | Yellow | `#F0E442` |
 
+**White (`#FFFFFF`) scientific rules:**
+- Use White (`#FFFFFF`) for the figure canvas, empirical image/specimen card backing (preventing simultaneous chromatic contrast distortion), `compartment` / `plot_inset` surfaces, inverted high-contrast titles on deep `#0072B2` headers (`5.19:1`), and neutral reference/baseline cards framed by a `>= 3:1` chromatic stroke (`#0072B2` or `#0F172A`).
+- Never place low-contrast Yellow (`#F0E442`) text or thin hairlines directly on White (`#FFFFFF`) (`1.28:1` contrast); always outline yellow fills with dark Ink or Vermillion (`#D55E00`, `3.87:1`).
+
 ### Scientific Palette Themes
 
-The two themes set flat defaults. Check the actual text, background and connector colors in each figure.
+The themes set flat defaults. Check the actual text, background and connector colors in each figure.
 
-| Theme | Best For | Role Fills (`process`, `data`, `input`, `decision`, `terminator`) | Text / Detail / Connectors | Card Polish (All `shadow: false`, `arrow_scale: 7.0`) |
+| Theme | Best For | Role Fills (`process`, `data`, `input`, `decision`, `terminator`, `base`) | Text / Detail / Connectors | Card Polish (All `shadow: false`, `arrow_scale: 7.0`) |
 |---|---|---|---|---|
-| `okabe-ito` *(Recommended Default)* | All publication workflows, ML/AI architectures, biomedical pathways & domain diagrams | `#D6EEFA`, `#BCE0F2`, `#EED0E0` (`#C4E8FC` for `input`/`token_strip`, `#FAF082` Yellow for `operator`), `#F7D994`, `#B3E6D8` | `#0F172A` / `#1E293B` / `#1E293B` | Full 8-color colorblind-safe Okabe–Ito fills & `#0072B2` / `#D55E00` / `#009E73` / `#B25287` strokes (`1.0 pt`), `5.0 pt` rounded corners |
+| `okabe-ito` *(Recommended Default)* | All publication workflows, ML/AI architectures, imaging pipelines & domain diagrams | `#D6EEFA`, `#BCE0F2`, `#EED0E0` (`#C4E8FC` for `input`/`token_strip`, `#FAF082` Yellow for `operator`), `#F7D994`, `#B3E6D8`, `#FFFFFF` (`base`, `specimen`, `plot_inset`, `compartment`) | `#0F172A` / `#1E293B` / `#1E293B` | Complete 9-color CUD Okabe–Ito fills (incl. crisp `#FFFFFF` neutral/specimen cards) & `#0072B2` / `#D55E00` / `#009E73` / `#B25287` strokes (`1.0 pt`), `5.0 pt` rounded method corners, `0 pt` sharp `specimen` frames |
 | `nature-editorial` | Muted Oxford-toned editorial figures when restrained steel/sand/sage is requested | `#EEF4FA`, `#D8E7F5`, `#E6E2F3`, `#F8E6CE`, `#D4EDE4` | `#0F172A` / `#1E293B` / `#1E293B` | Oxford steel, warm sand, pine sage; `0.9 pt` borders, `5.0 pt` rounded corners |
 | `tol-muted` | Colorblind-safe multi-category workflows (Paul Tol Muted standard) | `#FFFFFF`, `#EEF1F9`, `#EDF7F5`, `#FAF7EB`, `#EDF5EF` | `#111827` / `#4B5563` / `#2D3748` | Indigo, teal, olive, forest & wine accents; `0.75 pt` borders, `5.0 pt` rounded corners |
 | `print-mono` | Grayscale & B&W print proceedings | `#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`, `#F3F4F6` | `#111827` / `#4B5563` / `#111827` | Grayscale-only, flat vector, `0.75 pt` borders, `4.0 pt` rounded corners |

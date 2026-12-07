@@ -66,6 +66,7 @@ the record. The figure and its caption establish what the source shows.
 | `timeline_bar` | Calibrated phase or Gantt duration bar positioned along a shared schedule axis. |
 | `membrane` | Lipid bilayer / barrier strip in cellular or biochemical pathways with centered interior label. |
 | `plot_inset` | Pure-vector embedded quantitative track (`bar_track`, `line_curve`, `heatmap`, or `gradient_bar`) with zero raster bitmaps in SVG/PDF. |
+| `specimen` | Sharp 90°-framed real local dataset, intermediate feature/Grad-CAM, or prediction image on neutral CUD White (`#FFFFFF`) with Okabe–Ito role border, micro-labels, optional `scale_bar`, `roi_box`, `colorbar`, and `nearest`/`hanning` interpolation control ([specimen guide](specimen-images.md)). |
 
 Do **not** append a legend by default—label forms directly inside the figure or explain them in the caption, adding `legend` native swatches **only when the user asks for a legend** (matching the item's `shape`, `color`, and `stroke_color` to the corresponding node). Keep any sign inside an operator in the actual node or
 explain it with a nearby annotation. Avoid mapping neural layers or tensors onto SQL

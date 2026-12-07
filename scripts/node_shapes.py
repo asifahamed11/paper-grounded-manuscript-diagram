@@ -147,6 +147,13 @@ SHAPES = {
         'lines': (),
         'text': (0, 0, 1, .24),
     },
+    'specimen': {
+        'meaning': 'Framed real dataset sample, intermediate feature/CAM map, or output prediction image',
+        'palette': 'base',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (0, 0, 1, .22),
+    },
 }
 
 STANDARD_SHAPES = {

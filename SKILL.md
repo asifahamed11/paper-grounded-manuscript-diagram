@@ -29,12 +29,13 @@ the affected step and label any interim deliverable as a draft.
 - Choose a recipe in [figure planning](references/figure-planning.md).
   Architecture, decision flow, association, and chronology use different
   relations. A multi-panel figure can combine several kinds of view.
-- Record the important components and relationships with local manuscript or
-  code locators before styling. Link scientific annotations and legend claims
-  to the same evidence. A connection the reader must trace needs a
-  drawn edge or an explicit handoff between panels. Keep supported operations,
-  units, counts, and data roles intact. Ask about missing facts only when the
-  answer materially affects the figure.
+- Record the important components and relationships with local manuscript,
+  code, or dataset locators (including verified sample, intermediate, or output
+  images for imaging/vision studies) before styling. Link scientific annotations
+  and legend claims to the same evidence. A connection the reader must trace
+  needs a drawn edge or an explicit handoff between panels. Keep supported
+  operations, units, counts, and data roles intact. Ask about missing facts only
+  when the answer materially affects the figure.
 
 ## 2. Inspect comparable published figures
 
@@ -92,7 +93,14 @@ the affected step and label any interim deliverable as a draft.
   (`plan_diagram.py --mode sequence|erd|timeline|venn|mindmap`, SQL DDL parsing,
   UML/Causal markers, `curved` arcs, and pure-vector `plot_inset` tracks), and
   the [explicit renderer](references/rendering.md) when an editable JSON +
-  `.drawio` layout fits orthogonal/curved connectors and 25 vector shapes.
+  `.drawio` layout fits orthogonal/curved connectors and 26 vector shapes
+  (including framed real-image `specimen` nodes). For image-based research
+  (classification, segmentation, radiology, microscopy, remote sensing) where
+  inspectable published precedents and the ImageGen concept depict pipeline
+  example images, inspect the working directory for real local dataset,
+  intermediate/CAM, and output images and embed a single traceable
+  held-out `test`/`val` sample using `shape: "specimen"` ([specimen guide](references/specimen-images.md))
+  rather than invented cartoons.
   Use `scripts/fetch_bioicons.py` (CC-0/MIT/BSD SVG search + optional RDKit
   `smiles_to_svg`) alongside the 60 built-in pure-vector icons. For full
   quantitative plots, detailed electrical schematics, or geographic projections,
@@ -104,21 +112,27 @@ the affected step and label any interim deliverable as a draft.
   multi-track embeddings, `token_strip` for 1D sequences/patch vectors,
   `cuboid` for 3D volumes, `pyramid` for scale-changing encoders/decoders,
   `operator` for `+`/`Δ`, `document` for training protocols/manifests/reports,
-  `decision` for gates, `terminator` for final outputs) while keeping corners
-  smoothly rounded across every shape including `token_strip` and `document`
+  `decision` for gates, `terminator` for final outputs, `specimen` for real
+  empirical images) while keeping corners smoothly rounded across method shapes
   (`corner_radius_pt: 5.0` in `okabe-ito` / `nature-editorial` / `tol-muted`,
-  `4.0` in `print-mono`). Never flatten sequences, neural encoders, or protocol
-  artifacts back into generic `process` rectangles. Avoid SQL `data` cylinders
-  or `input` parallelograms inside neural/systems architectures unless
-  representing a real database or tabular file store.
-- Apply our full **Okabe–Ito** colorblind-safe publication palette (`okabe-ito`
+  `4.0` in `print-mono`) **except** `specimen` image frames, which MUST remain
+  sharp 90° rectangles (`0 pt` corner radius) on neutral **White (`#FFFFFF`)**
+  backing to preserve pixel boundary integrity. Never flatten sequences, neural
+  encoders, or protocol artifacts back into generic `process` rectangles. Avoid
+  SQL `data` cylinders or `input` parallelograms inside neural/systems
+  architectures unless representing a real database or tabular file store.
+- Apply our complete **9-color Okabe–Ito Color Universal Design (CUD)** system (`okabe-ito`
   by default across auto-planners and templates: vibrant, accessible fills across
-  all 8 canonical Okabe–Ito hues — Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green
-  `#009E73`, Orange `#E69F00`, Vermillion `#D55E00`, Reddish Purple `#CC79A7`, Yellow
-  `#F0E442`, and obsidian ink `#0F172A` — with verified `>= 12:1` text contrast,
-  `>= 3.4:1` border/connector contrast, `1.0 pt` crisp strokes, and role-consistent
-  scientific color semantics; use `tol-muted`, `nature-editorial`, or `print-mono`
-  only when requested), flat hierarchy, and uncluttered cards. **Do NOT add a
+  all 8 chromatic/ink tones — Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green
+  `#009E73`, Orange `#E69F00`, Vermillion `#D55E00`, Reddish Purple `#CC79A7`,
+  Yellow `#F0E442`, and obsidian ink `#0F172A` / `#000000` — **plus White `#FFFFFF`**
+  for neutral canvas/baseline surfaces, `base`/`specimen`/`plot_inset`/`compartment`
+  frames, and high-contrast `#FFFFFF` header text on `#0072B2`, with verified
+  `>= 12:1` text contrast, `>= 3.4:1` border/connector contrast, `1.0 pt` crisp
+  strokes, and role-consistent scientific color semantics; never pair `#F0E442`
+  Yellow hairlines or text directly onto White `#FFFFFF`; use `tol-muted`,
+  `nature-editorial`, or `print-mono` only when requested), flat hierarchy, and
+  uncluttered cards. **Do NOT add a
   `legend` strip by default**—convey meaning directly on node labels,
   annotations, and captions, emitting a `legend` block **only when the user
   explicitly requests a legend**. For biological/domain icons in multi-block

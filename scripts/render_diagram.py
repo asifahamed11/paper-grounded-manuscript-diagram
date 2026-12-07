@@ -26,6 +26,10 @@ try:
     from .edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
     from .node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
     from .plot_insets import render_plot_inset, validate_chart_spec
+    from .specimen_panels import (
+        ROLE_DEFAULT_STROKES, audit_specimen_provenance, load_specimen_image,
+        render_specimen_image, resolve_specimen_source, validate_specimen_node,
+    )
     from .themes import apply_theme, resolve_font, THEMES
     from .vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
 except ImportError:
@@ -35,6 +39,10 @@ except ImportError:
         from scripts.edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
         from scripts.node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
         from scripts.plot_insets import render_plot_inset, validate_chart_spec
+        from scripts.specimen_panels import (
+            ROLE_DEFAULT_STROKES, audit_specimen_provenance, load_specimen_image,
+            render_specimen_image, resolve_specimen_source, validate_specimen_node,
+        )
         from scripts.themes import apply_theme, resolve_font, THEMES
         from scripts.vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
     except ImportError:
@@ -43,6 +51,10 @@ except ImportError:
         from edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
         from node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
         from plot_insets import render_plot_inset, validate_chart_spec
+        from specimen_panels import (
+            ROLE_DEFAULT_STROKES, audit_specimen_provenance, load_specimen_image,
+            render_specimen_image, resolve_specimen_source, validate_specimen_node,
+        )
         from themes import apply_theme, resolve_font, THEMES
         from vector_icons import draw_matplotlib as draw_vector_icon, list_icons, load_local_svg, draw_svg_file
 
@@ -92,7 +104,7 @@ def wrap_label(raw, available, measure, math=False):
 
 def validate_label_style(record, name, *, is_node=False):
     for key in ('font_pt', 'detail_font_pt', 'padding_pt', 'title_height_pt',
-                'label_height_pt', 'icon_space_pt'):
+                'detail_height_pt', 'label_height_pt', 'icon_space_pt'):
         if key not in record:
             continue
         value = number(record[key], f'{name}.{key}')
@@ -289,6 +301,8 @@ def validate_spec(spec):
         raise ValueError('canvas.math must be true or false')
     if canvas.get('math_fontset', 'dejavusans') not in ('dejavusans', 'dejavuserif', 'stix', 'cm'):
         raise ValueError('canvas.math_fontset must be dejavusans, dejavuserif, stix or cm')
+    if 'fill' in canvas:
+        color(canvas['fill'])
     style=spec.get('style',{})
     if not isinstance(style,dict):raise ValueError('style must be an object')
     style_keys = {'corner_radius_pt', 'connector_radius_pt', 'line_width_pt', 'connector_width_pt',
@@ -408,6 +422,8 @@ def validate_spec(spec):
                 raise ValueError(f"Node {node['id']} quadrants keys must be left/right/top/bottom with text signs")
         if node.get('shape') == 'plot_inset':
             validate_chart_spec(node.get('chart'), node['id'])
+        if node.get('shape') == 'specimen':
+            validate_specimen_node(node, color, number)
     edge_ids = set()
     edges=spec.get('edges',[])
     if not isinstance(edges,list):raise ValueError('edges must be a list')
@@ -1121,7 +1137,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             'visual_review':'pending human inspection','literature_review':'not performed by renderer',
             'font_requested':requested_font,'font_used':font,'matplotlib':matplotlib.__version__,
             'physical_inches':[width/72,height/72],'png_dpi':dpi,'errors':[],
-            'warnings':[],'text':[],'icons':[],'exports':[],
+            'warnings':[],'text':[],'icons':[],'specimens':[],'exports':[],
             'style':{'corner_radius_pt':corner,'connector_radius_pt':bend,'line_width_pt':line_width,
                      'connector_width_pt':connector_width,
                      'title_detail_gap_pt':design.get('title_detail_gap_pt',3.5),
@@ -1134,8 +1150,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
     if 'layout_plan' in spec:
         report['layout_plan'] = spec['layout_plan']
     if requested_font != 'auto' and font != requested_font:report['warnings'].append(f'Font unavailable; substituted {font}')
+    canvas_fill = color(canvas.get('fill', '#FFFFFF'))
     salt = hashlib.sha256(json.dumps(spec, sort_keys=True).encode('utf-8')).hexdigest()
-    rc={'font.family':font,'svg.fonttype':'none','pdf.fonttype':42,'ps.fonttype':42,'savefig.facecolor':'white',
+    rc={'font.family':font,'svg.fonttype':'none','pdf.fonttype':42,'ps.fonttype':42,'savefig.facecolor':canvas_fill,
         'svg.image_inline':True,'svg.hashsalt':salt,'mathtext.fontset':canvas.get('math_fontset','dejavusans')}
     if profile == 'plos-one':
         rc.update({'mathtext.fontset': 'custom', 'mathtext.fallback': None,
@@ -1144,13 +1161,14 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
         if 'mathtext.bfit' in matplotlib.rcParams:
             rc['mathtext.bfit'] = f'{font}:italic:bold'
     with plt.rc_context(rc):
-        fig=plt.figure(figsize=(width/72,height/72),dpi=144,facecolor='white')
-        ax=fig.add_axes([0,0,1,1]);ax.set(xlim=(0,width),ylim=(height,0));ax.set_axis_off()
+        fig=plt.figure(figsize=(width/72,height/72),dpi=144,facecolor=canvas_fill)
+        ax=fig.add_axes([0,0,1,1],facecolor=canvas_fill);ax.set(xlim=(0,width),ylim=(height,0));ax.set_axis_off()
         measurement_renderer = fig.canvas.get_renderer()
         nodes={n['id']:n for n in spec['nodes']}
         routes=[]
         edge_routes_by_id = {}
         badges = []
+        placed_specimens = {}
         def plot_path(commands):
             codes={'M':PlotPath.MOVETO,'L':PlotPath.LINETO,'Q':PlotPath.CURVE3,'Z':PlotPath.CLOSEPOLY}
             return PlotPath([p for cmd,p in commands],[codes[cmd] for cmd,p in commands])
@@ -1258,7 +1276,12 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                                        edgecolor='none', zorder=.8))
             for n in spec['nodes']:
                 x,y,w,h=n['box'];shape=n.get('shape','process');fill=color(n.get('fill','white'))
-                stroke = color(n.get('stroke_color', design.get('stroke_color', 'black')))
+                default_stroke = (
+                    ROLE_DEFAULT_STROKES[n['role']]
+                    if shape == 'specimen' and design.get('theme') != 'print-mono' and n.get('role') in ROLE_DEFAULT_STROKES
+                    else design.get('stroke_color', 'black')
+                )
+                stroke = color(n.get('stroke_color', default_stroke))
                 fill_alpha = n.get('fill_alpha', 1.0)
                 rad=min(corner,h/2,w/2)
                 has_shadow = (shape != 'group') and bool(n.get('shadow', design.get('shadow', False)))
@@ -1623,7 +1646,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     report['warnings'].append(f"Reviewed route {meeting['kind']} {pair[0]} / {pair[1]}: {reason}")
                     if design.get('crossing_jump', True):
                         cx, cy = meeting['point_pt']
-                        halo_bg = next((fill for outline, fill in backdrops if outline.contains_point((cx, cy))), '#FFFFFF')
+                        halo_bg = next((fill for outline, fill in backdrops if outline.contains_point((cx, cy))), canvas_fill)
                         ax.add_patch(Ellipse((cx, cy), connector_width + 4.0, connector_width + 4.0,
                                              facecolor=halo_bg, edgecolor='none', zorder=1.1))
                         route_info = edge_routes_by_id.get(str(pair[1]))
@@ -1704,7 +1727,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 if size < requested_size:
                     report['warnings'].append(f'Label {identifier} font shrunk from {requested_size:g} pt to {size:g} pt to fit')
                 # Group frames and annotations have no background patch unless container_fill is specified.
-                bg = (record.get('title_band_fill') or record.get('container_fill') or 'white') if shape == 'group' else ('white' if annotation else record.get('fill', 'white'))
+                bg = (record.get('title_band_fill') or record.get('container_fill') or canvas_fill) if shape == 'group' else (canvas_fill if annotation else record.get('fill', 'white'))
                 ratio=contrast(color(record.get('text_color','black')),color(bg))
                 if ratio < 4.5:report['errors'].append(f'Label {identifier} contrast is {ratio:.2f}, below 4.5')
                 labels.append((identifier,b,text))
@@ -1813,6 +1836,30 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         add_label(dict(n, box=[px, py, pw, hdr_h], shape='process', bold=True, padding_pt=2), n['id'])
                     render_plot_inset(fig, width, height, (px, py + hdr_h, pw, ph - hdr_h), n, design, color)
                     continue
+                if n.get('shape') == 'specimen':
+                    sx, sy, sw, sh = n['box']
+                    has_detail = bool(n.get('detail'))
+                    hdr_h = n.get('title_height_pt', min(18.0, 0.22 * sh))
+                    dtl_h = n.get('detail_height_pt', min(16.0, 0.20 * sh)) if has_detail else 0.0
+                    if hdr_h + dtl_h >= sh - 8.0:
+                        report['errors'].append(f'Specimen {n["id"]} box too short for label and image viewport')
+                        continue
+                    if n.get('label', '').strip():
+                        add_label(dict(n, box=[sx, sy, sw, hdr_h], shape='process', bold=True, padding_pt=2),
+                                  n['id'] + ':title' if has_detail else n['id'])
+                    if has_detail:
+                        add_label(dict(n, box=[sx, sy + sh - dtl_h, sw, dtl_h], shape='process',
+                                       label=n['detail'], bold=False, padding_pt=2,
+                                       font_pt=n.get('detail_font_pt', design.get('detail_font_pt', base)),
+                                       text_color=n.get('detail_color', design.get('detail_color', n.get('text_color', 'black')))),
+                                  n['id'] + ':detail')
+                    s_source = resolve_specimen_source(n['image_path'], asset_dir)
+                    s_img, s_sha = load_specimen_image(s_source)
+                    viewport = (sx + 3.5, sy + hdr_h + 1.5, sw - 7.0, sh - hdr_h - dtl_h - 4.0)
+                    img_bounds = render_specimen_image(ax, n, viewport, s_source, s_img, s_sha, color, base, report)
+                    has_overlays = bool(n.get('scale_bar') or n.get('roi_box') or n.get('colorbar'))
+                    placed_specimens[n['id']] = (s_source, s_img, img_bounds, has_overlays)
+                    continue
                 if n.get('shape') == 'compartment' and compartment_sections(n):
                     cx, cy, cw, ch = n['box']
                     hdr_h = n.get('title_height_pt', min(22.0, max(16.0, 0.28 * ch)))
@@ -1902,6 +1949,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     title['box']=[bx+6,by+2,bw-12,max(1.0,bsplit-2)]
                     detail['box']=[dx+6,dy,dw-12,dh-2]
                 add_label(title,n['id']+':title');add_label(detail,n['id']+':detail')
+            audit_specimen_provenance(report['specimens'], report['warnings'])
             for i,n in enumerate(spec.get('annotations',[])):add_label(n,f'annotation-{i}',annotation=True)
             for ann_idx, note in enumerate(spec.get('annotations', [])):
                 ann_rec = next((t for t in report['text'] if t['id'] == f'annotation-{ann_idx}'), None)
@@ -1948,7 +1996,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     p_min = profile_rules.get('min_font', 8.0 if profile == 'plos-one' else 0.0)
                     leg_font_size = max(p_min, 7.5 if minimum <= 8.5 else max(7.5, min(8.0, minimum - 0.5)))
                     leg_font_size = min(leg_font_size, profile_rules.get('max_font', leg_font_size))
-                    effective_bg = leg_fill if has_frame else color(spec.get('canvas', {}).get('fill', '#FFFFFF'))
+                    effective_bg = leg_fill if has_frame else canvas_fill
                     avail_top = ly
                     avail_h = lh
                     leg_title = leg.get('title')
@@ -2220,6 +2268,8 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     desc.text = spec.get('description') or spec['title']
                     if report['icons']:
                         desc.text += ' Icons: ' + '; '.join(icon['alt'] for icon in report['icons'])
+                    if report['specimens']:
+                        desc.text += ' Specimens: ' + '; '.join(sp['alt'] for sp in report['specimens'])
                     root.insert(1, desc)
                     ET.register_namespace('', ns[1:-1])
                     svg.write_text(ET.tostring(root, encoding='unicode'), encoding='utf-8')
@@ -2232,7 +2282,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 source_spec = copy.deepcopy(spec)
                 svg_placed = [p for p in placed_icons if p[2] is not None and str(p[2]).lower().endswith('.svg')]
                 raster_placed = [p for p in placed_icons if p[3] is not None]
-                if raster_placed or svg_placed:
+                if raster_placed or svg_placed or placed_specimens:
                     asset_output = output_dir / f'{stem}-assets'
                     asset_output.mkdir(exist_ok=True)
                     for item, (_, _, source_path, image) in zip(source_spec.get('icons', []), placed_icons):
@@ -2242,9 +2292,18 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         elif source_path is not None and str(source_path).lower().endswith('.svg'):
                             (asset_output / f'{item["id"]}.svg').write_bytes(source_path.read_bytes())
                             item['path'] = f'{stem}-assets/{item["id"]}.svg'
-                if raster_placed:
-                    report['raster_icons_in_vector_exports'] = True
-                    report['warnings'].append('Icons are embedded raster assets; SVG/PDF labels and shapes remain vector')
+                    for node_rec in source_spec.get('nodes', []):
+                        sp_entry = placed_specimens.get(node_rec.get('id'))
+                        if sp_entry is not None:
+                            sp_img = sp_entry[1]
+                            sp_out = asset_output / f'{node_rec["id"]}.png'
+                            sp_img.save(sp_out)
+                            node_rec['image_path'] = f'{stem}-assets/{node_rec["id"]}.png'
+                if raster_placed or placed_specimens:
+                    report['raster_icons_in_vector_exports'] = bool(raster_placed)
+                    report['raster_specimens_in_vector_exports'] = bool(placed_specimens)
+                    if raster_placed:
+                        report['warnings'].append('Icons are embedded raster assets; SVG/PDF labels and shapes remain vector')
                 (output_dir/f'{stem}-source.json').write_text(json.dumps(source_spec,indent=2,ensure_ascii=False),encoding='utf-8')
                 report['text_editable_in_svg']=True
                 if tiff:
@@ -2271,8 +2330,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     target = output_dir / f'{stem}.drawio'
                     icon_paths = {entry[0]['id']: entry[2] for entry in placed_icons if entry[2] is not None}
                     plot_images = {}
+                    specimen_images = {}
                     plot_nodes = [n for n in spec['nodes'] if n.get('shape') == 'plot_inset']
-                    if plot_nodes:
+                    specimen_nodes = [n for n in spec['nodes'] if n.get('shape') == 'specimen' and n['id'] in placed_specimens]
+                    if plot_nodes or specimen_nodes:
                         from PIL import Image
                         asset_output = output_dir / f'{stem}-assets'
                         asset_output.mkdir(exist_ok=True)
@@ -2290,7 +2351,27 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                                 plot_file = asset_output / f'{pn["id"]}-plot.png'
                                 full_png.crop(crop_box).save(plot_file)
                                 plot_images[pn['id']] = (plot_file, (pnx + 1.0, pny + hdr_h, pnw - 2.0, pnh - hdr_h - 1.0))
-                    write_drawio(spec, report, target, icon_paths, color, node_outlines=node_outlines, plot_images=plot_images)
+                            for sn in specimen_nodes:
+                                _, _, (ix0, iy0, ix1, iy1), has_overlays = placed_specimens[sn['id']]
+                                if has_overlays:
+                                    snx, sny, snw, snh = sn['box']
+                                    hdr_h = sn.get('title_height_pt', min(18.0, 0.22 * snh))
+                                    dtl_h = sn.get('detail_height_pt', min(16.0, 0.20 * snh)) if sn.get('detail') else 0.0
+                                    vx0, vy0, vw0, vh0 = snx + 2.5, sny + hdr_h + 1.0, snw - 5.0, snh - hdr_h - dtl_h - 2.5
+                                    crop_box = (
+                                        max(0, int(round(vx0 * px_scale))),
+                                        max(0, int(round(vy0 * px_scale))),
+                                        min(full_png.width, int(round((vx0 + vw0) * px_scale))),
+                                        min(full_png.height, int(round((vy0 + vh0) * px_scale))),
+                                    )
+                                    sp_file = asset_output / f'{sn["id"]}-specimen.png'
+                                    full_png.crop(crop_box).save(sp_file)
+                                    specimen_images[sn['id']] = (sp_file, (vx0, vy0, vw0, vh0))
+                                else:
+                                    sp_file = asset_output / f'{sn["id"]}.png'
+                                    specimen_images[sn['id']] = (sp_file, (ix0, iy0, ix1 - ix0, iy1 - iy0))
+                    write_drawio(spec, report, target, icon_paths, color, node_outlines=node_outlines,
+                                 plot_images=plot_images, specimen_images=specimen_images)
                     report['exports'].append(target.name)
                 report['status'] = 'complete'
             else:
@@ -2306,7 +2387,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 for filename, result in report['export_checks'].items():
                     if result['status'] == 'unavailable':
                         report['warnings'].append(f'{filename}: {result["reason"]}')
-                expected_drawio_images = len(report['icons']) + sum(1 for n in spec['nodes'] if n.get('shape') == 'plot_inset')
+                expected_drawio_images = (
+                    len(report['icons'])
+                    + sum(1 for n in spec['nodes'] if n.get('shape') in ('plot_inset', 'specimen'))
+                )
                 if drawio and report['export_checks'][f'{stem}.drawio']['embedded_images'] != expected_drawio_images:
                     raise ValueError('Draw.io image cell count does not match the rendered icons')
         finally:

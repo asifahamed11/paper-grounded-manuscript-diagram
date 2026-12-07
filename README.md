@@ -90,7 +90,7 @@ Inspect 5 peer-reviewed figures first, target ieee-double width, and verify prin
 
 <h2 id="showcase-gallery">Publication Showcase Gallery</h2>
 
-Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our calibrated full **Okabe–Ito** engine (`okabe-ito` colorblind-safe 8-color system, `1.0 pt` crisp role strokes, rounded `5.0 pt` corners across semantic silhouettes including `token_strip` and proportional `document`, selective bold typography, `>= 12:1` text contrast, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
+Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our calibrated **9-color Okabe–Ito Color Universal Design (CUD)** engine (`okabe-ito` — chromatic hues plus crisp neutral **White `#FFFFFF`** and Ink, `1.0 pt` role strokes, rounded `5.0 pt` corners across method silhouettes including `token_strip` and proportional `document` with sharp `0 pt` boundaries for `specimen` images, selective bold typography, `>= 12:1` text contrast, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
 
 <p align="center">
   <a href="assets/readme/showcase-transformer.png">
@@ -142,10 +142,10 @@ Every figure below was freshly rendered from reproducible JSON specifications in
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>25 Native Shapes &amp; 5 Specialized Layout Modes</h3>
+      <h3>26 Native Shapes &amp; 5 Specialized Layout Modes</h3>
       <ul>
         <li><strong>Neural &amp; Tensor Architectures:</strong> <code>cuboid</code>, <code>pyramid</code>, <code>token_strip</code>, <code>layer</code>, <code>tensor</code>, <code>grid</code>, <code>operator</code> (with optional <code>+</code>/<code>-</code> quadrants)</li>
-        <li><strong>Workflow, Software &amp; Domain Roles:</strong> <code>process</code>, <code>data</code>, <code>input</code>, <code>decision</code>, <code>terminator</code>, <code>document</code>, <code>external</code>, <code>state</code>, <code>event</code>, <code>compartment</code>, <code>latent</code>, <code>lifeline</code>, <code>activation</code>, <code>timeline_bar</code>, <code>membrane</code>, <code>plot_inset</code></li>
+        <li><strong>Workflow, Imaging &amp; Domain Roles:</strong> <code>process</code>, <code>data</code>, <code>input</code>, <code>decision</code>, <code>terminator</code>, <code>document</code>, <code>external</code>, <code>state</code>, <code>event</code>, <code>compartment</code>, <code>latent</code>, <code>lifeline</code>, <code>activation</code>, <code>timeline_bar</code>, <code>membrane</code>, <code>plot_inset</code>, <code>specimen</code> (sharp-framed local dataset, Grad-CAM &amp; prediction images with <code>scale_bar</code>, <code>roi_box</code> &amp; uniform <code>colorbar</code>)</li>
         <li><strong>Hierarchy &amp; Auto Modes:</strong> <code>group</code>, <code>header</code>, plus <code>plan_diagram.py --mode sequence|erd|timeline|venn|mindmap</code> (incl. SQL DDL parsing) and 13 UML/Crow's Foot/T-bar markers</li>
       </ul>
     </td>
@@ -162,7 +162,7 @@ Every figure below was freshly rendered from reproducible JSON specifications in
     <td width="50%" valign="top">
       <h3>Four Editorial &amp; Scientific Themes + ImageGen Icons</h3>
       <ul>
-        <li><strong>Colorblind-Safe Okabe–Ito Default + Editorial Themes:</strong> <code>okabe-ito</code> *(default: complete 8-color WCAG-verified Okabe–Ito fills &amp; strokes across Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green `#009E73`, Orange `#E69F00`, Vermillion `#D55E00`, Reddish Purple `#CC79A7`, Yellow `#F0E442`, and obsidian ink)* plus <code>tol-muted</code>, <code>nature-editorial</code>, and <code>print-mono</code> — all flat vectors with softly rounded corners</li>
+        <li><strong>Colorblind-Safe 9-Color Okabe–Ito CUD Default + Editorial Themes:</strong> <code>okabe-ito</code> *(default: WCAG-verified Okabe–Ito fills &amp; strokes across Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green `#009E73`, Orange `#E69F00`, Vermillion `#D55E00`, Reddish Purple `#CC79A7`, Yellow `#F0E442`, Obsidian/Black, and CUD neutral **White `#FFFFFF`**)* plus <code>tol-muted</code>, <code>nature-editorial</code>, and <code>print-mono</code></li>
         <li><strong>ImageGen Custom Icons + 60 Built-In Vector Icons + Bioicons CC-0:</strong> Generate bespoke flat symbols via ImageGen + <code>prepare_icon.py</code>, attach 60 pure-vector built-in icons (<code>--list-icons</code> covering Bio, Chem, Circuits &amp; ML), fetch CC-0/MIT/BSD SVGs with <code>fetch_bioicons.py</code>, or generate RDKit molecular SVGs</li>
         <li><strong>Optional Legends Only:</strong> Legends stay omitted by default unless you explicitly ask to include a legend</li>
       </ul>
@@ -250,7 +250,8 @@ paper-grounded-manuscript-diagram/
 │   ├── extract_pdf_figures.py     # PyMuPDF page rendering & caption indexing
 │   ├── build_contact_sheet.py     # Labeled figure thumbnail sheet for visual review
 │   ├── figure_review.py           # Strict contract, source-ref, design-review & shape checks
-│   ├── node_shapes.py             # 25 native shapes + compressed Draw.io stencil encoder
+│   ├── node_shapes.py             # 26 native shapes + compressed Draw.io stencil encoder
+│   ├── specimen_panels.py         # Framed opaque specimen images, scale bars, ROI & colorbars
 │   ├── edge_markers.py            # 13 semantic markers (UML, Crow's Foot, T-bar) & curved Bezier routes
 │   ├── plot_insets.py             # Pure-vector inset plots (bar, curve, heatmap, gradient) & axes helper
 │   ├── domain_layouts.py          # Deterministic sequence, SQL ERD, timeline, Venn & mindmap builders
@@ -279,6 +280,7 @@ paper-grounded-manuscript-diagram/
   [Skill Instructions](SKILL.md) &middot;
   [Design System](references/design-system.md) &middot;
   [Shape Selection Guide](references/scientific-shapes.md) &middot;
+  [Specimen Images Guide](references/specimen-images.md) &middot;
   [Domain Diagram Recipes](references/domain-diagram-recipes.md) &middot;
   [Paper Research Protocol](references/paper-research-protocol.md) &middot;
   [Method-to-Figure Guide](references/method-to-figure.md) &middot;
