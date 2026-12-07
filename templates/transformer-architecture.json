@@ -1,6 +1,6 @@
 {
   "title": "Vision-Transformer Multi-Scale Feature Architecture",
-  "description": "Explicit IEEE double-column architecture using the nature-editorial palette and smoothly rounded domain silhouettes: cuboid 3D volume, stacked tensor embedding, rounded neural layers, operator sum, residual skip, and rounded pyramid decoder.",
+  "description": "Explicit IEEE double-column architecture using the full colorblind-safe Okabe-Ito palette and smoothly rounded domain silhouettes: Sky Blue cuboid volume, Blue stacked tensor, Orange attention, Reddish-Purple MLP, Yellow sum junction, and Bluish-Green pyramid decoder.",
   "canvas": {
     "width_pt": 515.0,
     "height_pt": 146.0,
@@ -10,14 +10,14 @@
     "math": true
   },
   "style": {
-    "theme": "nature-editorial",
+    "theme": "okabe-ito",
     "corner_radius_pt": 5.0,
-    "line_width_pt": 0.75,
-    "connector_width_pt": 1.15,
+    "line_width_pt": 1.0,
+    "connector_width_pt": 1.25,
     "arrow_scale": 7.0,
     "shadow": false,
     "crossing_jump": true,
-    "detail_color": "#475569",
+    "detail_color": "#1E293B",
     "detail_font_pt": 8.0,
     "title_detail_gap_pt": 2.2
   },
@@ -36,6 +36,8 @@
       "box": [8, 38, 86, 54],
       "label": "Input Volume",
       "detail": "\\( H \\times W \\times C \\)",
+      "fill": "#C4E8FC",
+      "stroke_color": "#0072B2",
       "math": true,
       "source_refs": ["vit-decoder"]
     },
@@ -45,6 +47,8 @@
       "box": [112, 38, 94, 52],
       "label": "Patch Tensor",
       "detail": "\\( N \\times d \\) tokens",
+      "fill": "#BCE0F2",
+      "stroke_color": "#0072B2",
       "math": true,
       "source_refs": ["vit-decoder"]
     },
@@ -54,7 +58,8 @@
       "box": [222, 8, 118, 108],
       "label": "Transformer Block",
       "label_height_pt": 22,
-      "container_fill": "#F8FAFC",
+      "container_fill": "#F0F7FC",
+      "stroke_color": "#0072B2",
       "border_style": "dashed"
     },
     {
@@ -63,6 +68,8 @@
       "box": [230, 34, 102, 34],
       "label": "Multi-Head Attn",
       "detail": "8 heads, LN",
+      "fill": "#F7D994",
+      "stroke_color": "#D55E00",
       "source_refs": ["vit-decoder"]
     },
     {
@@ -71,6 +78,8 @@
       "box": [230, 76, 102, 32],
       "label": "Feed-Forward",
       "detail": "GELU MLP",
+      "fill": "#EED0E0",
+      "stroke_color": "#B25287",
       "source_refs": ["vit-decoder"]
     },
     {
@@ -78,6 +87,8 @@
       "shape": "operator",
       "box": [356, 51, 28, 28],
       "label": "+",
+      "fill": "#FAF082",
+      "stroke_color": "#D55E00",
       "padding_pt": 2,
       "source_refs": ["vit-decoder"]
     },
@@ -87,8 +98,8 @@
       "box": [400, 40, 107, 50],
       "label": "Decoder Head",
       "detail": "Multi-scale logits",
-      "fill": "#EDF5F2",
-      "stroke_color": "#246A59",
+      "fill": "#B3E6D8",
+      "stroke_color": "#009E73",
       "source_refs": ["vit-decoder"]
     }
   ],
@@ -127,7 +138,7 @@
       "to": "fuse-op",
       "points": [[154, 90], [154, 130], [370, 130], [370, 79]],
       "style": "dashed",
-      "color": "#2B5B84",
+      "color": "#0072B2",
       "label": "Residual skip",
       "meaning": "Identity skip connection from patch tensor to fusion sum",
       "source_refs": ["vit-decoder"]

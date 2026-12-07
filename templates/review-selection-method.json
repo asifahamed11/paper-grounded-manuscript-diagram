@@ -55,8 +55,8 @@
       "lane": "selection",
       "label": "Screen records",
       "detail": "Review titles and abstracts",
-      "fill": "#EEF4F9",
-      "stroke_color": "#2B5B84",
+      "fill": "#BCE0F2",
+      "stroke_color": "#0072B2",
       "source_refs": [
         "prisma-reporting"
       ],
@@ -70,16 +70,16 @@
       "source_refs": [
         "prisma-selection"
       ],
-      "fill": "#FFFFFF",
-      "stroke_color": "#64748B",
+      "fill": "#C4E8FC",
+      "stroke_color": "#0072B2",
       "text_color": "#0F172A"
     },
     {
       "id": "screen-out",
       "lane": "recorded exits",
       "label": "Excluded at screening",
-      "fill": "#F8EFF0",
-      "stroke_color": "#934054",
+      "fill": "#F5CEB2",
+      "stroke_color": "#D55E00",
       "source_refs": [
         "prisma-selection"
       ],
@@ -90,8 +90,8 @@
       "lane": "selection",
       "shape": "decision",
       "label": "Eligible?",
-      "fill": "#FBF5EC",
-      "stroke_color": "#9C6126",
+      "fill": "#F7D994",
+      "stroke_color": "#D55E00",
       "source_refs": [
         "prisma-selection"
       ],
@@ -101,8 +101,8 @@
       "id": "unavailable",
       "lane": "recorded exits",
       "label": "Reports not retrieved",
-      "fill": "#F8EFF0",
-      "stroke_color": "#934054",
+      "fill": "#F5CEB2",
+      "stroke_color": "#D55E00",
       "source_refs": [
         "prisma-selection"
       ],
@@ -114,11 +114,11 @@
       "shape": "terminator",
       "label": "Include studies",
       "detail": "Record associated reports",
-      "fill": "#EDF5F2",
+      "fill": "#B3E6D8",
       "source_refs": [
         "prisma-selection"
       ],
-      "stroke_color": "#246A59",
+      "stroke_color": "#009E73",
       "text_color": "#0F172A"
     },
     {
@@ -126,8 +126,8 @@
       "lane": "recorded exits",
       "label": "Exclude reports",
       "detail": "Document reasons",
-      "fill": "#F8EFF0",
-      "stroke_color": "#934054",
+      "fill": "#F5CEB2",
+      "stroke_color": "#D55E00",
       "source_refs": [
         "prisma-reporting"
       ],
@@ -188,9 +188,11 @@
     }
   ],
   "style": {
-    "theme": "nature-editorial",
-    "line_width_pt": 0.75,
+    "theme": "okabe-ito",
+    "line_width_pt": 1.0,
+    "connector_width_pt": 1.25,
     "corner_radius_pt": 5.0,
+    "detail_color": "#1E293B",
     "detail_font_pt": 8.5,
     "title_detail_gap_pt": 2.4,
     "arrow_scale": 7.0,

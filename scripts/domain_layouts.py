@@ -14,14 +14,14 @@ def _copy_base(method: dict) -> dict:
     spec = {
         'title': method['title'],
         'canvas': copy.deepcopy(method.get('canvas', {'width_pt': 515.0, 'font_pt': 9.0, 'min_font_pt': 7.5})),
-        'style': copy.deepcopy(method.get('style', {'theme': 'nature-editorial'})),
+        'style': copy.deepcopy(method.get('style', {'theme': 'okabe-ito'})),
         'nodes': [],
         'edges': [],
         'annotations': [],
         'dividers': [],
     }
     if 'theme' not in spec['style']:
-        spec['style']['theme'] = 'nature-editorial'
+        spec['style']['theme'] = 'okabe-ito'
     for key in ('description', 'sources', 'figure_contract', 'design_review', 'legend', 'icons'):
         if key in method:
             spec[key] = copy.deepcopy(method[key])
@@ -112,14 +112,15 @@ def build_sequence_diagram(method: dict) -> dict:
     canvas['height_pt'] = total_h
 
     p_map: Dict[str, int] = {}
-    role_fills = {'actor': ('#FBF5EC', '#9C6126'), 'database': ('#EEF4F9', '#2B5B84'),
-                  'external': ('#F3F2F8', '#524E7D'), 'component': ('#FFFFFF', '#64748B')}
+    role_fills = {'actor': ('#F7D994', '#D55E00'), 'database': ('#BCE0F2', '#0072B2'),
+                  'external': ('#EED0E0', '#B25287'), 'component': ('#D6EEFA', '#0072B2')}
+    cyc = [('#BCE0F2', '#0072B2'), ('#F7D994', '#D55E00'), ('#B3E6D8', '#009E73'), ('#EED0E0', '#B25287')]
 
     for idx, part in enumerate(participants):
         pid = part['id']
         p_map[pid] = idx
         cx = xs[idx]
-        default_fill, default_stroke = role_fills.get(part.get('kind', 'database'), ('#EEF4F9', '#2B5B84'))
+        default_fill, default_stroke = role_fills.get(part.get('kind', ''), cyc[idx % len(cyc)])
         node = {
             'id': pid,
             'shape': 'lifeline',
@@ -196,8 +197,8 @@ def build_sequence_diagram(method: dict) -> dict:
                 'owner': dst_id,
                 'box': [round(x1 - act_w / 2, 2), round(my - 4.0, 2), act_w, round(act_h, 2)],
                 'label': ' ',
-                'fill': '#EDF5F2' if not is_reply else '#FFFFFF',
-                'stroke_color': '#246A59',
+                'fill': '#B3E6D8' if not is_reply else '#F7D994',
+                'stroke_color': '#009E73' if not is_reply else '#D55E00',
                 'source_refs': msg.get('source_refs', []),
             })
             x1 = x1 - act_w / 2 if x0 < x1 else x1 + act_w / 2
@@ -273,6 +274,7 @@ def build_erd_diagram(method: dict) -> dict:
     rows_n = math.ceil(len(entities) / cols_n)
     row_y = 14.0
     node_lookup: Dict[str, List[float]] = {}
+    erd_hdrs = [('#BCE0F2', '#0072B2'), ('#B3E6D8', '#009E73'), ('#F7D994', '#D55E00'), ('#EED0E0', '#B25287')]
     for r in range(rows_n):
         row_slice = list(range(r * cols_n, min(len(entities), (r + 1) * cols_n)))
         row_h = max(tbl_heights[i] for i in row_slice)
@@ -283,6 +285,7 @@ def build_erd_diagram(method: dict) -> dict:
             h = tbl_heights[idx]
             box = [round(x, 2), round(row_y, 2), round(tbl_w, 2), round(h, 2)]
             node_lookup[eid] = box
+            hfc, hsc = erd_hdrs[idx % len(erd_hdrs)]
             spec['nodes'].append({
                 'id': eid,
                 'shape': 'compartment',
@@ -290,9 +293,9 @@ def build_erd_diagram(method: dict) -> dict:
                 'label': ent.get('name', eid),
                 'sections': [tbl_sections[idx]],
                 'align': 'left',
-                'header_fill': ent.get('header_fill', '#EEF4F9'),
+                'header_fill': ent.get('header_fill', hfc),
                 'fill': ent.get('fill', '#FFFFFF'),
-                'stroke_color': ent.get('stroke_color', '#2B5B84'),
+                'stroke_color': ent.get('stroke_color', hsc),
                 'title_height_pt': 21.0,
                 'padding_pt': 5,
                 'detail_font_pt': float(canvas.get('min_font_pt', 7.5)),
@@ -383,7 +386,7 @@ def build_timeline_diagram(method: dict) -> dict:
     tracks = list(dict.fromkeys([p.get('track', 'Phase') for p in phases])) or ['Schedule']
     row_h = 34.0
     top_y = 44.0 if milestones else 16.0
-    palette = [('#EEF4F9', '#2B5B84'), ('#EDF5F2', '#246A59'), ('#FBF5EC', '#9C6126'), ('#F3F2F8', '#524E7D')]
+    palette = [('#BCE0F2', '#0072B2'), ('#B3E6D8', '#009E73'), ('#F7D994', '#D55E00'), ('#EED0E0', '#B25287')]
 
     for m_idx, ms in enumerate(milestones):
         mx = map_x(float(ms['time']))
@@ -393,8 +396,8 @@ def build_timeline_diagram(method: dict) -> dict:
             'shape': 'event',
             'box': [round(max(plot_x0 - mw / 2, min(width - mw - 6, mx - mw / 2)), 2), 10.0, round(mw, 2), 26.0],
             'label': ms['label'],
-            'fill': ms.get('fill', '#FBF5EC'),
-            'stroke_color': ms.get('stroke_color', '#9C6126'),
+            'fill': ms.get('fill', '#FAF082'),
+            'stroke_color': ms.get('stroke_color', '#D55E00'),
             'bold': True,
             'font_pt': max(float(canvas.get('min_font_pt', 7.5)), float(canvas.get('font_pt', 9)) - 1.2),
             'source_refs': ms.get('source_refs', []),
@@ -464,7 +467,7 @@ def build_venn_diagram(method: dict) -> dict:
     height = float(canvas.get('height_pt', 260.0 if len(sets) == 3 else 210.0))
     canvas['width_pt'] = width
     canvas['height_pt'] = height
-    palette = [('#EEF4F9', '#2B5B84'), ('#EDF5F2', '#246A59'), ('#FBF5EC', '#9C6126')]
+    palette = [('#56B4E9', '#0072B2'), ('#009E73', '#009E73'), ('#E69F00', '#D55E00')]
 
     if len(sets) == 2:
         d = min(width * 0.42, height * 0.68, 145.0)
@@ -523,7 +526,8 @@ def build_mindmap_diagram(method: dict) -> dict:
     spec = _copy_base(method)
     canvas = spec['canvas']
     width = float(canvas.get('width_pt', 515.0))
-    palette = [('#EEF4F9', '#2B5B84'), ('#EDF5F2', '#246A59'), ('#FBF5EC', '#9C6126'), ('#F3F2F8', '#524E7D')]
+    palette = [('#BCE0F2', '#0072B2'), ('#B3E6D8', '#009E73'), ('#F7D994', '#D55E00'), ('#EED0E0', '#B25287')]
+    leaf_tints = ['#EDF7FC', '#EAF7F3', '#FDF3DE', '#F9EEF4']
 
     left_b = [b for i, b in enumerate(branches) if (b.get('side') == 'left') or ('side' not in b and i % 2 == 1)]
     right_b = [b for i, b in enumerate(branches) if (b.get('side') == 'right') or ('side' not in b and i % 2 == 0)]
@@ -554,16 +558,18 @@ def build_mindmap_diagram(method: dict) -> dict:
         'box': [round(rx, 2), round(ry, 2), rw, rh],
         'label': root['label'],
         'bold': True,
-        'fill': root.get('fill', '#EEF4F9'),
-        'stroke_color': root.get('stroke_color', '#2B5B84'),
+        'fill': root.get('fill', '#FAF082'),
+        'stroke_color': root.get('stroke_color', '#D55E00'),
         'source_refs': root.get('source_refs', []),
     })
 
-    def place_side(side_branches, direction: int):
+    def place_side(side_branches, direction: int, offset_color: int = 0):
         total_units = sum(max(1, len(b.get('children', []))) for b in side_branches)
         cur_y = (height - total_units * row_step) / 2 + 4.0
         for b_idx, br in enumerate(side_branches):
-            fc, sc = palette[b_idx % len(palette)]
+            ci = (b_idx + offset_color) % len(palette)
+            fc, sc = palette[ci]
+            lfc = leaf_tints[ci]
             children = br.get('children', [])
             span_units = max(1, len(children))
             b_mid_y = cur_y + (span_units * row_step) / 2 - 14.0
@@ -603,7 +609,7 @@ def build_mindmap_diagram(method: dict) -> dict:
                     'shape': 'process',
                     'box': [round(cx, 2), round(cy, 2), cw, ch_h],
                     'label': ch_obj['label'],
-                    'fill': '#FFFFFF',
+                    'fill': ch_obj.get('fill', lfc),
                     'stroke_color': sc,
                     'font_pt': float(canvas.get('min_font_pt', 7.5)),
                     'source_refs': ch_obj.get('source_refs', br.get('source_refs', [])),
@@ -622,9 +628,9 @@ def build_mindmap_diagram(method: dict) -> dict:
             cur_y += span_units * row_step
 
     if right_b:
-        place_side(right_b, 1)
+        place_side(right_b, 1, 0)
     if left_b:
-        place_side(left_b, -1)
+        place_side(left_b, -1, 1)
     return spec
 
 

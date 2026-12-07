@@ -9,13 +9,13 @@
     "min_font_pt": 8.0
   },
   "style": {
-    "theme": "nature-editorial",
+    "theme": "okabe-ito",
     "corner_radius_pt": 5.0,
-    "line_width_pt": 0.75,
-    "connector_width_pt": 1.15,
+    "line_width_pt": 1.0,
+    "connector_width_pt": 1.25,
     "arrow_scale": 7.0,
     "shadow": false,
-    "detail_color": "#475569",
+    "detail_color": "#1E293B",
     "detail_font_pt": 8.0,
     "title_detail_gap_pt": 2.0
   },
@@ -34,7 +34,8 @@
       "box": [4, 4, 244, 162],
       "label": "Evidence & Paper Precedents",
       "label_height_pt": 22,
-      "container_fill": "#F8FAFC",
+      "container_fill": "#F0F7FC",
+      "stroke_color": "#0072B2",
       "border_style": "dashed"
     },
     {
@@ -43,8 +44,8 @@
       "box": [12, 30, 108, 50],
       "label": "1. Scope & Contract",
       "detail": "Manuscript, code\n& target width",
-      "fill": "#EEF4FA",
-      "stroke_color": "#2B5B84",
+      "fill": "#BCE0F2",
+      "stroke_color": "#0072B2",
       "source_refs": ["skill-spec"]
     },
     {
@@ -53,8 +54,8 @@
       "box": [12, 102, 108, 52],
       "label": "2. Paper Review",
       "detail": "5 published figures\n& shape inventory",
-      "fill": "#FBF5EC",
-      "stroke_color": "#9C6126",
+      "fill": "#C4E8FC",
+      "stroke_color": "#0072B2",
       "source_refs": ["skill-spec"]
     },
     {
@@ -63,8 +64,8 @@
       "box": [138, 64, 102, 54],
       "label": "3. Concept Art",
       "detail": "Whole composition\n& ImageGen icons",
-      "fill": "#FBF5EC",
-      "stroke_color": "#9C6126",
+      "fill": "#F7D994",
+      "stroke_color": "#D55E00",
       "source_refs": ["skill-spec"]
     },
     {
@@ -73,7 +74,8 @@
       "box": [262, 4, 134, 162],
       "label": "Stage 4 · Layout Gate",
       "label_height_pt": 22,
-      "container_fill": "#F8FAFC",
+      "container_fill": "#FDF7EB",
+      "stroke_color": "#D55E00",
       "border_style": "dashed"
     },
     {
@@ -82,6 +84,8 @@
       "box": [270, 30, 118, 50],
       "label": "4a. JSON / Draw.io",
       "detail": "Workflows, PRISMA\n& modular panels",
+      "fill": "#FAF082",
+      "stroke_color": "#D55E00",
       "source_refs": ["skill-spec"]
     },
     {
@@ -90,6 +94,8 @@
       "box": [270, 102, 118, 52],
       "label": "4b. Custom Vector",
       "detail": "Curved arcs, braces\n& embedded plots",
+      "fill": "#EED0E0",
+      "stroke_color": "#B25287",
       "source_refs": ["skill-spec"]
     },
     {
@@ -98,8 +104,8 @@
       "box": [414, 56, 97, 64],
       "label": "5. Print QA",
       "detail": "SVG, PDF, PNG\n& Draw.io verify",
-      "fill": "#EDF5F2",
-      "stroke_color": "#246A59",
+      "fill": "#B3E6D8",
+      "stroke_color": "#009E73",
       "source_refs": ["skill-spec"]
     }
   ],
@@ -131,7 +137,7 @@
       "to": "stage4b",
       "points": [[240, 102], [254, 102], [254, 128], [270, 128]],
       "style": "dashed",
-      "color": "#2B5B84",
+      "color": "#B25287",
       "meaning": "Custom Matplotlib/SVG path when curved geometry exceeds orthogonal JSON",
       "source_refs": ["skill-spec"]
     },
@@ -148,7 +154,7 @@
       "to": "stage5",
       "points": [[388, 128], [400, 128], [400, 99], [414, 99]],
       "style": "dashed",
-      "color": "#2B5B84",
+      "color": "#B25287",
       "meaning": "Custom vector artifacts also undergo visual and print-size inspection",
       "source_refs": ["skill-spec"]
     }

@@ -19,11 +19,11 @@
         24
       ],
       "label": "A  Retrospective modelling",
-      "fill": "#EEF4F9",
-      "text_color": "#0F172A",
+      "fill": "#0072B2",
+      "text_color": "#FFFFFF",
       "font_pt": 10,
       "bold": true,
-      "stroke_color": "#2B5B84",
+      "stroke_color": "#0072B2",
       "align": "left",
       "padding_pt": 5
     },
@@ -37,10 +37,10 @@
         24
       ],
       "label": "B  Prospective follow-up",
-      "fill": "#FBF5EC",
+      "fill": "#E69F00",
       "font_pt": 10,
       "bold": true,
-      "stroke_color": "#9C6126",
+      "stroke_color": "#D55E00",
       "text_color": "#0F172A",
       "align": "left",
       "padding_pt": 5
@@ -55,9 +55,9 @@
         46
       ],
       "label": "Observed records",
-      "fill": "#EEF4F9",
+      "fill": "#BCE0F2",
       "detail": "Source dates and definitions",
-      "stroke_color": "#2B5B84",
+      "stroke_color": "#0072B2",
       "text_color": "#0F172A"
     },
     {
@@ -70,9 +70,9 @@
         46
       ],
       "label": "Predictor histories",
-      "fill": "#EEF4F9",
+      "fill": "#BCE0F2",
       "detail": "Matched place and time",
-      "stroke_color": "#2B5B84",
+      "stroke_color": "#0072B2",
       "text_color": "#0F172A"
     },
     {
@@ -86,8 +86,8 @@
       "label": "Qualify and align records",
       "detail": "Check dates and non-reporting",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#0072B2",
+      "fill": "#D6EEFA"
     },
     {
       "id": "training",
@@ -103,9 +103,9 @@
       "bold": true,
       "label_height_pt": 24,
       "text_color": "#0F172A",
-      "container_fill": "#F8FAFC",
+      "container_fill": "#F0F7FC",
       "border_style": "dashed",
-      "stroke_color": "#94A3B8"
+      "stroke_color": "#0072B2"
     },
     {
       "id": "reference",
@@ -117,8 +117,8 @@
       ],
       "label": "Reference model",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#0072B2",
+      "fill": "#C4E8FC"
     },
     {
       "id": "candidate",
@@ -130,8 +130,8 @@
       ],
       "label": "Candidate model",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#D55E00",
+      "fill": "#FAF082"
     },
     {
       "id": "evaluate",
@@ -144,8 +144,8 @@
       "label": "Held-out temporal evaluation",
       "detail": "Same dates and scoring rules",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#0072B2",
+      "fill": "#BCE0F2"
     },
     {
       "id": "recruit",
@@ -158,8 +158,8 @@
       "label": "Ethics and recruitment",
       "detail": "Consent and eligibility",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#D55E00",
+      "fill": "#F7D994"
     },
     {
       "id": "baseline",
@@ -172,8 +172,8 @@
       "label": "Baseline",
       "detail": "First assessment",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#D55E00",
+      "fill": "#F7D994"
     },
     {
       "id": "followup",
@@ -186,8 +186,8 @@
       "label": "Follow-up",
       "detail": "Repeat assessment",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#D55E00",
+      "fill": "#FAF082"
     },
     {
       "id": "change",
@@ -200,8 +200,8 @@
       "label": "Within-participant change",
       "detail": "Record attrition and missingness",
       "text_color": "#0F172A",
-      "stroke_color": "#64748B",
-      "fill": "#FFFFFF"
+      "stroke_color": "#D55E00",
+      "fill": "#F5CEB2"
     },
     {
       "id": "context",
@@ -213,9 +213,9 @@
         38
       ],
       "label": "Separate context interviews",
-      "fill": "#F3F2F8",
+      "fill": "#EED0E0",
       "detail": "Implementation requirements",
-      "stroke_color": "#524E7D",
+      "stroke_color": "#B25287",
       "text_color": "#0F172A"
     },
     {
@@ -228,10 +228,10 @@
         30
       ],
       "label": "Joint interpretation and research outputs",
-      "fill": "#EDF5F2",
+      "fill": "#B3E6D8",
       "bold": true,
       "font_pt": 10,
-      "stroke_color": "#246A59",
+      "stroke_color": "#009E73",
       "text_color": "#0F172A"
     }
   ],
@@ -446,16 +446,16 @@
     }
   ],
   "style": {
-    "theme": "nature-editorial",
-    "stroke_color": "#64748B",
-    "connector_color": "#334155",
-    "line_width_pt": 0.75,
-    "connector_width_pt": 1.15,
+    "theme": "okabe-ito",
+    "stroke_color": "#0072B2",
+    "connector_color": "#1E293B",
+    "line_width_pt": 1.0,
+    "connector_width_pt": 1.25,
     "corner_radius_pt": 5.0,
     "connector_radius_pt": 5,
     "arrow_scale": 7.0,
     "shadow": false,
-    "detail_color": "#475569",
+    "detail_color": "#1E293B",
     "detail_font_pt": 8.5,
     "title_detail_gap_pt": 2.4
   }

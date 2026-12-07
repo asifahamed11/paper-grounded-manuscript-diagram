@@ -57,7 +57,7 @@ class VisualEngineTests(unittest.TestCase):
             text_c = renderer.color(theme['text_color'])
             detail_c = renderer.color(theme['detail_color'])
             header_tc = renderer.color(theme['header_text_color'])
-            for role, hex_fill in theme['fills'].items():
+            for role, hex_fill in {**theme['fills'], **theme.get('shape_fills', {})}.items():
                 bg_c = renderer.color(hex_fill)
                 if role == 'header':
                     ratio = renderer.contrast(header_tc, bg_c)

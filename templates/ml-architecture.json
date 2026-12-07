@@ -10,14 +10,14 @@
     "math": true
   },
   "style": {
-    "theme": "nature-editorial",
+    "theme": "okabe-ito",
     "corner_radius_pt": 5.0,
-    "line_width_pt": 0.75,
-    "connector_width_pt": 1.15,
+    "line_width_pt": 1.0,
+    "connector_width_pt": 1.25,
     "arrow_scale": 7.0,
     "shadow": false,
     "crossing_jump": true,
-    "detail_color": "#475569",
+    "detail_color": "#1E293B",
     "detail_font_pt": 8.0,
     "title_detail_gap_pt": 2.2
   },
@@ -36,6 +36,8 @@
       "box": [10, 42, 102, 54],
       "label": "Training Corpus",
       "detail": "Tokens \\( \\mathbf{x}_i \\in \\mathbb{R}^{d_0} \\)",
+      "fill": "#BCE0F2",
+      "stroke_color": "#0072B2",
       "math": true,
       "source_refs": ["pipeline-arch"]
     },
@@ -45,8 +47,8 @@
       "box": [10, 165, 102, 44],
       "label": "Held-Out Test",
       "detail": "Zero-leakage split",
-      "fill": "#F6F0F5",
-      "stroke_color": "#7A4971",
+      "fill": "#EED0E0",
+      "stroke_color": "#B25287",
       "source_refs": ["pipeline-arch"]
     },
     {
@@ -55,7 +57,8 @@
       "box": [130, 10, 128, 144],
       "label": "Backbone Encoder",
       "label_height_pt": 24,
-      "container_fill": "#F8FAFC",
+      "container_fill": "#F0F7FC",
+      "stroke_color": "#0072B2",
       "border_style": "dashed"
     },
     {
@@ -64,6 +67,8 @@
       "box": [138, 40, 112, 48],
       "label": "Token Projection",
       "detail": "\\( \\mathbf{h} = f_\\theta(\\mathbf{x}) \\in \\mathbb{R}^d \\)",
+      "fill": "#C4E8FC",
+      "stroke_color": "#0072B2",
       "math": true,
       "source_refs": ["pipeline-arch"]
     },
@@ -73,6 +78,8 @@
       "box": [138, 98, 112, 46],
       "label": "Self-Attention",
       "detail": "Residual LayerNorm",
+      "fill": "#F7D994",
+      "stroke_color": "#D55E00",
       "source_refs": ["pipeline-arch"]
     },
     {
@@ -81,7 +88,8 @@
       "box": [276, 10, 130, 144],
       "label": "Objective & Calibration",
       "label_height_pt": 24,
-      "container_fill": "#F8FAFC",
+      "container_fill": "#F2F9F6",
+      "stroke_color": "#009E73",
       "border_style": "dashed"
     },
     {
@@ -91,8 +99,8 @@
       "label": "Joint Loss",
       "detail": "\\( \\mathcal{L}_{\\text{CE}} + \\lambda \\mathcal{L}_{\\text{cal}} \\)",
       "math": true,
-      "fill": "#FBF5EC",
-      "stroke_color": "#9C6126",
+      "fill": "#F5CEB2",
+      "stroke_color": "#D55E00",
       "source_refs": ["pipeline-arch"]
     },
     {
@@ -102,8 +110,8 @@
       "label": "Temp. Scaling",
       "detail": "\\( \\hat{p}_i = \\sigma(z_i / T^*) \\)",
       "math": true,
-      "fill": "#EDF5F2",
-      "stroke_color": "#246A59",
+      "fill": "#FAF082",
+      "stroke_color": "#D55E00",
       "source_refs": ["pipeline-arch"]
     },
     {
@@ -112,6 +120,8 @@
       "box": [422, 80, 83, 52],
       "label": "Evaluate",
       "detail": "AUROC & ECE",
+      "fill": "#B3E6D8",
+      "stroke_color": "#009E73",
       "source_refs": ["pipeline-arch"]
     }
   ],
@@ -157,7 +167,7 @@
       "to": "attn",
       "points": [[341, 144], [341, 172], [194, 172], [194, 144]],
       "style": "dashed",
-      "color": "#246A59",
+      "color": "#009E73",
       "label": "Val. calibration T*",
       "meaning": "Validation temperature feedback to backbone representation",
       "source_refs": ["pipeline-arch"]
@@ -168,7 +178,7 @@
       "to": "eval",
       "points": [[112, 190], [463, 190], [463, 132]],
       "style": "dashed",
-      "color": "#7A4971",
+      "color": "#B25287",
       "label": "Leakage-free test path (eval only)",
       "meaning": "Held-out evaluation split bypasses training and tuning",
       "source_refs": ["pipeline-arch"]

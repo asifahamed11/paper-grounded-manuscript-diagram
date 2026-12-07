@@ -61,11 +61,11 @@ def _lerp_color(c0: Tuple[float, float, float], c1: Tuple[float, float, float], 
     return tuple(c0[i] + (c1[i] - c0[i]) * t for i in range(3))
 
 
-def apply_editorial_axes(ax, *, font_pt: float = 8.0, theme_name: str = 'nature-editorial',
+def apply_editorial_axes(ax, *, font_pt: float = 8.0, theme_name: str = 'okabe-ito',
                          grid_y: bool = False) -> None:
     """Apply despined publication-grade styling to any Matplotlib Axes."""
-    theme = THEMES.get(theme_name, THEMES['nature-editorial'])
-    spine_color = theme['strokes'].get('process', '#64748B')
+    theme = THEMES.get(theme_name, THEMES['okabe-ito'])
+    spine_color = theme['strokes'].get('process', '#0072B2')
     ink = theme['text_color']
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
@@ -110,8 +110,8 @@ def render_plot_inset(fig, canvas_width: float, canvas_height: float,
     sub_ax = fig.add_axes([fx, fy, fw, fh], facecolor='none')
     sub_ax.set_zorder(3.5)
 
-    accent = color_resolver(chart.get('color', node.get('stroke_color', '#2B5B84')))
-    secondary = color_resolver(chart.get('secondary_color', '#9C6126'))
+    accent = color_resolver(chart.get('color', node.get('stroke_color', '#0072B2')))
+    secondary = color_resolver(chart.get('secondary_color', '#D55E00'))
     ink = color_resolver(design.get('text_color', '#0F172A'))
     font_pt = float(chart.get('font_pt', 6.5))
 
@@ -139,7 +139,7 @@ def render_plot_inset(fig, canvas_width: float, canvas_height: float,
 
     elif kind == 'line_curve':
         series_list = chart.get('series') or [{'values': chart['values'], 'color': accent}]
-        palette = [accent, secondary, '#246A59', '#524E7D']
+        palette = [accent, secondary, '#009E73', '#B25287', '#E69F00']
         y_min, y_max = float('inf'), float('-inf')
         max_len = 0
         for idx, s in enumerate(series_list):

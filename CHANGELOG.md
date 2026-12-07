@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Upgraded `okabe-ito` to the full 8-color WCAG-verified Okabe–Ito publication system (`shape_fills`/`shape_strokes` + vibrant non-faded chromatic fills with `>= 12:1` text contrast, `>= 3.4:1` border/connector contrast, `1.0 pt` strokes, `1.25 pt` connectors) and set it as default across `plan_diagram.py`, `domain_layouts.py`, `plot_insets.py`, `templates/`, and README showcases (`hero-comparison.png` and `showcase-*.png`).
 - Added `scripts/edge_markers.py` with 13 semantic markers (`hollow_triangle`, `filled_diamond`, `hollow_diamond`, `tbar`, and 6 Crow's Foot ER cardinality heads), `dotted` shafts, quadratic Bezier `curved` arcs with midpoint labels, and exact Draw.io `mxGraph` arrow/curve mapping.
 - Expanded `scripts/node_shapes.py` from 18 to 25 native shapes adding `compartment` (multi-section UML/SysML/ERD tables), `latent` (`fill_alpha` + `overlap_allowed`), `lifeline` (`umlLifeline` trunk), `activation`, `timeline_bar`, `membrane`, and `plot_inset`, plus `+`/`-` `quadrants` on control `operator` junctions.
 - Added `scripts/plot_insets.py` providing pure-vector `bar_track`, `line_curve`, `heatmap`, and `gradient_bar` insets (`0` raster bitmaps in SVG/PDF, raster snapshot export for `.drawio`) plus shared `apply_editorial_axes()` styling.

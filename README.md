@@ -51,7 +51,7 @@ An open [Agent Skills](https://agentskills.io) package and offline Python render
 
 | Prompt Intent | Paper Grounding &amp; Layout Rules | Verified Outputs |
 |---|---|---|
-| *"Draw my transformer / multimodal encoder architecture from `model.py` for an IEEE double-column paper."* | Pairs rules-wise `cuboid`, rounded `tensor`, rounded `layer`, `operator`, and `pyramid` shapes at `515 pt` width using the muted `nature-editorial` palette (`0.75 pt` strokes, `5.0 pt` corners). | `figure.svg`, `figure-outlined.svg`, `figure.pdf`, `figure.eps`, `figure.drawio`, `figure-print-size.png`, `figure-qa.json` |
+| *"Draw my transformer / multimodal encoder architecture from `model.py` for an IEEE double-column paper."* | Pairs rules-wise `cuboid`, rounded `tensor`, rounded `layer`, `operator`, and `pyramid` shapes at `515 pt` width using the full colorblind-safe `okabe-ito` palette (`1.0 pt` strokes, `5.0 pt` corners). | `figure.svg`, `figure-outlined.svg`, `figure.pdf`, `figure.eps`, `figure.drawio`, `figure-print-size.png`, `figure-qa.json` |
 | *"Turn `methods.md` into a 3-panel translational workflow with custom icons."* | Generates custom flat-vector ImageGen icons cleaned via `prepare_icon.py`, aligns Panels A–C cleanly, and omits legends unless requested. | `multi-panel.svg`, `multi-panel.pdf`, `multi-panel.drawio`, verified print preview &amp; geometry receipt |
 | *"Lay out my PRISMA screening criteria without crossing exclusion lines."* | Runs `plan_diagram.py --compare-layouts` across directions, routes decision exits around same-rank peers with `0` overlaps/crossings. | `selection.svg`, `selection-topology.png`, `selection.tiff`, `selection.drawio`, `-source.json` |
 | *"Illustrate a figure needing curved residual arcs, curly braces, or embedded plots/heatmaps."* | Step 4 detects orthogonal-box limits and routes directly to a custom vector SVG / Matplotlib script grounded in the same Figure Contract. | Custom publication SVG / PDF inspected at target print width |
@@ -90,29 +90,29 @@ Inspect 5 peer-reviewed figures first, target ieee-double width, and verify prin
 
 <h2 id="showcase-gallery">Publication Showcase Gallery</h2>
 
-Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our updated engine (`nature-editorial` muted palette, `0.75 pt` hairline strokes, rounded `5.0 pt` corners across semantic silhouettes including `token_strip` and proportional `document`, selective bold typography, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
+Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our calibrated full **Okabe–Ito** engine (`okabe-ito` colorblind-safe 8-color system, `1.0 pt` crisp role strokes, rounded `5.0 pt` corners across semantic silhouettes including `token_strip` and proportional `document`, selective bold typography, `>= 12:1` text contrast, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
 
 <p align="center">
   <a href="assets/readme/showcase-transformer.png">
-    <img src="assets/readme/showcase-transformer.png" alt="Vision-Transformer multi-scale feature architecture rendered with cuboid, rounded tensor, rounded layer, operator, and pyramid shapes" width="100%">
+    <img src="assets/readme/showcase-transformer.png" alt="Vision-Transformer multi-scale feature architecture rendered with cuboid, rounded tensor, rounded layer, operator, and pyramid shapes in Okabe-Ito colors" width="100%">
   </a><br>
-  <strong>1. Vision-Transformer Architecture &middot; <code>nature-editorial</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
+  <strong>1. Vision-Transformer Architecture &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
   <sub>Rules-wise <code>cuboid</code> volume slab, rounded <code>tensor</code> embedding stack, rounded neural <code>layer</code>s inside a dashed block, circular <code>+</code> operator, residual skip, and rounded <code>pyramid</code> decoder (<a href="templates/transformer-architecture.json">source JSON</a>).</sub>
 </p>
 
 <p align="center">
   <a href="assets/readme/showcase-architecture.png">
-    <img src="assets/readme/showcase-architecture.png" alt="Horizontal double-column ML training and calibration pipeline rendered with nature-editorial palette and IEEE double-column profile" width="100%">
+    <img src="assets/readme/showcase-architecture.png" alt="Horizontal double-column ML training and calibration pipeline rendered with Okabe-Ito palette and IEEE double-column profile" width="100%">
   </a><br>
-  <strong>2. ML Training &amp; Calibration Pipeline &middot; <code>nature-editorial</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
+  <strong>2. ML Training &amp; Calibration Pipeline &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
   <sub>Stacked rounded <code>tensor</code> corpus, rounded <code>layer</code> modules, Matplotlib mathtext, <code>document</code> test split, validation feedback loop, and leakage-free evaluation path (<a href="templates/ml-architecture.json">source JSON</a>).</sub>
 </p>
 
 <p align="center">
   <a href="assets/readme/showcase-multipanel.png">
-    <img src="assets/readme/showcase-multipanel.png" alt="Three-panel translational biomarker validation pipeline with custom ImageGen icons" width="100%">
+    <img src="assets/readme/showcase-multipanel.png" alt="Three-panel translational biomarker validation pipeline with custom ImageGen icons in Okabe-Ito colors" width="100%">
   </a><br>
-  <strong>3. Three-Panel Translational Biomarker Study &middot; ImageGen Custom Icons &middot; <code>nature-editorial</code></strong><br>
+  <strong>3. Three-Panel Translational Biomarker Study &middot; ImageGen Custom Icons &middot; <code>okabe-ito</code></strong><br>
   <sub>Coordinated Panels A–C featuring bespoke flat-vector icons generated with <strong>ImageGen</strong> and cleanly alpha-cut with <code>prepare_icon.py</code> (<a href="templates/multi-panel-method.json">source JSON</a>).</sub>
 </p>
 
@@ -162,7 +162,7 @@ Every figure below was freshly rendered from reproducible JSON specifications in
     <td width="50%" valign="top">
       <h3>Four Editorial &amp; Scientific Themes + ImageGen Icons</h3>
       <ul>
-        <li><strong>Editorial &amp; Muted Palettes:</strong> <code>nature-editorial</code> *(default: Oxford steel, warm sand, pine sage, dusty plum)* and <code>tol-muted</code> *(Paul Tol colorblind-safe)*, plus <code>okabe-ito</code> and <code>print-mono</code> — all with <code>0.75 pt</code> hairline strokes &amp; softly rounded corners</li>
+        <li><strong>Colorblind-Safe Okabe–Ito Default + Editorial Themes:</strong> <code>okabe-ito</code> *(default: complete 8-color WCAG-verified Okabe–Ito fills &amp; strokes across Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green `#009E73`, Orange `#E69F00`, Vermillion `#D55E00`, Reddish Purple `#CC79A7`, Yellow `#F0E442`, and obsidian ink)* plus <code>tol-muted</code>, <code>nature-editorial</code>, and <code>print-mono</code> — all flat vectors with softly rounded corners</li>
         <li><strong>ImageGen Custom Icons + 60 Built-In Vector Icons + Bioicons CC-0:</strong> Generate bespoke flat symbols via ImageGen + <code>prepare_icon.py</code>, attach 60 pure-vector built-in icons (<code>--list-icons</code> covering Bio, Chem, Circuits &amp; ML), fetch CC-0/MIT/BSD SVGs with <code>fetch_bioicons.py</code>, or generate RDKit molecular SVGs</li>
         <li><strong>Optional Legends Only:</strong> Legends stay omitted by default unless you explicitly ask to include a legend</li>
       </ul>

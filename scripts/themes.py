@@ -18,39 +18,39 @@ THEMES: Dict[str, Dict[str, Any]] = {
         'name': 'nature-editorial',
         'text_color': '#0F172A',
         'header_text_color': '#FFFFFF',
-        'detail_color': '#475569',
+        'detail_color': '#1E293B',
         'detail_font_pt': 8.0,
         'title_detail_gap_pt': 2.2,
-        'connector_color': '#334155',
-        'connector_width_pt': 1.15,
-        'line_width_pt': 0.75,
+        'connector_color': '#1E293B',
+        'connector_width_pt': 1.2,
+        'line_width_pt': 0.9,
         'corner_radius_pt': 5.0,
         'arrow_scale': 7.0,
         'shadow': False,
-        'container_fill': '#F8FAFC',
+        'container_fill': '#F2F6FA',
         'fills': {
-            'process': '#FFFFFF',
-            'data': '#EEF4F9',
-            'input': '#F3F2F8',
-            'decision': '#FBF5EC',
-            'terminator': '#EDF5F2',
+            'process': '#EEF4FA',
+            'data': '#D8E7F5',
+            'input': '#E6E2F3',
+            'decision': '#F8E6CE',
+            'terminator': '#D4EDE4',
             'header': '#1E3A5F',
         },
         'strokes': {
-            'process': '#64748B',
-            'data': '#2B5B84',
+            'process': '#476685',
+            'data': '#1E4E79',
             'input': '#524E7D',
-            'decision': '#9C6126',
-            'terminator': '#246A59',
+            'decision': '#9C5B16',
+            'terminator': '#1C6E58',
             'header': '#1E3A5F',
-            'group': '#94A3B8',
+            'group': '#64748B',
         },
         'accents': {
-            'data': '#2B5B84',
+            'data': '#1E4E79',
             'input': '#524E7D',
-            'decision': '#9C6126',
-            'terminator': '#246A59',
-            'process': '#2B5B84',
+            'decision': '#9C5B16',
+            'terminator': '#1C6E58',
+            'process': '#1E4E79',
         },
     },
     'tol-muted': {
@@ -96,39 +96,66 @@ THEMES: Dict[str, Dict[str, Any]] = {
         'name': 'okabe-ito',
         'text_color': '#0F172A',
         'header_text_color': '#FFFFFF',
-        'detail_color': '#475569',
+        'detail_color': '#1E293B',
         'detail_font_pt': 8.0,
         'title_detail_gap_pt': 2.2,
         'connector_color': '#1E293B',
-        'connector_width_pt': 1.15,
-        'line_width_pt': 0.75,
+        'connector_width_pt': 1.25,
+        'line_width_pt': 1.0,
         'corner_radius_pt': 5.0,
         'arrow_scale': 7.0,
         'shadow': False,
-        'container_fill': '#F8FAFC',
+        'container_fill': '#F0F7FC',
         'fills': {
-            'process': '#FFFFFF',
-            'data': '#EAF4FA',
-            'input': '#F0F8FD',
-            'decision': '#FEF5E6',
-            'terminator': '#E6F5F0',
-            'header': '#0072B2',
+            'process': '#D6EEFA',      # Okabe-Ito Sky Blue 24%
+            'data': '#BCE0F2',         # Okabe-Ito Blue 26%
+            'input': '#EED0E0',        # Okabe-Ito Reddish Purple 35%
+            'decision': '#F7D994',     # Okabe-Ito Orange 38%
+            'terminator': '#B3E6D8',   # Okabe-Ito Bluish Green 30%
+            'header': '#0072B2',       # Canonical Okabe-Ito Blue (5.19:1 vs white)
         },
         'strokes': {
-            'process': '#64748B',
+            'process': '#0072B2',
             'data': '#0072B2',
-            'input': '#0072B2',
-            'decision': '#D55E00',
-            'terminator': '#009E73',
+            'input': '#B25287',        # Reddish Purple high-contrast edge (4.72:1)
+            'decision': '#D55E00',     # Canonical Okabe-Ito Vermillion (3.87:1)
+            'terminator': '#009E73',   # Canonical Okabe-Ito Bluish Green (3.42:1)
             'header': '#0072B2',
-            'group': '#94A3B8',
+            'group': '#0072B2',
+        },
+        'shape_fills': {
+            'input': '#C4E8FC',        # Sky Blue 36%
+            'token_strip': '#C4E8FC',  # Sky Blue 36%
+            'lifeline': '#BCE0F2',     # Blue 26%
+            'operator': '#FAF082',     # Yellow (#F0E442) 62%
+            'document': '#EED0E0',     # Reddish Purple 35%
+            'external': '#EED0E0',     # Reddish Purple 35%
+            'latent': '#EED0E0',       # Reddish Purple 35%
+            'pyramid': '#B3E6D8',      # Bluish Green 30%
+            'membrane': '#F7D994',     # Orange 38%
+            'plot_inset': '#FFFFFF',   # Clean white backing for inset charts
+        },
+        'shape_strokes': {
+            'input': '#0072B2',
+            'token_strip': '#0072B2',
+            'lifeline': '#0072B2',
+            'operator': '#D55E00',
+            'document': '#B25287',
+            'external': '#B25287',
+            'latent': '#B25287',
+            'pyramid': '#009E73',
+            'membrane': '#D55E00',
+            'plot_inset': '#0072B2',
         },
         'accents': {
             'data': '#0072B2',
             'input': '#56B4E9',
             'decision': '#E69F00',
             'terminator': '#009E73',
-            'process': '#0072B2',
+            'process': '#56B4E9',
+            'document': '#CC79A7',
+            'exclusion': '#D55E00',
+            'operator': '#F0E442',
         },
     },
     'print-mono': {
@@ -247,10 +274,18 @@ def apply_theme(spec: dict, theme_override: str | None = None) -> dict:
                     node['text_color'] = theme['text_color']
             else:
                 role = palette_role(shape)
-                if 'fill' not in node and role in theme.get('fills', {}):
-                    node['fill'] = theme['fills'][role]
-                if 'stroke_color' not in node and role in theme.get('strokes', {}):
-                    node['stroke_color'] = theme['strokes'][role]
+                s_fills = theme.get('shape_fills', {})
+                s_strokes = theme.get('shape_strokes', {})
+                if 'fill' not in node:
+                    if shape in s_fills:
+                        node['fill'] = s_fills[shape]
+                    elif role in theme.get('fills', {}):
+                        node['fill'] = theme['fills'][role]
+                if 'stroke_color' not in node:
+                    if shape in s_strokes:
+                        node['stroke_color'] = s_strokes[shape]
+                    elif role in theme.get('strokes', {}):
+                        node['stroke_color'] = theme['strokes'][role]
                 if 'text_color' not in node:
                     if shape == 'header':
                         node['text_color'] = theme.get('header_text_color', '#FFFFFF')

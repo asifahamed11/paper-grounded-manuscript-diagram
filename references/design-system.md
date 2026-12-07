@@ -2,7 +2,7 @@
 
 ## 1. Palette
 
-Use the venue or project palette when specified. Otherwise default to the refined **`nature-editorial`** palette (or **`tol-muted`** for multi-category colorblind-safe contrast), using `okabe-ito` when strict Okabe–Ito primaries are requested or `print-mono` for grayscale proceedings.
+Use the venue or project palette when specified. Otherwise default to the calibrated **full 8-color Okabe–Ito** (`okabe-ito`) colorblind-safe system, using `tol-muted`, `nature-editorial`, or `print-mono` when specifically requested.
 
 ### Okabe–Ito
 
@@ -23,9 +23,9 @@ The two themes set flat defaults. Check the actual text, background and connecto
 
 | Theme | Best For | Role Fills (`process`, `data`, `input`, `decision`, `terminator`) | Text / Detail / Connectors | Card Polish (All `shadow: false`, `arrow_scale: 7.0`) |
 |---|---|---|---|---|
-| `nature-editorial` *(Default)* | Top-journal ML/AI architectures, translational studies, modern editorial figures | `#FFFFFF`, `#EEF4F9`, `#F3F2F8`, `#FBF5EC`, `#EDF5F2` | `#0F172A` / `#475569` / `#334155` | Muted Oxford steel, warm sand, pine sage; `0.75 pt` borders, `5.0 pt` rounded corners |
+| `okabe-ito` *(Recommended Default)* | All publication workflows, ML/AI architectures, biomedical pathways & domain diagrams | `#D6EEFA`, `#BCE0F2`, `#EED0E0` (`#C4E8FC` for `input`/`token_strip`, `#FAF082` Yellow for `operator`), `#F7D994`, `#B3E6D8` | `#0F172A` / `#1E293B` / `#1E293B` | Full 8-color colorblind-safe Okabe–Ito fills & `#0072B2` / `#D55E00` / `#009E73` / `#B25287` strokes (`1.0 pt`), `5.0 pt` rounded corners |
+| `nature-editorial` | Muted Oxford-toned editorial figures when restrained steel/sand/sage is requested | `#EEF4FA`, `#D8E7F5`, `#E6E2F3`, `#F8E6CE`, `#D4EDE4` | `#0F172A` / `#1E293B` / `#1E293B` | Oxford steel, warm sand, pine sage; `0.9 pt` borders, `5.0 pt` rounded corners |
 | `tol-muted` | Colorblind-safe multi-category workflows (Paul Tol Muted standard) | `#FFFFFF`, `#EEF1F9`, `#EDF7F5`, `#FAF7EB`, `#EDF5EF` | `#111827` / `#4B5563` / `#2D3748` | Indigo, teal, olive, forest & wine accents; `0.75 pt` borders, `5.0 pt` rounded corners |
-| `okabe-ito` | Strict Okabe–Ito high-saturation scientific workflows | `#FFFFFF`, `#EAF4FA`, `#F0F8FD`, `#FEF5E6`, `#E6F5F0` | `#0F172A` / `#475569` / `#1E293B` | Flat vector, `0.75 pt` borders, `5.0 pt` rounded corners, Okabe–Ito strokes |
 | `print-mono` | Grayscale & B&W print proceedings | `#FFFFFF`, `#F3F4F6`, `#E5E7EB`, `#F9FAFB`, `#F3F4F6` | `#111827` / `#4B5563` / `#111827` | Grayscale-only, flat vector, `0.75 pt` borders, `4.0 pt` rounded corners |
 
 ### Palette rules
@@ -119,8 +119,8 @@ Avoid:
 ## 8. Human-Crafted Academic Aesthetic (Avoid the AI-Generated Look)
 
 Real top-journal figures (Nature, IEEE, NeurIPS, *Attention Is All You Need*) look human-crafted in Adobe Illustrator, Figma, or LaTeX TikZ. Avoid "AI-generated SaaS card" and "1970s flowchart" tropes:
-1. **Flat, restrained, print-first:** Top-tier figures are flat vector schematics with clean pastel fills, crisp `0.75 pt` borders, smoothly rounded `5.0 pt` corners (`4.0 pt` in `print-mono`), and generous alignment — **NEVER** stack drop shadows + SaaS corner badges + side accent stripes + wireframe UI icons all at once on every card.
-2. **Typography carries the hierarchy (no heavy all-bold slabs):** Keep plain stage labels clean or reserve **bold** strictly for card headings (when `detail` is present) and key gates (`decision`, `terminator`, `header`), paired with smaller muted-slate subtitles (`detail_color: "#475569"`, `detail_font_pt: 8.0`) inside well-proportioned rounded boxes.
+1. **Flat, vibrant, colorblind-safe Okabe–Ito hierarchy:** Top-tier figures are flat vector schematics with crisp `1.0 pt` role borders, smoothly rounded `5.0 pt` corners (`4.0 pt` in `print-mono`), purposeful semantic color coding (using rich, readable Okabe–Ito tints — never washed-out white boxes or overlapping SaaS shadows/tags), and disciplined alignment.
+2. **Typography carries the hierarchy (no heavy all-bold slabs):** Keep plain stage labels clean or reserve **bold** strictly for card headings (when `detail` is present) and key gates (`decision`, `terminator`, `header`), paired with smaller crisp slate subtitles (`detail_color: "#1E293B"`, `detail_font_pt: 8.0`) inside well-proportioned rounded boxes.
 3. **Domain-native silhouettes with rounded corners, never SQL cylinders in ML/systems:** Use the right semantic shape per role (`layer` for neural blocks, `tensor` for stacked features, `cuboid` for 3D volumes, `pyramid` for projections/decoders, `operator` for `+`/`Δ`, `document` for splits/reports, `decision` for gates, `terminator` for outcomes) — all keeping smoothly rounded corners (`corner_radius_pt: 5.0`). Never represent neural embeddings or hidden states as SQL `data` cylinders or `input` parallelograms unless genuinely depicting a database or tabular file store.
 4. **Restraint with icons & tags (prefer ImageGen icons when illustrated):** An icon-free, typography-led schematic is often cleanest. When a figure calls for visual icons, generate bespoke flat scientific symbols via ImageGen and prepare transparent PNG cutouts via `scripts/prepare_icon.py` instead of stamping repetitive wireframe UI icons. Reserve `badge` strictly for panel markers (`(a)`, `(b)`), never SaaS status tags like `INPUT` or `EVAL`.
 5. **No unrequested legends, clean geometry, and custom vector fallback:** Keep diagrams clean and self-explanatory through direct labels and captions; include a `legend` strip **only when the user explicitly requests one**. Switch to custom vector SVG / Matplotlib composition whenever a figure fundamentally depends on curved residual arcs, curly braces, or embedded plots/heatmaps.

@@ -37,9 +37,21 @@ MARGIN = 9
 GUTTER = 15
 MIN_COLUMN = 77
 INK = '#0F172A'
-MUTED = '#475569'
-TINTS = {'data': '#EEF4FA', 'input': '#F3F2F8', 'decision': '#FBF5EC', 'terminator': '#EDF5F2'}
-ROLE_COLOURS = {'data': '#2B5B84', 'input': '#524E7D', 'decision': '#9C6126', 'terminator': '#246A59'}
+MUTED = '#1E293B'
+TINTS = {
+    'process': '#D6EEFA',
+    'data': '#BCE0F2',
+    'input': '#EED0E0',
+    'decision': '#F7D994',
+    'terminator': '#B3E6D8',
+}
+ROLE_COLOURS = {
+    'process': '#0072B2',
+    'data': '#0072B2',
+    'input': '#B25287',
+    'decision': '#D55E00',
+    'terminator': '#009E73',
+}
 
 
 class LabelMeasure:
@@ -127,10 +139,7 @@ def graph_rows(nodes, edges, allow_cycles=False, *, order="parent-position"):
 def paper_palette(node, shape):
     role = palette_role(shape)
     node.setdefault('fill', TINTS.get(role, 'white'))
-    if role in ROLE_COLOURS:
-        node.setdefault('stroke_color', ROLE_COLOURS[role])
-    else:
-        node.setdefault('stroke_color', '#64748B')
+    node.setdefault('stroke_color', ROLE_COLOURS.get(role, '#0072B2'))
     background = color(node['fill'])
     foreground = next(candidate for candidate in (INK, 'black', 'white')
                       if contrast(color(candidate), background) >= 4.5)
@@ -161,7 +170,7 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                 auto_icons.append({'id': f"ic-{n['id']}", 'node': n['id'], 'vector_icon': n['vector_icon'], 'size_pt': n.get('icon_size_pt', [16, 16])})
         if auto_icons:
             spec['icons'] = auto_icons
-    spec = apply_theme(spec, theme)
+    spec = apply_theme(spec, theme or (None if spec.get('style', {}).get('theme') else 'okabe-ito'))
     canvas = spec.setdefault('canvas', {})
     if not isinstance(canvas, dict):
         raise ValueError('canvas must be an object')
@@ -175,8 +184,8 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
     style = spec.setdefault('style', {})
     if not isinstance(style, dict):
         raise ValueError('style must be an object')
-    for key, value in {'stroke_color': '#64748B', 'connector_color': '#334155',
-                       'line_width_pt': .75, 'corner_radius_pt': 5.0,
+    for key, value in {'stroke_color': '#0072B2', 'connector_color': '#1E293B',
+                       'line_width_pt': 1.0, 'corner_radius_pt': 5.0,
                        'detail_font_pt': max(minimum, size - .5),
                        'title_detail_gap_pt': 2.5}.items():
         style.setdefault(key, value)

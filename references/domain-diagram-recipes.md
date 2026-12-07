@@ -104,7 +104,7 @@ Supported `chart.kind` presets (defined in `scripts/plot_insets.py`):
 
 When a figure is primarily quantitative charts, schematic electrical wiring, or geographic study maps rather than a node-edge concept diagram:
 
-1. **Statistical Charts & Multi-Plot Composites (Matplotlib / Seaborn)**: Call `scripts/plot_insets.py:apply_editorial_axes(ax, font_pt=8.0, theme_name='nature-editorial')` to match figure spines, ink contrast, and print fonts automatically, exporting 600 DPI vector SVG/PDF.
+1. **Statistical Charts & Multi-Plot Composites (Matplotlib / Seaborn)**: Call `scripts/plot_insets.py:apply_editorial_axes(ax, font_pt=8.0, theme_name='okabe-ito')` to match figure spines, ink contrast, and print fonts automatically, exporting 600 DPI vector SVG/PDF.
 2. **Electrical & PCB Schematics (SchemDraw / MIT)**: Build IEEE/IEC circuit topologies with `schemdraw` when exact wire-to-pin SPICE schematics are required.
 3. **Geospatial Study Maps (Cartopy / GeoPandas)**: Render projected publication study-area maps and regional choropleths cleanly using Natural Earth vectors (never paid tile APIs).
 4. **Precision CAD Blueprints (Out of Scope)**: Metric architectural floorplans or ISO mechanical tolerance drawings belong in dedicated CAD software (such as FreeCAD or `ezdxf`), not node-edge scientific figures.

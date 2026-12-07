@@ -10,10 +10,10 @@
     "math": true
   },
   "style": {
-    "theme": "nature-editorial",
+    "theme": "okabe-ito",
     "corner_radius_pt": 5.0,
-    "line_width_pt": 0.75,
-    "connector_width_pt": 1.15,
+    "line_width_pt": 1.0,
+    "connector_width_pt": 1.25,
     "arrow_scale": 7.5,
     "shadow": false,
     "crossing_jump": true
@@ -32,7 +32,8 @@
       "shape": "group",
       "box": [15, 12, 175, 208],
       "label": "Panel A: Discovery Cohort",
-      "container_fill": "#F7FAFC",
+      "container_fill": "#F0F7FC",
+      "stroke_color": "#0072B2",
       "border_style": "dashed"
     },
     {
@@ -41,6 +42,8 @@
       "box": [30, 48, 145, 44],
       "label": "Clinical Registries",
       "detail": "N = 14,250 records",
+      "fill": "#C4E8FC",
+      "stroke_color": "#0072B2",
       "source_refs": ["study-protocol"]
     },
     {
@@ -48,6 +51,8 @@
       "shape": "decision",
       "box": [40, 104, 125, 48],
       "label": "Eligible?",
+      "fill": "#F7D994",
+      "stroke_color": "#D55E00",
       "source_refs": ["study-protocol"]
     },
     {
@@ -55,6 +60,8 @@
       "shape": "process",
       "box": [30, 166, 145, 42],
       "label": "Curated Cases (N=11,820)",
+      "fill": "#BCE0F2",
+      "stroke_color": "#0072B2",
       "source_refs": ["study-protocol"]
     },
     {
@@ -62,7 +69,8 @@
       "shape": "group",
       "box": [205, 12, 175, 208],
       "label": "Panel B: Genomic Assay",
-      "container_fill": "#F7FAFC",
+      "container_fill": "#FDF7EB",
+      "stroke_color": "#D55E00",
       "border_style": "dashed"
     },
     {
@@ -71,6 +79,8 @@
       "box": [220, 48, 145, 44],
       "label": "Targeted Sequencing",
       "detail": "High-throughput panel",
+      "fill": "#F7D994",
+      "stroke_color": "#D55E00",
       "source_refs": ["study-protocol"]
     },
     {
@@ -79,6 +89,8 @@
       "box": [220, 106, 145, 44],
       "label": "Variant Calling",
       "detail": "Reference alignment",
+      "fill": "#FAF082",
+      "stroke_color": "#D55E00",
       "source_refs": ["study-protocol"]
     },
     {
@@ -86,6 +98,8 @@
       "shape": "terminator",
       "box": [220, 166, 145, 42],
       "label": "Significance \\( p < 10^{-6} \\)",
+      "fill": "#B3E6D8",
+      "stroke_color": "#009E73",
       "math": true,
       "source_refs": ["study-protocol"]
     },
@@ -94,7 +108,8 @@
       "shape": "group",
       "box": [395, 12, 175, 208],
       "label": "Panel C: External Replication",
-      "container_fill": "#F7FAFC",
+      "container_fill": "#F2F9F6",
+      "stroke_color": "#009E73",
       "border_style": "dashed"
     },
     {
@@ -103,6 +118,8 @@
       "box": [410, 48, 145, 44],
       "label": "External Cohort",
       "detail": "N = 3,420 independent",
+      "fill": "#EED0E0",
+      "stroke_color": "#B25287",
       "source_refs": ["study-protocol"]
     },
     {
@@ -111,6 +128,8 @@
       "box": [410, 106, 145, 44],
       "label": "Model Validation",
       "detail": "AUROC & Calibration test",
+      "fill": "#D6EEFA",
+      "stroke_color": "#0072B2",
       "source_refs": ["study-protocol"]
     },
     {
@@ -118,6 +137,8 @@
       "shape": "terminator",
       "box": [410, 166, 145, 42],
       "label": "14 Replicated Loci",
+      "fill": "#B3E6D8",
+      "stroke_color": "#009E73",
       "source_refs": ["study-protocol"]
     }
   ],

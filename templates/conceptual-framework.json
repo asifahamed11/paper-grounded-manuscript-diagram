@@ -18,11 +18,11 @@
         24
       ],
       "label": "Illustrative association framework",
-      "fill": "blue",
-      "text_color": "white",
+      "fill": "#0072B2",
+      "text_color": "#FFFFFF",
       "bold": true,
       "font_pt": 10,
-      "stroke_color": "#005A8D",
+      "stroke_color": "#0072B2",
       "align": "left",
       "padding_pt": 5
     },
@@ -37,9 +37,9 @@
       ],
       "label": "Reported exposure",
       "detail": "Prespecified measure",
-      "fill": "#EAF4FA",
-      "stroke_color": "#5B96B4",
-      "text_color": "#172D3C"
+      "fill": "#C4E8FC",
+      "stroke_color": "#0072B2",
+      "text_color": "#0F172A"
     },
     {
       "id": "context",
@@ -51,10 +51,13 @@
       ],
       "label": "Contextual factors",
       "detail": "Potential covariates",
-      "text_color": "#172D3C"
+      "fill": "#EED0E0",
+      "stroke_color": "#B25287",
+      "text_color": "#0F172A"
     },
     {
       "id": "outcome",
+      "shape": "terminator",
       "box": [
         232,
         82,
@@ -63,9 +66,9 @@
       ],
       "label": "Observed outcome",
       "detail": "Prespecified measure",
-      "fill": "orange",
-      "stroke_color": "#A97100",
-      "text_color": "black"
+      "fill": "#B3E6D8",
+      "stroke_color": "#009E73",
+      "text_color": "#0F172A"
     }
   ],
   "edges": [

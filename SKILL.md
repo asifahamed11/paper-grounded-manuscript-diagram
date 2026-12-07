@@ -106,15 +106,19 @@ the affected step and label any interim deliverable as a draft.
   `operator` for `+`/`Δ`, `document` for training protocols/manifests/reports,
   `decision` for gates, `terminator` for final outputs) while keeping corners
   smoothly rounded across every shape including `token_strip` and `document`
-  (`corner_radius_pt: 5.0` in `nature-editorial` / `tol-muted`, `4.0` in
-  `print-mono`). Never flatten sequences, neural encoders, or protocol artifacts
-  back into generic `process` rectangles. Avoid SQL `data` cylinders or
-  `input` parallelograms inside neural/systems architectures unless
+  (`corner_radius_pt: 5.0` in `okabe-ito` / `nature-editorial` / `tol-muted`,
+  `4.0` in `print-mono`). Never flatten sequences, neural encoders, or protocol
+  artifacts back into generic `process` rectangles. Avoid SQL `data` cylinders
+  or `input` parallelograms inside neural/systems architectures unless
   representing a real database or tabular file store.
-- Apply our refined publication themes (`nature-editorial` by default, or
-  `tol-muted` for multi-category colorblind-safe distinction; reserve raw
-  `okabe-ito` or `print-mono` when specifically requested) with flat `0.75 pt`
-  borders, typography-led hierarchy, and uncluttered cards. **Do NOT add a
+- Apply our full **Okabe–Ito** colorblind-safe publication palette (`okabe-ito`
+  by default across auto-planners and templates: vibrant, accessible fills across
+  all 8 canonical Okabe–Ito hues — Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green
+  `#009E73`, Orange `#E69F00`, Vermillion `#D55E00`, Reddish Purple `#CC79A7`, Yellow
+  `#F0E442`, and obsidian ink `#0F172A` — with verified `>= 12:1` text contrast,
+  `>= 3.4:1` border/connector contrast, `1.0 pt` crisp strokes, and role-consistent
+  scientific color semantics; use `tol-muted`, `nature-editorial`, or `print-mono`
+  only when requested), flat hierarchy, and uncluttered cards. **Do NOT add a
   `legend` strip by default**—convey meaning directly on node labels,
   annotations, and captions, emitting a `legend` block **only when the user
   explicitly requests a legend**. For biological/domain icons in multi-block
