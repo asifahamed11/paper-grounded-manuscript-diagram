@@ -1,0 +1,1577 @@
+{
+  "title": "MedSAM Prompted Medical Image Segmentation Architecture & Inference Workflow",
+  "canvas": {
+    "width_pt": 824,
+    "height_pt": 368,
+    "font_family": "auto",
+    "font_pt": 8.5,
+    "detail_font_pt": 7.5,
+    "min_font_pt": 7.0,
+    "math": true,
+    "margin_pt": 8,
+    "title_detail_gap_pt": 3.0
+  },
+  "style": {
+    "theme": "okabe-ito",
+    "line_width_pt": 1.15
+  },
+  "figure_contract": {
+    "claim": "MedSAM adapts Segment Anything for 2D medical image segmentation by freezing PromptEncoder weights (6,220 params) while jointly fine-tuning ImageEncoderViT and MaskDecoder (93,729,252 trainable of 93,735,472 total parameters) on modality-windowed 1024x1024 RGB images paired with bounding-box prompts using unweighted Dice + BCE supervision.",
+    "reader_takeaway": "Image embeddings and no_mask dense prompt embeddings sum element-wise before entering the Two-Way Transformer alongside image positional encoding and two box-corner sparse tokens, cleanly separating trainable encoder/decoder optimization from frozen prompt encoding and deployed CT/MR preprocessing.",
+    "target_width_pt": 824,
+    "formats": [
+      "svg",
+      "pdf",
+      "png",
+      "drawio"
+    ],
+    "encodings": [
+      {
+        "cue": "Okabe-Ito Blue vs Purple vs Bluish-Green fills and outlines separate image encoding, prompt encoding, and mask decoding streams without relying on hue alone.",
+        "elements": [
+          "nodes:img_enc",
+          "nodes:img_emb",
+          "nodes:image_pe",
+          "nodes:prompt_enc",
+          "nodes:dense_emb",
+          "nodes:sparse_emb",
+          "nodes:two_way_tf",
+          "nodes:upscale_mlp",
+          "nodes:mask_logits"
+        ]
+      },
+      {
+        "cue": "Leading snowflake (#0072B2) and flame (#F7D994) badge_icon glyphs on FROZEN vs TRAINABLE pills plus shaded amber footer strip encode parameter update scope cleanly without orphan decorative icons.",
+        "elements": [
+          "nodes:img_enc",
+          "nodes:prompt_enc",
+          "nodes:two_way_tf",
+          "nodes:opt_loss"
+        ]
+      },
+      {
+        "cue": "Directional pyramid (tapered encoder), 2.5D conv_stack slabs (spatial tensors), populated matrix motifs (box coordinates and tokens), and real CT specimen cards distinguish spatial scales from tokenized embeddings.",
+        "elements": [
+          "nodes:ct_input",
+          "nodes:box_prompt",
+          "nodes:img_enc",
+          "nodes:img_emb",
+          "nodes:dense_emb",
+          "nodes:image_pe",
+          "nodes:sparse_emb",
+          "nodes:mask_logits",
+          "nodes:ct_seg"
+        ]
+      },
+      {
+        "cue": "Open white Panel A / Panel B headers separated by a vertical hairline rule distinguish training architecture from deployed modality preprocessing and inference steps.",
+        "elements": [
+          "nodes:prep_ct",
+          "nodes:prep_nonct",
+          "nodes:prep_norm",
+          "nodes:inf_box",
+          "nodes:inf_dec",
+          "nodes:inf_out",
+          "edges:e_emb_sum",
+          "edges:e_dense_sum",
+          "edges:e_sum_tw",
+          "edges:e_pe_tw",
+          "edges:e_sp_tw"
+        ]
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "medsam_paper",
+      "kind": "method",
+      "title": "Ma et al. (2024), Segment anything in medical images, Nature Communications 15:654",
+      "locator": "doi:10.1038/s41467-024-44824-z"
+    },
+    {
+      "id": "code_train",
+      "kind": "code",
+      "title": "MedSAM single-GPU training script (bowang-lab/MedSAM@d71e8a1)",
+      "locator": "bowang-lab/MedSAM@d71e8a1:train_one_gpu.py:L1-375 (NpyDataset +/-20px box shift, frozen prompt_encoder, 93,729,252/93,735,472 trainable params, AdamW lr=1e-4, DiceLoss+BCEWithLogitsLoss, gt2D 256x256)"
+    },
+    {
+      "id": "code_infer",
+      "kind": "code",
+      "title": "MedSAM CLI box-prompt inference script (bowang-lab/MedSAM@d71e8a1)",
+      "locator": "bowang-lab/MedSAM@d71e8a1:MedSAM_Inference.py:L1-154 (--box '[95, 255, 190, 350]', 512x512 -> 1024x1024 bicubic [0,1] 3ch, scaled box coords, cached image_embedding, sigmoid > 0.5)"
+    },
+    {
+      "id": "code_pre",
+      "kind": "code",
+      "title": "MedSAM CT/MR preprocessing pipeline (bowang-lab/MedSAM@d71e8a1)",
+      "locator": "bowang-lab/MedSAM@d71e8a1:pre_CT_MR.py:L1-182 (CT WINDOW_LEVEL=40 WINDOW_WIDTH=400; Non-CT MR 0.5-99.5% clip on >0 voxels; 1024x1024 bicubic RGB stack)"
+    },
+    {
+      "id": "code_model",
+      "kind": "code",
+      "title": "Segment Anything PyTorch backbone modules used by MedSAM (bowang-lab/MedSAM@d71e8a1)",
+      "locator": "bowang-lab/MedSAM@d71e8a1:segment_anything/modeling/{image_encoder.py:L1-135, prompt_encoder.py:L1-195, mask_decoder.py:L1-190} (ViT-B 12x patch 16 neck 256ch; sparse [B,2,256], dense no_mask_embed [B,256,64,64], image_pe [1,256,64,64]; src=image_embeddings+dense_prompt_embeddings at L139; 2x ConvTranspose2d 64->256)"
+    },
+    {
+      "id": "asset_ct",
+      "kind": "dataset",
+      "title": "Real CT demo slice and multi-target segmentation overlay staged from MedSAM repo assets",
+      "locator": "templates/medsam-assets/{ct_input.png, ct_seg_output.png} (from bowang-lab/MedSAM assets)"
+    },
+    {
+      "id": "paper_sam",
+      "kind": "figure",
+      "title": "Kirillov et al. (2023), Segment Anything, ICCV 2023",
+      "locator": "ICCV 2023, Fig. 4 (p. 5)",
+      "doi": "10.1109/ICCV51070.2023.00371",
+      "takeaway": "Fig. 4 encodes dual image/prompt streams with explicit sparse vs dense tensor summation prior to lightweight two-way attention mask decoding and bilinear output recovery.",
+      "inspection": {
+        "location": "precedent-pdfs/sam_iccv_page_005.png (Fig. 4, p. 5)",
+        "publication": "published"
+      }
+    },
+    {
+      "id": "paper_desam",
+      "kind": "figure",
+      "title": "Gao et al. (2024), DeSAM: Decoupling Segment Anything Model for Generalizable Medical Image Segmentation, MICCAI / LNCS 2024",
+      "locator": "MICCAI / LNCS 2024, Fig. 1 (p. 4)",
+      "doi": "10.1007/978-3-031-72390-2_48",
+      "takeaway": "Fig. 1 distinguishes frozen vs trainable foundation-model encoders with compact status tags, pairs real medical scan cutouts with decoder upscaling stages, and separates loss supervision below the decoder.",
+      "inspection": {
+        "location": "precedent-pdfs/desam_page_004.png (Fig. 1, p. 4)",
+        "publication": "published"
+      }
+    },
+    {
+      "id": "paper_medsa",
+      "kind": "figure",
+      "title": "Wu et al. (2025), Medical SAM Adapter: Adapting Segment Anything Model for medical image segmentation, Medical Image Analysis 102:103547",
+      "locator": "Medical Image Analysis 102, Fig. 1-2 (p. 3)",
+      "doi": "10.1016/j.media.2025.103547",
+      "takeaway": "Fig. 1-2 contrast frozen backbone blocks against adapted modules using color-grouped containers and directional ViT encoder compression leading into dense medical segmentation masks.",
+      "inspection": {
+        "location": "precedent-pdfs/medsam_adapter_page_003.png (Fig. 1-2, p. 3)",
+        "publication": "published"
+      }
+    },
+    {
+      "id": "paper_unetr",
+      "kind": "figure",
+      "title": "Hatamizadeh et al. (2022), UNETR: Transformers for 3D Medical Image Segmentation, WACV 2022",
+      "locator": "WACV 2022, Fig. 2 (p. 4)",
+      "doi": "10.1109/WACV51458.2022.00181",
+      "takeaway": "Fig. 2 pairs ViT patch-embedding projection blocks with 2.5D progressive feature tensor stacks and ConvTranspose upsampling blocks leading into real overlaid segmentation outputs.",
+      "inspection": {
+        "location": "precedent-pdfs/unetr_wacv_page_004.png (Fig. 2, p. 4)",
+        "publication": "published"
+      }
+    },
+    {
+      "id": "paper_transmorph",
+      "kind": "figure",
+      "title": "Chen et al. (2022), TransMorph: Transformer for unsupervised medical image registration, Medical Image Analysis 82:102615",
+      "locator": "Medical Image Analysis 82, Fig. 3 (p. 5)",
+      "doi": "10.1016/j.media.2022.102615",
+      "takeaway": "Fig. 3 integrates multi-stage transformer encoder blocks, element-wise circular summation operators (+), and shaded loss optimization blocks cleanly without wire crossings.",
+      "inspection": {
+        "location": "precedent-pdfs/transmorph_page_005.png (Fig. 3, p. 5)",
+        "publication": "published"
+      }
+    },
+    {
+      "id": "paper_mazurowski",
+      "kind": "figure",
+      "title": "Mazurowski et al. (2023), Segment anything model for medical image analysis: an experimental study, Medical Image Analysis 89:102918",
+      "locator": "Medical Image Analysis 89, Fig. 1 (p. 4)",
+      "doi": "10.1016/j.media.2023.102918",
+      "takeaway": "Fig. 1 grounds box-prompted medical segmentation workflows using real scan inputs overlaid with explicit bounding-box ROIs and step-by-step preprocessing/inference sidebars.",
+      "inspection": {
+        "location": "precedent-pdfs/mazurowski_sam_page_004.png (Fig. 1, p. 4)",
+        "publication": "published"
+      }
+    }
+  ],
+  "dividers": [
+    {
+      "id": "div_ab",
+      "box": [
+        603,
+        14,
+        1.0,
+        340
+      ],
+      "color": "#CBD5E1"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "panel_a",
+      "shape": "group",
+      "box": [
+        6,
+        6,
+        594,
+        356
+      ],
+      "border_style": "none",
+      "container_fill": "#FFFFFF",
+      "label": "A   MedSAM Architecture & Prompted Fine-Tuning",
+      "align": "left",
+      "bold": true,
+      "font_pt": 11.5,
+      "label_height_pt": 22
+    },
+    {
+      "id": "panel_b",
+      "shape": "group",
+      "box": [
+        609,
+        6,
+        209,
+        356
+      ],
+      "border_style": "none",
+      "container_fill": "#FFFFFF",
+      "label": "B   Preprocessing & Inference",
+      "align": "left",
+      "bold": true,
+      "font_pt": 11.5,
+      "label_height_pt": 22
+    },
+    {
+      "id": "dec_group",
+      "shape": "group",
+      "box": [
+        388,
+        72,
+        98,
+        198
+      ],
+      "border_style": "solid",
+      "container_fill": "#EDF8F4",
+      "stroke_color": "#009E73",
+      "line_width_pt": 1.25,
+      "label": "Mask Decoder",
+      "align": "center",
+      "bold": true,
+      "font_pt": 9.0,
+      "label_height_pt": 20
+    },
+    {
+      "id": "prep_group",
+      "shape": "group",
+      "box": [
+        614,
+        36,
+        198,
+        148
+      ],
+      "border_style": "solid",
+      "container_fill": "#EAF5FC",
+      "stroke_color": "#0072B2",
+      "line_width_pt": 1.25,
+      "label": "1. Modality Preprocessing",
+      "align": "center",
+      "bold": true,
+      "font_pt": 9.0,
+      "label_height_pt": 22
+    },
+    {
+      "id": "inf_group",
+      "shape": "group",
+      "box": [
+        614,
+        200,
+        198,
+        156
+      ],
+      "border_style": "solid",
+      "container_fill": "#EDF8F4",
+      "stroke_color": "#009E73",
+      "line_width_pt": 1.25,
+      "label": "2. Prompted Inference",
+      "align": "center",
+      "bold": true,
+      "font_pt": 9.0,
+      "label_height_pt": 22
+    },
+    {
+      "id": "ct_input",
+      "shape": "specimen",
+      "role": "input",
+      "box": [
+        12,
+        42,
+        106,
+        144
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#64748B",
+      "padding_pt": 2,
+      "label": "Input Medical Image",
+      "title_height_pt": 16,
+      "detail": "[B, 3, 1024, 1024], [0, 1]",
+      "detail_height_pt": 16,
+      "image_path": "medsam-assets/ct_input.png",
+      "alt": "Axial abdominal CT slice from MedSAM demo paired with bounding-box prompt ROI",
+      "interpolation": "hanning",
+      "roi_box": [
+        0.1855,
+        0.498,
+        0.1855,
+        0.1855
+      ],
+      "roi_color": "#0072B2",
+      "roi_style": "solid",
+      "specimen_meta": {
+        "sample_id": "img_demo_CT_Abd",
+        "split": "demo_test",
+        "source_dataset": "MedSAM_demo_img_and_seg",
+        "deidentified": true
+      },
+      "source_refs": [
+        "code_train",
+        "code_infer",
+        "asset_ct"
+      ]
+    },
+    {
+      "id": "box_prompt",
+      "shape": "matrix",
+      "box": [
+        12,
+        224,
+        100,
+        114
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#CC79A7",
+      "label": "Box Prompt",
+      "title_height_pt": 16,
+      "detail": "Jitter ±20 px (train)",
+      "detail_height_pt": 16,
+      "matrix": {
+        "rows": [
+          "TL",
+          "BR"
+        ],
+        "cols": [
+          "x",
+          "y"
+        ],
+        "values": [
+          [
+            0.25,
+            0.68
+          ],
+          [
+            0.52,
+            0.92
+          ]
+        ],
+        "cell_text": [
+          [
+            "95",
+            "255"
+          ],
+          [
+            "190",
+            "350"
+          ]
+        ],
+        "palette": "purple",
+        "cell_gap_pt": 2.0,
+        "cell_radius_pt": 2.0
+      },
+      "source_refs": [
+        "code_train",
+        "code_infer"
+      ]
+    },
+    {
+      "id": "img_enc",
+      "shape": "pyramid",
+      "orientation": "right",
+      "taper": 0.08,
+      "box": [
+        134,
+        46,
+        88,
+        134
+      ],
+      "fill": "#DDF0FA",
+      "stroke_color": "#0072B2",
+      "line_width_pt": 1.25,
+      "label": "Image Encoder",
+      "detail": "ViT-B (12 blocks)\nPatch 16 -> 256 ch",
+      "badge": "TRAINABLE",
+      "badge_icon": "flame",
+      "badge_fill": "#F7D994",
+      "badge_text_color": "#0F172A",
+      "source_refs": [
+        "medsam_paper",
+        "code_train",
+        "code_model"
+      ]
+    },
+    {
+      "id": "prompt_enc",
+      "shape": "layer",
+      "box": [
+        134,
+        230,
+        88,
+        102
+      ],
+      "fill": "#FAF0F6",
+      "stroke_color": "#CC79A7",
+      "line_width_pt": 1.25,
+      "label": "Prompt Encoder",
+      "detail": "Random Fourier PE\n+ TL/BR Embeds",
+      "badge": "FROZEN",
+      "badge_icon": "snowflake",
+      "badge_fill": "#0072B2",
+      "badge_text_color": "#FFFFFF",
+      "source_refs": [
+        "code_train",
+        "code_model"
+      ]
+    },
+    {
+      "id": "img_emb",
+      "shape": "conv_stack",
+      "box": [
+        244,
+        44,
+        84,
+        60
+      ],
+      "fill": "#DDF0FA",
+      "stroke_color": "#0072B2",
+      "padding_pt": 3,
+      "label": "Image Emb.",
+      "detail": "[B, 256, 64, 64]",
+      "source_refs": [
+        "code_train",
+        "code_model"
+      ]
+    },
+    {
+      "id": "dense_emb",
+      "shape": "conv_stack",
+      "box": [
+        244,
+        118,
+        84,
+        60
+      ],
+      "fill": "#F7E7F1",
+      "stroke_color": "#CC79A7",
+      "padding_pt": 3,
+      "label": "Dense Emb.",
+      "detail": "[B, 256, 64, 64]",
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "image_pe",
+      "shape": "matrix",
+      "box": [
+        244,
+        194,
+        84,
+        62
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#0072B2",
+      "label": "Image PE",
+      "title_height_pt": 15,
+      "detail": "[1, 256, 64, 64]",
+      "detail_height_pt": 14,
+      "matrix": {
+        "values": [
+          [
+            0.2,
+            0.5,
+            0.85,
+            0.4
+          ]
+        ],
+        "cell_text": [
+          [
+            "p0",
+            "p1",
+            "p2",
+            "p3"
+          ]
+        ],
+        "palette": "blue",
+        "cell_gap_pt": 1.5,
+        "cell_radius_pt": 1.5
+      },
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "sparse_emb",
+      "shape": "matrix",
+      "box": [
+        244,
+        272,
+        84,
+        62
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#CC79A7",
+      "label": "Sparse Tokens",
+      "title_height_pt": 15,
+      "detail": "[B, 2, 256]",
+      "detail_height_pt": 14,
+      "matrix": {
+        "values": [
+          [
+            0.85,
+            0.45
+          ],
+          [
+            0.35,
+            0.9
+          ]
+        ],
+        "cell_text": [
+          [
+            "TL",
+            "256-d"
+          ],
+          [
+            "BR",
+            "256-d"
+          ]
+        ],
+        "palette": "purple",
+        "cell_gap_pt": 1.5,
+        "cell_radius_pt": 1.5
+      },
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "sum_op",
+      "shape": "operator",
+      "box": [
+        342,
+        104,
+        18,
+        18
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#1E293B",
+      "label": "+",
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "two_way_tf",
+      "shape": "process",
+      "box": [
+        395,
+        98,
+        84,
+        82
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#009E73",
+      "padding_pt": 3,
+      "label": "Two-Way\nTransformer",
+      "detail": "Token-Img Attn",
+      "badge": "TRAINABLE",
+      "badge_icon": "flame",
+      "badge_fill": "#F7D994",
+      "badge_text_color": "#0F172A",
+      "source_refs": [
+        "code_train",
+        "code_model"
+      ]
+    },
+    {
+      "id": "upscale_mlp",
+      "shape": "process",
+      "box": [
+        395,
+        196,
+        84,
+        66
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#009E73",
+      "padding_pt": 3,
+      "label": "2x ConvT +\nHyperMLP",
+      "detail": "64→256 · IoU",
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "ct_seg",
+      "shape": "specimen",
+      "role": "prediction",
+      "box": [
+        504,
+        42,
+        92,
+        128
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#009E73",
+      "label": "Predicted Mask",
+      "title_height_pt": 16,
+      "detail": "Bilinear · σ>0.5",
+      "detail_height_pt": 15,
+      "image_path": "medsam-assets/ct_seg_output.png",
+      "alt": "Predicted multi-target abdominal CT segmentation mask overlaid from MedSAM demo",
+      "interpolation": "hanning",
+      "specimen_meta": {
+        "sample_id": "img_demo_CT_Abd",
+        "split": "demo_test",
+        "source_dataset": "MedSAM_demo_img_and_seg",
+        "deidentified": true
+      },
+      "source_refs": [
+        "code_train",
+        "code_infer",
+        "asset_ct"
+      ]
+    },
+    {
+      "id": "mask_logits",
+      "shape": "conv_stack",
+      "box": [
+        504,
+        198,
+        90,
+        56
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#009E73",
+      "padding_pt": 3,
+      "label": "Mask Logits",
+      "detail": "[B, 1, 256, 256]",
+      "source_refs": [
+        "code_train",
+        "code_model"
+      ]
+    },
+    {
+      "id": "opt_loss",
+      "shape": "process",
+      "box": [
+        498,
+        276,
+        102,
+        78
+      ],
+      "fill": "#FFFBF2",
+      "stroke_color": "#B45309",
+      "line_width_pt": 1.25,
+      "label": "Optimization",
+      "detail": "AdamW (lr=1e-4)\n93.73M trainable",
+      "footer": "Loss = L_Dice + L_BCE",
+      "footer_fill": "#F7D994",
+      "footer_text_color": "#0F172A",
+      "footer_bold": true,
+      "footer_font_pt": 7.5,
+      "footer_height_pt": 22,
+      "source_refs": [
+        "medsam_paper",
+        "code_train"
+      ]
+    },
+    {
+      "id": "prep_ct",
+      "shape": "process",
+      "box": [
+        622,
+        64,
+        86,
+        52
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#0072B2",
+      "label": "CT Window",
+      "detail": "WL = 40\nWW = 400",
+      "source_refs": [
+        "code_pre"
+      ]
+    },
+    {
+      "id": "prep_nonct",
+      "shape": "process",
+      "box": [
+        716,
+        64,
+        88,
+        52
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#0072B2",
+      "label": "Non-CT (MR)",
+      "detail": "0.5–99.5% clip\n(>0 fg only)",
+      "source_refs": [
+        "code_pre"
+      ]
+    },
+    {
+      "id": "prep_norm",
+      "shape": "process",
+      "box": [
+        638,
+        132,
+        150,
+        44
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#0072B2",
+      "label": "Resize 1024x1024",
+      "detail": "Bicubic · [0, 1] · 3xRGB",
+      "source_refs": [
+        "code_pre",
+        "code_infer"
+      ]
+    },
+    {
+      "id": "inf_box",
+      "shape": "input",
+      "box": [
+        632,
+        228,
+        162,
+        30
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#009E73",
+      "label": "Box / [W, H] x 1024",
+      "source_refs": [
+        "code_infer"
+      ]
+    },
+    {
+      "id": "inf_dec",
+      "shape": "process",
+      "box": [
+        632,
+        272,
+        162,
+        38
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#009E73",
+      "label": "Cached Img Emb + Prompt",
+      "detail": "PromptEnc + MaskDec",
+      "source_refs": [
+        "code_infer"
+      ]
+    },
+    {
+      "id": "inf_out",
+      "shape": "terminator",
+      "box": [
+        632,
+        322,
+        162,
+        26
+      ],
+      "fill": "#FFFFFF",
+      "stroke_color": "#009E73",
+      "label": "Sigmoid > 0.5 Mask",
+      "source_refs": [
+        "code_infer"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_ct_enc",
+      "from": "ct_input",
+      "to": "img_enc",
+      "points": [
+        [
+          118,
+          114
+        ],
+        [
+          134,
+          114
+        ]
+      ],
+      "source_refs": [
+        "code_train",
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_box_penc",
+      "from": "box_prompt",
+      "to": "prompt_enc",
+      "points": [
+        [
+          112,
+          281
+        ],
+        [
+          134,
+          281
+        ]
+      ],
+      "source_refs": [
+        "code_train",
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_enc_emb",
+      "from": "img_enc",
+      "to": "img_emb",
+      "points": [
+        [
+          222,
+          74
+        ],
+        [
+          244,
+          74
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_penc_dense",
+      "from": "prompt_enc",
+      "to": "dense_emb",
+      "points": [
+        [
+          222,
+          244
+        ],
+        [
+          230,
+          244
+        ],
+        [
+          230,
+          148
+        ],
+        [
+          244,
+          148
+        ]
+      ],
+      "label": "no_mask",
+      "label_position": "left",
+      "label_offset_pt": 3.0,
+      "font_pt": 7.0,
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_penc_pe",
+      "from": "prompt_enc",
+      "to": "image_pe",
+      "points": [
+        [
+          222,
+          266
+        ],
+        [
+          236,
+          266
+        ],
+        [
+          236,
+          225
+        ],
+        [
+          244,
+          225
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_penc_sparse",
+      "from": "prompt_enc",
+      "to": "sparse_emb",
+      "points": [
+        [
+          222,
+          303
+        ],
+        [
+          244,
+          303
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_emb_sum",
+      "from": "img_emb",
+      "to": "sum_op",
+      "points": [
+        [
+          328,
+          74
+        ],
+        [
+          351,
+          74
+        ],
+        [
+          351,
+          104
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_dense_sum",
+      "from": "dense_emb",
+      "to": "sum_op",
+      "points": [
+        [
+          328,
+          148
+        ],
+        [
+          351,
+          148
+        ],
+        [
+          351,
+          122
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_sum_tw",
+      "from": "sum_op",
+      "to": "two_way_tf",
+      "points": [
+        [
+          360,
+          113
+        ],
+        [
+          395,
+          113
+        ]
+      ],
+      "label": "src",
+      "label_position": "above",
+      "label_offset_pt": 2.5,
+      "font_pt": 7.5,
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_pe_tw",
+      "from": "image_pe",
+      "to": "two_way_tf",
+      "points": [
+        [
+          328,
+          225
+        ],
+        [
+          370,
+          225
+        ],
+        [
+          370,
+          140
+        ],
+        [
+          395,
+          140
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_sp_tw",
+      "from": "sparse_emb",
+      "to": "two_way_tf",
+      "points": [
+        [
+          328,
+          303
+        ],
+        [
+          378,
+          303
+        ],
+        [
+          378,
+          162
+        ],
+        [
+          395,
+          162
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_tw_up",
+      "from": "two_way_tf",
+      "to": "upscale_mlp",
+      "points": [
+        [
+          437,
+          180
+        ],
+        [
+          437,
+          196
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_up_logits",
+      "from": "upscale_mlp",
+      "to": "mask_logits",
+      "points": [
+        [
+          479,
+          226
+        ],
+        [
+          504,
+          226
+        ]
+      ],
+      "source_refs": [
+        "code_model"
+      ]
+    },
+    {
+      "id": "e_logits_seg",
+      "from": "mask_logits",
+      "to": "ct_seg",
+      "points": [
+        [
+          549,
+          198
+        ],
+        [
+          549,
+          170
+        ]
+      ],
+      "label": "Bilinear",
+      "label_position": "right",
+      "label_offset_pt": 3.5,
+      "font_pt": 7.0,
+      "source_refs": [
+        "code_train",
+        "code_infer"
+      ]
+    },
+    {
+      "id": "e_logits_loss",
+      "from": "mask_logits",
+      "to": "opt_loss",
+      "points": [
+        [
+          549,
+          254
+        ],
+        [
+          549,
+          276
+        ]
+      ],
+      "label": "gt 256",
+      "label_position": "right",
+      "label_offset_pt": 3.5,
+      "font_pt": 7.0,
+      "source_refs": [
+        "code_train"
+      ]
+    },
+    {
+      "id": "e_pct_norm",
+      "from": "prep_ct",
+      "to": "prep_norm",
+      "points": [
+        [
+          665,
+          116
+        ],
+        [
+          665,
+          124
+        ],
+        [
+          686,
+          124
+        ],
+        [
+          686,
+          132
+        ]
+      ],
+      "source_refs": [
+        "code_pre"
+      ]
+    },
+    {
+      "id": "e_pmr_norm",
+      "from": "prep_nonct",
+      "to": "prep_norm",
+      "points": [
+        [
+          760,
+          116
+        ],
+        [
+          760,
+          124
+        ],
+        [
+          738,
+          124
+        ],
+        [
+          738,
+          132
+        ]
+      ],
+      "source_refs": [
+        "code_pre"
+      ]
+    },
+    {
+      "id": "e_prep_inf",
+      "from": "prep_group",
+      "to": "inf_group",
+      "points": [
+        [
+          713,
+          184
+        ],
+        [
+          713,
+          200
+        ]
+      ],
+      "source_refs": [
+        "code_pre",
+        "code_infer"
+      ]
+    },
+    {
+      "id": "e_ibox_idec",
+      "from": "inf_box",
+      "to": "inf_dec",
+      "points": [
+        [
+          713,
+          258
+        ],
+        [
+          713,
+          272
+        ]
+      ],
+      "source_refs": [
+        "code_infer"
+      ]
+    },
+    {
+      "id": "e_idec_iout",
+      "from": "inf_dec",
+      "to": "inf_out",
+      "points": [
+        [
+          713,
+          310
+        ],
+        [
+          713,
+          322
+        ]
+      ],
+      "source_refs": [
+        "code_infer"
+      ]
+    }
+  ],
+  "design_review": {
+    "reader_question": "Which MedSAM components receive gradient updates during fine-tuning, how do box prompts merge with image features inside the decoder without wire confusion, and how do CT vs MR images enter inference?",
+    "checks": [
+      {
+        "question": "Does image_embeddings add element-wise strictly with dense_prompt_embeddings (no_mask_embed) rather than image_pe or sparse tokens?",
+        "elements": [
+          "nodes:img_emb",
+          "nodes:dense_emb",
+          "nodes:sum_op",
+          "nodes:image_pe",
+          "nodes:sparse_emb",
+          "nodes:two_way_tf",
+          "edges:e_emb_sum",
+          "edges:e_dense_sum",
+          "edges:e_sum_tw",
+          "edges:e_pe_tw",
+          "edges:e_sp_tw"
+        ],
+        "relationship": true
+      },
+      {
+        "question": "Does PromptEncoder stay frozen while ViT-B ImageEncoder and MaskDecoder optimize Dice + BCE via AdamW?",
+        "elements": [
+          "nodes:img_enc",
+          "nodes:prompt_enc",
+          "nodes:two_way_tf",
+          "nodes:opt_loss",
+          "edges:e_logits_loss"
+        ],
+        "relationship": true
+      },
+      {
+        "question": "Are CT windowing (WL=40, WW=400) and Non-CT MR foreground clipping (0.5-99.5%) cleanly separated prior to 1024x1024 resizing and cached inference?",
+        "elements": [
+          "nodes:prep_ct",
+          "nodes:prep_nonct",
+          "nodes:prep_norm",
+          "nodes:inf_box",
+          "nodes:inf_dec",
+          "nodes:inf_out",
+          "edges:e_pct_norm",
+          "edges:e_pmr_norm",
+          "edges:e_prep_inf",
+          "edges:e_ibox_idec",
+          "edges:e_idec_iout"
+        ],
+        "relationship": true
+      },
+      {
+        "question": "Do real CT specimens accurately illustrate input box [95, 255, 190, 350] and multi-target predicted segmentation output?",
+        "elements": [
+          "nodes:ct_input",
+          "nodes:box_prompt",
+          "nodes:ct_seg",
+          "edges:e_logits_seg"
+        ],
+        "relationship": true
+      }
+    ],
+    "precedents": [
+      {
+        "source": "paper_sam",
+        "observation": "Uses circular (+) summation between dense mask/image tensors, parallel sparse prompt tokens, and compact two-way decoder + upscaling blocks.",
+        "decision": "Adopted circular operator for element-wise sum and horizontal Col 3 tensor ordering so dense adds with image_emb while PE and sparse route directly to Two-Way Transformer.",
+        "elements": [
+          "nodes:sum_op",
+          "nodes:img_emb",
+          "nodes:dense_emb",
+          "nodes:image_pe",
+          "nodes:sparse_emb",
+          "nodes:two_way_tf"
+        ],
+        "shapes": [
+          {
+            "id": "sam_sum",
+            "form": "Small circular summation operator",
+            "role": "Denotes element-wise addition of dense prompt and image embeddings",
+            "location": "sam_iccv Fig. 4 middle"
+          },
+          {
+            "id": "sam_dec",
+            "form": "Grouped decoder block containing attention and conv upscaling",
+            "role": "Separates mask decoding internals from encoder stage",
+            "location": "sam_iccv Fig. 4 right"
+          }
+        ]
+      },
+      {
+        "source": "paper_desam",
+        "observation": "Combines high-contrast trainable/frozen status tags on encoders with standalone bottom loss card.",
+        "decision": "Applied FROZEN and TRAINABLE pill badges on encoder/decoder cards and separated Optimization & Loss into a dedicated two-zone footer card.",
+        "elements": [
+          "nodes:prompt_enc",
+          "nodes:two_way_tf",
+          "nodes:opt_loss"
+        ],
+        "shapes": [
+          {
+            "id": "desam_badge",
+            "form": "Pill tag for frozen vs trainable state",
+            "role": "Separates frozen pre-trained vs fine-tuned components",
+            "location": "desam Fig. 1 upper left"
+          },
+          {
+            "id": "desam_loss",
+            "form": "Standalone shaded loss module",
+            "role": "Isolates optimization hyperparameters and composite objective",
+            "location": "desam Fig. 1 bottom"
+          }
+        ]
+      },
+      {
+        "source": "paper_medsa",
+        "observation": "Uses directional tapered encoder funnels to visualize spatial downsampling across ViT stages.",
+        "decision": "Rendered Image Encoder (ViT-B) as a right-tapered pyramid showing 1024x1024 patch-16 compression to 64x64 features.",
+        "elements": [
+          "nodes:img_enc",
+          "nodes:prompt_enc"
+        ],
+        "shapes": [
+          {
+            "id": "medsa_funnel",
+            "form": "Tapered trapezoid funnel narrowing along encoder direction",
+            "role": "Signals spatial downsampling from image patches to bottleneck embedding",
+            "location": "medsam_adapter Fig. 2 left"
+          }
+        ]
+      },
+      {
+        "source": "paper_unetr",
+        "observation": "Represents 4D BCHW spatial feature maps as stacked 2.5D slabs and transformer upscaling heads adjacent to CT slices.",
+        "decision": "Used conv_stack 2.5D tensor slabs for [B,256,64,64] embeddings and [B,1,256,256] mask logits, paired with ConvTranspose decoding.",
+        "elements": [
+          "nodes:img_emb",
+          "nodes:dense_emb",
+          "nodes:mask_logits",
+          "nodes:upscale_mlp"
+        ],
+        "shapes": [
+          {
+            "id": "unetr_slab",
+            "form": "Stacked multi-plate feature slab",
+            "role": "Distinguishes multi-channel spatial feature maps from flat scalars",
+            "location": "unetr_wacv Fig. 2 middle"
+          },
+          {
+            "id": "unetr_up",
+            "form": "Deconvolution + MLP upscaling block",
+            "role": "Shows spatial mask resolution recovery from low-res transformer grid",
+            "location": "unetr_wacv Fig. 2 right"
+          }
+        ]
+      },
+      {
+        "source": "paper_transmorph",
+        "observation": "Places populated coordinate/weight grids and tokenized strips cleanly alongside orthogonal transformer pipelines.",
+        "decision": "Replaced blank grids with populated matrix motifs displaying actual TL/BR corner pixel coords [95, 255; 190, 350] and PE/sparse token tiles.",
+        "elements": [
+          "nodes:box_prompt",
+          "nodes:image_pe",
+          "nodes:sparse_emb"
+        ],
+        "shapes": [
+          {
+            "id": "tm_mat",
+            "form": "Populated labeled matrix / token strip",
+            "role": "Displays concrete coordinate or positional token structure instead of empty rectangles",
+            "location": "transmorph Fig. 3 center"
+          }
+        ]
+      },
+      {
+        "source": "paper_mazurowski",
+        "observation": "Pairs real medical CT slice specimens carrying an explicit ROI bounding box with a right-hand preprocessing/inference recipe column.",
+        "decision": "Included real CT input + predicted segmentation specimen nodes with [95, 255, 190, 350] ROI overlay in Panel A and split Modality Preprocessing + Inference sidebar in Panel B.",
+        "elements": [
+          "nodes:ct_input",
+          "nodes:ct_seg",
+          "nodes:prep_ct",
+          "nodes:prep_nonct",
+          "nodes:prep_norm",
+          "nodes:inf_box",
+          "nodes:inf_dec",
+          "nodes:inf_out"
+        ],
+        "shapes": [
+          {
+            "id": "maz_spec",
+            "form": "Framed CT slice specimen with overlaid bounding-box ROI",
+            "role": "Grounds abstract tensor flow on real clinical radiology image and segmentation mask",
+            "location": "mazurowski_sam Fig. 1 left"
+          },
+          {
+            "id": "maz_side",
+            "form": "Vertical stacked workflow boxes in secondary panel",
+            "role": "Separates modality normalization and prompt scaling from model weights",
+            "location": "mazurowski_sam Fig. 1 right"
+          }
+        ]
+      }
+    ],
+    "shape_choices": [
+      {
+        "shape": "specimen",
+        "nodes": [
+          "ct_input",
+          "ct_seg"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_mazurowski",
+            "shape": "maz_spec"
+          }
+        ],
+        "reason": "Displays authentic 512x512 abdominal CT slice with normalized box [95, 255, 190, 350] ROI and resulting multi-target CT segmentation overlay."
+      },
+      {
+        "shape": "matrix",
+        "nodes": [
+          "box_prompt",
+          "image_pe",
+          "sparse_emb"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_transmorph",
+            "shape": "tm_mat"
+          }
+        ],
+        "reason": "Shows exact concrete bounding-box TL/BR coordinates [95, 255; 190, 350], dense positional encoding tiles, and sparse [B,2,256] corner tokens rather than empty boxes."
+      },
+      {
+        "shape": "pyramid",
+        "nodes": [
+          "img_enc"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_medsa",
+            "shape": "medsa_funnel"
+          }
+        ],
+        "reason": "Right-tapered encoder funnel encodes spatial compression from 1024x1024 RGB patches into 64x64 ViT-B features."
+      },
+      {
+        "shape": "layer",
+        "nodes": [
+          "prompt_enc"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_desam",
+            "shape": "desam_badge"
+          }
+        ],
+        "reason": "Rounded neural layer card with prominent FROZEN badge visually anchors fixed prompt projection params."
+      },
+      {
+        "shape": "conv_stack",
+        "nodes": [
+          "img_emb",
+          "dense_emb",
+          "mask_logits"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_unetr",
+            "shape": "unetr_slab"
+          }
+        ],
+        "reason": "2.5D stacked slabs distinguish 4D spatial tensor maps ([B,256,64,64] and [B,1,256,256]) from 1D token matrices."
+      },
+      {
+        "shape": "operator",
+        "nodes": [
+          "sum_op"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_sam",
+            "shape": "sam_sum"
+          }
+        ],
+        "reason": "Compact circular (+) operator marks exact element-wise tensor addition src = image_embeddings + dense_prompt_embeddings."
+      },
+      {
+        "shape": "process",
+        "nodes": [
+          "two_way_tf",
+          "upscale_mlp",
+          "opt_loss",
+          "prep_ct",
+          "prep_nonct",
+          "prep_norm",
+          "inf_dec"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_sam",
+            "shape": "sam_dec"
+          },
+          {
+            "source": "paper_unetr",
+            "shape": "unetr_up"
+          },
+          {
+            "source": "paper_desam",
+            "shape": "desam_loss"
+          },
+          {
+            "source": "paper_mazurowski",
+            "shape": "maz_side"
+          }
+        ],
+        "reason": "Process blocks clearly stage transformer cross-attention, 2x ConvTranspose upscaling, shaded AdamW/Dice+BCE optimization card, and deployed CT/MR preprocessing steps."
+      },
+      {
+        "shape": "input",
+        "nodes": [
+          "inf_box"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_mazurowski",
+            "shape": "maz_side"
+          }
+        ],
+        "reason": "Slanted I/O card distinguishes run-time user box input [W,H]->1024 from fixed preprocessing transformations."
+      },
+      {
+        "shape": "terminator",
+        "nodes": [
+          "inf_out"
+        ],
+        "from_shapes": [
+          {
+            "source": "paper_mazurowski",
+            "shape": "maz_side"
+          }
+        ],
+        "reason": "Pill terminator denotes the final binary thresholded mask output sigmoid > 0.5."
+      }
+    ]
+  }
+}

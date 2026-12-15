@@ -306,7 +306,7 @@ class VisualEngineTests(unittest.TestCase):
     # 11. Showcase Templates Pass Geometry Checks
     @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
     def test_bundled_showcase_templates(self):
-        for tpl_name in ['ml-architecture.json', 'multi-panel-method.json', 'transformer-architecture.json', 'skill-pipeline.json']:
+        for tpl_name in ['medsam-architecture.json', 'ml-architecture.json', 'multi-panel-method.json', 'transformer-architecture.json', 'skill-pipeline.json']:
             with self.subTest(template=tpl_name):
                 path = ROOT / 'templates' / tpl_name
                 spec = json.loads(path.read_text(encoding='utf-8'))

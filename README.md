@@ -2,7 +2,7 @@
 
 <h1>Paper-Grounded Manuscript Diagram</h1>
 
-<p><strong>Ground scientific figures in peer-reviewed precedents. Verify print geometry. Export editable vectors locally.</strong></p>
+<p><strong>Ground scientific figures in peer-reviewed precedents &amp; source code. Verify print geometry. Export 1:1 editable SVG, PDF, EPS &amp; Draw.io locally.</strong></p>
 
 <p>
   <a href="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml"><img src="https://github.com/asifahamed11/paper-grounded-manuscript-diagram/actions/workflows/validate.yml/badge.svg" alt="CI Validation"></a>
@@ -25,7 +25,7 @@
 
 ---
 
-An open [Agent Skills](https://agentskills.io) package and offline Python rendering toolkit for **Claude Code, Codex CLI, Antigravity, Cursor, and Gemini CLI**. Instead of prompting an LLM to guess a generic box-and-arrow flowchart, this skill inspects your manuscript and code, studies comparable published figures, enforces deterministic print-width geometry checks, and exports publication-ready **SVG, PDF, EPS, high-DPI PNG, TIFF, and native Draw.io** deliverables.
+An open [Agent Skills](https://agentskills.io) package and offline Python rendering toolkit for **Claude Code, Codex CLI, Antigravity, Cursor, and Gemini CLI**. Instead of prompting an LLM to guess a generic box-and-arrow flowchart, this skill inspects your manuscript and code, studies comparable published figures, enforces deterministic print-width geometry checks, preserves editorial Step 3 visual grammar cleanly in editable vector geometry, and exports publication-ready **SVG, PDF, EPS, high-DPI PNG, TIFF, and `1:1` native Draw.io** deliverables.
 
 <h2 id="before-vs-after">Before vs. After: Same Prompt, Same Paper, Same Code</h2>
 
@@ -51,8 +51,9 @@ An open [Agent Skills](https://agentskills.io) package and offline Python render
 
 | Prompt Intent | Paper Grounding &amp; Layout Rules | Verified Outputs |
 |---|---|---|
-| *"Draw my transformer / multimodal encoder architecture from `model.py` for an IEEE double-column paper."* | Pairs rules-wise `cuboid`, rounded `tensor`, rounded `layer`, `operator`, and `pyramid` shapes at `515 pt` width using the full colorblind-safe `okabe-ito` palette (`1.0 pt` strokes, `5.0 pt` corners). | `figure.svg`, `figure-outlined.svg`, `figure.pdf`, `figure.eps`, `figure.drawio`, `figure-print-size.png`, `figure-qa.json` |
-| *"Turn `methods.md` into a 3-panel translational workflow with custom icons."* | Generates custom flat-vector ImageGen icons cleaned via `prepare_icon.py`, aligns Panels A–C cleanly, and omits legends unless requested. | `multi-panel.svg`, `multi-panel.pdf`, `multi-panel.drawio`, verified print preview &amp; geometry receipt |
+| *"Draw my medical / multimodal architecture from PyTorch code &amp; real dataset scans without wire confusion."* | Uses open `#FFFFFF` multi-panel canvases, directional `pyramid` funnels, 2.5D `conv_stack` slabs, populated `matrix` coordinates, symmetric `flame`/`snowflake` status `badge_icon` pills, shaded `footer` loss cards, and real `specimen` slices with ROI boxes. | [showcase-medsam.png](assets/readme/showcase-medsam.png), `medsam.svg`, `medsam.pdf`, `medsam.drawio` (`1:1` verified) |
+| *"Draw my transformer / neural encoder architecture from `model.py` for an IEEE double-column paper."* | Pairs rules-wise `cuboid`, rounded `tensor`, rounded `layer`, `operator`, and `pyramid` shapes at `515 pt` width using the full colorblind-safe `okabe-ito` palette (`1.0 pt` strokes, `5.0 pt` corners, optional legends omitted). | `figure.svg`, `figure-outlined.svg`, `figure.pdf`, `figure.eps`, `figure.drawio`, `figure-print-size.png`, `figure-qa.json` |
+| *"Turn `methods.md` into a 3-panel translational workflow with domain icons."* | Anchors symmetric optical-scale icons (`1.0x–1.25x` label height or ImageGen flat PNGs cleaned via `prepare_icon.py`), aligns Panels A–C cleanly, and omits legends unless requested. | `multi-panel.svg`, `multi-panel.pdf`, `multi-panel.drawio`, verified print preview &amp; geometry receipt |
 | *"Lay out my PRISMA screening criteria without crossing exclusion lines."* | Runs `plan_diagram.py --compare-layouts` across directions, routes decision exits around same-rank peers with `0` overlaps/crossings. | `selection.svg`, `selection-topology.png`, `selection.tiff`, `selection.drawio`, `-source.json` |
 | *"Illustrate a figure needing curved residual arcs, curly braces, or embedded plots/heatmaps."* | Step 4 detects orthogonal-box limits and routes directly to a custom vector SVG / Matplotlib script grounded in the same Figure Contract. | Custom publication SVG / PDF inspected at target print width |
 
@@ -90,13 +91,29 @@ Inspect 5 peer-reviewed figures first, target ieee-double width, and verify prin
 
 <h2 id="showcase-gallery">Publication Showcase Gallery</h2>
 
-Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our calibrated **9-color Okabe–Ito Color Universal Design (CUD)** engine (`okabe-ito` — chromatic hues plus crisp neutral **White `#FFFFFF`** and Ink, `1.0 pt` role strokes, rounded `5.0 pt` corners across method silhouettes including `token_strip` and proportional `document` with sharp `0 pt` boundaries for `specimen` images, selective bold typography, `>= 12:1` text contrast, and zero unrequested legends) and verified with geometry QA and `validate_svg.py`.
+Every figure below was freshly rendered from reproducible JSON specifications in [`templates/`](templates/) using our calibrated **9-color Okabe–Ito Color Universal Design (CUD)** engine (`okabe-ito` — chromatic hues plus crisp neutral **White `#FFFFFF`** and Ink, `1.0 pt` role strokes, rounded `5.0 pt` corners across method silhouettes with sharp `0 pt` boundaries for `specimen` images, symmetrical leading pill `badge_icon` glyphs, zero unrequested legends, and `1:1` PNG &harr; Draw.io parity) and verified with geometry QA, `validate_svg.py`, and `verify_drawio.py`.
+
+<p align="center">
+  <a href="assets/readme/showcase-medsam.png">
+    <img src="assets/readme/showcase-medsam.png" alt="Flagship MedSAM architecture and inference diagram grounded in PyTorch code, 6 published papers, real CT slices, directional pyramid, 2.5D conv stacks, populated coordinate matrices, symmetric flame/snowflake status pills, and shaded loss footer" width="100%">
+  </a><br>
+  <strong>1. MedSAM Prompted Segmentation Architecture &amp; Inference &middot; Blind Repo Benchmark &middot; <code>okabe-ito</code> + White</strong><br>
+  <sub>Grounded strictly in PyTorch code (<code>bowang-lab/MedSAM@d71e8a1</code>) &amp; 6 peer-reviewed precedents: open white multi-panel canvas + vertical divider, authentic axial CT <code>specimen</code> with <code>--box "[95, 255, 190, 350]"</code> ROI, directional ViT-B <code>pyramid</code>, 2.5D <code>conv_stack</code> slabs, populated corner-coordinate &amp; token <code>matrix</code> motifs, symmetric leading <code>flame</code>/<code>snowflake</code> <code>badge_icon</code> pills, zero-crossing prompt routing, shaded <code>Optimization / Loss</code> footer, and no unrequested legend (<a href="templates/medsam-architecture.json">source JSON</a>).</sub>
+</p>
+
+<p align="center">
+  <a href="assets/readme/showcase-drawio-parity.png">
+    <img src="assets/readme/showcase-drawio-parity.png" alt="Side-by-side verification showing 600 DPI Matplotlib PNG vector output matching Native Editable Draw.io Desktop XML render 1:1" width="100%">
+  </a><br>
+  <strong>2. 1:1 PNG &harr; Native Editable Draw.io Parity &middot; Verified with Draw.io Desktop</strong><br>
+  <sub>Editable <code>.drawio</code> output preserves measured <code>matrix</code> column/row headers, offset beside-arrow labels (<code>no_mask</code>, <code>src</code>, <code>Bilinear</code>, <code>gt 256</code>), rounded <code>conv_stack</code> plates, flush rounded <code>footer</code> borders, vector <code>badge_icon</code> SVGs, and synchronized host font metrics.</sub>
+</p>
 
 <p align="center">
   <a href="assets/readme/showcase-transformer.png">
     <img src="assets/readme/showcase-transformer.png" alt="Vision-Transformer multi-scale feature architecture rendered with cuboid, rounded tensor, rounded layer, operator, and pyramid shapes in Okabe-Ito colors" width="100%">
   </a><br>
-  <strong>1. Vision-Transformer Architecture &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
+  <strong>3. Vision-Transformer Architecture &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
   <sub>Rules-wise <code>cuboid</code> volume slab, rounded <code>tensor</code> embedding stack, rounded neural <code>layer</code>s inside a dashed block, circular <code>+</code> operator, residual skip, and rounded <code>pyramid</code> decoder (<a href="templates/transformer-architecture.json">source JSON</a>).</sub>
 </p>
 
@@ -104,7 +121,7 @@ Every figure below was freshly rendered from reproducible JSON specifications in
   <a href="assets/readme/showcase-architecture.png">
     <img src="assets/readme/showcase-architecture.png" alt="Horizontal double-column ML training and calibration pipeline rendered with Okabe-Ito palette and IEEE double-column profile" width="100%">
   </a><br>
-  <strong>2. ML Training &amp; Calibration Pipeline &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
+  <strong>4. ML Training &amp; Calibration Pipeline &middot; <code>okabe-ito</code> &middot; IEEE Double-Column (<code>515 pt</code>)</strong><br>
   <sub>Stacked rounded <code>tensor</code> corpus, rounded <code>layer</code> modules, Matplotlib mathtext, <code>document</code> test split, validation feedback loop, and leakage-free evaluation path (<a href="templates/ml-architecture.json">source JSON</a>).</sub>
 </p>
 
@@ -112,8 +129,8 @@ Every figure below was freshly rendered from reproducible JSON specifications in
   <a href="assets/readme/showcase-multipanel.png">
     <img src="assets/readme/showcase-multipanel.png" alt="Three-panel translational biomarker validation pipeline with custom ImageGen icons in Okabe-Ito colors" width="100%">
   </a><br>
-  <strong>3. Three-Panel Translational Biomarker Study &middot; ImageGen Custom Icons &middot; <code>okabe-ito</code></strong><br>
-  <sub>Coordinated Panels A–C featuring bespoke flat-vector icons generated with <strong>ImageGen</strong> and cleanly alpha-cut with <code>prepare_icon.py</code> (<a href="templates/multi-panel-method.json">source JSON</a>).</sub>
+  <strong>5. Three-Panel Translational Biomarker Study &middot; Inline Optical Icons &middot; <code>okabe-ito</code></strong><br>
+  <sub>Coordinated Panels A–C featuring flat-vector icons aligned inline beside titles (<code>placement: "title"</code>) and cleanly alpha-cut with <code>prepare_icon.py</code> (<a href="templates/multi-panel-method.json">source JSON</a>).</sub>
 </p>
 
 <table>
@@ -122,14 +139,14 @@ Every figure below was freshly rendered from reproducible JSON specifications in
       <a href="assets/readme/showcase-framework.png">
         <img src="assets/readme/showcase-framework.png" alt="Parallel study framework with matched paths and dashed context links" width="100%">
       </a><br>
-      <strong>4. Parallel Research Framework</strong><br>
-      <sub>Retrospective vs. prospective tracks with dashed context-only interpretation links (<a href="templates/parallel-study.json">source JSON</a>).</sub>
+      <strong>6. Parallel Research Framework</strong><br>
+      <sub>Retrospective vs. prospective tracks with centered headers, CUD White baseline cards, and dashed context-only interpretation links (<a href="templates/parallel-study.json">source JSON</a>).</sub>
     </td>
     <td width="46%" align="center" valign="top">
       <a href="assets/readme/showcase-prisma.png">
         <img src="assets/readme/showcase-prisma.png" alt="Selection workflow showing screening, eligibility decision and recorded exits" width="100%">
       </a><br>
-      <strong>5. Auto-Planned PRISMA Screening Flow</strong><br>
+      <strong>7. Auto-Planned PRISMA Screening Flow</strong><br>
       <sub><code>plan_diagram.py</code> multi-lane DAG layout routing the right decision tip past peer exclusions with 0 crossings (<a href="templates/review-selection-method.json">source JSON</a>).</sub>
     </td>
   </tr>
@@ -160,10 +177,10 @@ Every figure below was freshly rendered from reproducible JSON specifications in
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>Four Editorial &amp; Scientific Themes + ImageGen Icons</h3>
+      <h3>Four Editorial &amp; Scientific Themes + Status Icons</h3>
       <ul>
         <li><strong>Colorblind-Safe 9-Color Okabe–Ito CUD Default + Editorial Themes:</strong> <code>okabe-ito</code> *(default: WCAG-verified Okabe–Ito fills &amp; strokes across Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green `#009E73`, Orange `#E69F00`, Vermillion `#D55E00`, Reddish Purple `#CC79A7`, Yellow `#F0E442`, Obsidian/Black, and CUD neutral **White `#FFFFFF`**)* plus <code>tol-muted</code>, <code>nature-editorial</code>, and <code>print-mono</code></li>
-        <li><strong>ImageGen Custom Icons + 60 Built-In Vector Icons + Bioicons CC-0:</strong> Generate bespoke flat symbols via ImageGen + <code>prepare_icon.py</code>, attach 60 pure-vector built-in icons (<code>--list-icons</code> covering Bio, Chem, Circuits &amp; ML), fetch CC-0/MIT/BSD SVGs with <code>fetch_bioicons.py</code>, or generate RDKit molecular SVGs</li>
+        <li><strong>Symmetrical Status Icons (<code>badge_icon</code>) + 61 Built-In Vector Icons + Bioicons CC-0:</strong> Pair compact leading <code>flame</code> / <code>snowflake</code> status glyphs cleanly inside parameter pills (<code>1.15x</code> badge font), use 61 built-in 24&times;24 vector icons (<code>--list-icons</code>), prepare ImageGen symbols via <code>prepare_icon.py</code>, or fetch CC-0/MIT/BSD SVGs with <code>fetch_bioicons.py</code></li>
         <li><strong>Optional Legends Only:</strong> Legends stay omitted by default unless you explicitly ask to include a legend</li>
       </ul>
     </td>
@@ -172,7 +189,7 @@ Every figure below was freshly rendered from reproducible JSON specifications in
       <ul>
         <li>Editable <code>.svg</code> (live <code>&lt;text&gt;</code>) &amp; font-independent Outlined <code>.svg</code></li>
         <li>Vector <code>.pdf</code> &amp; <code>.eps</code> + 600-DPI &amp; <code>1:1</code> Print-Size <code>.png</code> + label-free <code>-topology.png</code></li>
-        <li>Native <strong>Draw.io</strong> (<code>.drawio</code>) with container groups, stencil shapes, MathJax labels &amp; connectors</li>
+        <li><strong>1:1 Native Draw.io</strong> (<code>.drawio</code>) preserving stencil shapes, <code>matrix</code> headers, rounded <code>footer</code> cards, SVG <code>badge_icon</code>s, offset edge labels &amp; synchronized fonts</li>
         <li>Lossless RGB LZW <code>.tiff</code>, portable <code>-source.json</code> &amp; auditable <code>-qa.json</code></li>
       </ul>
     </td>
@@ -219,11 +236,16 @@ python scripts/plan_diagram.py templates/review-selection-method.json \
   --output-dir demo --stem selection --drawio \
   --require-contract --require-sources --compare-layouts --topology-preview
 
+# Render the full 6-paper-grounded MedSAM benchmark architecture with native Draw.io parity
+python scripts/render_diagram.py templates/medsam-architecture.json \
+  --output-dir demo --stem medsam --dpi 600 --drawio \
+  --require-contract --require-sources --require-design-review --require-shape-review --require-paper-figures --min-paper-figures 5
+python scripts/validate_svg.py demo/medsam.svg
+python scripts/verify_drawio.py demo/medsam.drawio
+
 # Render an IEEE double-column transformer architecture with full checks
 python scripts/render_diagram.py templates/transformer-architecture.json \
   --output-dir demo --stem transformer --profile ieee-double --drawio --require-sources
-python scripts/validate_svg.py demo/transformer.svg
-python scripts/verify_drawio.py demo/transformer.drawio
 ```
 
 Run the test suite to verify your local environment:
@@ -241,7 +263,7 @@ python -m unittest discover -s tests -v
 paper-grounded-manuscript-diagram/
 ├── SKILL.md                       # 5-stage instructions & Step 4 aesthetic/custom-vector gate
 ├── agents/openai.yaml             # Host integration metadata
-├── assets/readme/                 # Refreshed comparison & showcase images + comparison prompt
+├── assets/readme/                 # Refreshed hero, MedSAM & 1:1 Draw.io parity showcase images
 ├── examples/manuscript-to-figure/ # Complete worked hybrid-retrieval example & 5-paper review
 ├── references/                    # Domain guides (design system, scientific shapes, QA, rendering)
 ├── scripts/
@@ -250,7 +272,7 @@ paper-grounded-manuscript-diagram/
 │   ├── extract_pdf_figures.py     # PyMuPDF page rendering & caption indexing
 │   ├── build_contact_sheet.py     # Labeled figure thumbnail sheet for visual review
 │   ├── figure_review.py           # Strict contract, source-ref, design-review & shape checks
-│   ├── node_shapes.py             # 28 native shapes + directional pyramids & Draw.io stencils
+│   ├── node_shapes.py             # 28 native shapes + directional pyramids & rounded Draw.io stencils
 │   ├── matrix_motifs.py           # Populated one-hot, sequence & weight matrices with contrast ink
 │   ├── specimen_panels.py         # Framed opaque specimen images, scale bars, ROI & colorbars
 │   ├── edge_markers.py            # 13 semantic markers (UML, Crow's Foot, T-bar) & curved Bezier routes
@@ -258,14 +280,14 @@ paper-grounded-manuscript-diagram/
 │   ├── domain_layouts.py          # Deterministic sequence, SQL ERD, timeline, Venn & mindmap builders
 │   ├── fetch_bioicons.py          # Bioicons CC-0/MIT/BSD SVG search/fetcher & optional RDKit helper
 │   ├── themes.py                  # nature-editorial, tol-muted, okabe-ito & print-mono presets
-│   ├── vector_icons.py            # 61 pure-vector icons + sanitized local SVG loader
+│   ├── vector_icons.py            # 61 pure-vector icons (incl. flame/snowflake) + sanitized SVG loader
 │   ├── prepare_icon.py            # Local RGBA matte cleanup & sprite cutout helper
 │   ├── plan_diagram.py            # Layered DAG/feedback & --mode domain auto-planner
-│   ├── render_diagram.py          # Explicit renderer, geometry QA & SVG/PDF/EPS/PNG/TIFF export
-│   ├── export_drawio.py           # Native editable diagrams.net XML generator
+│   ├── render_diagram.py          # Explicit renderer, badge_icon, geometry QA & SVG/PDF/EPS/PNG/TIFF export
+│   ├── export_drawio.py           # 1:1 native editable diagrams.net XML generator
 │   ├── verify_drawio.py           # Local Draw.io Desktop headless render verification
 │   └── validate_svg.py            # Structural & security SVG check
-├── templates/                     # 10 JSON templates + CSV paper matrix + Mermaid starter
+├── templates/                     # 12 JSON templates (incl. medsam-architecture) + MedSAM CT slices
 └── tests/                         # Unit & integration test suite (unittest)
 ```
 
