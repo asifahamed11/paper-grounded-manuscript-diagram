@@ -93,8 +93,9 @@ the affected step and label any interim deliverable as a draft.
   (`plan_diagram.py --mode sequence|erd|timeline|venn|mindmap`, SQL DDL parsing,
   UML/Causal markers, `curved` arcs, and pure-vector `plot_inset` tracks), and
   the [explicit renderer](references/rendering.md) when an editable JSON +
-  `.drawio` layout fits orthogonal/curved connectors and 26 vector shapes
-  (including framed real-image `specimen` nodes). For image-based research
+  `.drawio` layout fits orthogonal/direct/curved connectors and 28 vector shapes
+  (including `conv_stack`, populated `matrix` grids, and framed real-image
+  `specimen` nodes). For image-based research
   (classification, segmentation, radiology, microscopy, remote sensing) where
   inspectable published precedents and the ImageGen concept depict pipeline
   example images, inspect the working directory for real local dataset,
@@ -107,20 +108,28 @@ the affected step and label any interim deliverable as a draft.
   use Stage 4b dedicated libraries (`plot_insets.apply_editorial_axes` with
   Matplotlib/Seaborn, `schemdraw`, or `Cartopy`/`GeoPandas`) grounded in the
   same Figure Contract.
-- When using the editable planner/renderer, preserve **rules-wise domain
-  shapes** (`layer` for neural blocks/heads, `tensor` for stacked features or
-  multi-track embeddings, `token_strip` for 1D sequences/patch vectors,
-  `cuboid` for 3D volumes, `pyramid` for scale-changing encoders/decoders,
-  `operator` for `+`/`Δ`, `document` for training protocols/manifests/reports,
-  `decision` for gates, `terminator` for final outputs, `specimen` for real
-  empirical images) while keeping corners smoothly rounded across method shapes
-  (`corner_radius_pt: 5.0` in `okabe-ito` / `nature-editorial` / `tol-muted`,
-  `4.0` in `print-mono`) **except** `specimen` image frames, which MUST remain
-  sharp 90° rectangles (`0 pt` corner radius) on neutral **White (`#FFFFFF`)**
-  backing to preserve pixel boundary integrity. Never flatten sequences, neural
-  encoders, or protocol artifacts back into generic `process` rectangles. Avoid
-  SQL `data` cylinders or `input` parallelograms inside neural/systems
-  architectures unless representing a real database or tabular file store.
+- **Preserve ImageGen Visual Grammar & Rules-Wise Vector Craft (Never Flatten to Generic Flowchart Grids):**
+  Carry the approved Step 3 ImageGen composition into Step 4 using editable
+  vector primitives rather than reverting to boxy uniform rectangles:
+  1. **Open White Canvas + Clean Hierarchy:** Prefer borderless top-level panels
+     (`group` with `border_style: "none"` or bold `A`/`B` headers + crisp hairline
+     `dividers`) over nested dashed cages; use `border_style: "solid"` soft
+     tinted containers for nested variants/sub-modules, reserving dashed lines
+     strictly for optional, conditional, or excluded links.
+  2. **Directional & Rich Domain Shapes:** Use directional `pyramid` funnels
+     (`orientation: "down" | "up" | "left" | "right"` so encoders narrow toward
+     bottlenecks and decoders widen outward), `conv_stack` (2.5D stacked conv
+     slabs), populated `matrix` grids (`rows`, `values`, `cell_text` for real
+     one-hot bases/attention weights instead of blank squares), `layer`, `tensor`,
+     `token_strip`, `cuboid`, compact `14–18 pt` circular `operator` junctions
+     (`+`/`Δ`), `document`, `decision`, `terminator`, and `specimen` frames
+     (`0 pt` sharp 90° corners on neutral **White `#FFFFFF`**).
+  3. **Two-Zone Cards & Uncut Arrows:** Use `footer` + `footer_fill` on neural/head
+     cards to separate model specs from shaded loss/training bands, place concise
+     arrow annotations outside the shaft (`label_position: "above"|"below"|"left"|"right"`)
+     rather than punching white gaps through short edges, and allow clean
+     `routing: "straight"` stepped hops when geometry calls for them — while keeping
+     100% of mathematical, topological, and code-grounded facts verified.
 - Apply our complete **9-color Okabe–Ito Color Universal Design (CUD)** system (`okabe-ito`
   by default across auto-planners and templates: vibrant, accessible fills across
   all 8 chromatic/ink tones — Blue `#0072B2`, Sky Blue `#56B4E9`, Bluish Green

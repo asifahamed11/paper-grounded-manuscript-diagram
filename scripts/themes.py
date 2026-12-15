@@ -68,10 +68,14 @@ THEMES: Dict[str, Dict[str, Any]] = {
         'shape_fills': {
             'plot_inset': '#FFFFFF',
             'specimen': '#FFFFFF',
+            'matrix': '#FFFFFF',
+            'conv_stack': '#D8E7F5',
         },
         'shape_strokes': {
             'plot_inset': '#476685',
             'specimen': '#1E4E79',
+            'matrix': '#1E4E79',
+            'conv_stack': '#1E4E79',
         },
         'accents': {
             'data': '#1E4E79',
@@ -118,10 +122,14 @@ THEMES: Dict[str, Dict[str, Any]] = {
         'shape_fills': {
             'plot_inset': '#FFFFFF',
             'specimen': '#FFFFFF',
+            'matrix': '#FFFFFF',
+            'conv_stack': '#EEF1F9',
         },
         'shape_strokes': {
             'plot_inset': '#332288',
             'specimen': '#332288',
+            'matrix': '#332288',
+            'conv_stack': '#332288',
         },
         'accents': {
             'data': '#332288',
@@ -180,6 +188,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'membrane': '#F7D994',     # Orange 38%
             'plot_inset': '#FFFFFF',   # Clean white backing for inset charts
             'specimen': '#FFFFFF',     # Neutral CUD White backing preserves true specimen tone
+            'matrix': '#FFFFFF',       # Clean CUD White backing for populated grid/one-hot tiles
+            'conv_stack': '#BCE0F2',   # Okabe-Ito Blue multi-layer Conv/Feature slab
             'compartment': '#FFFFFF',  # Clean CUD White body backing for structured UML/ERD tables
         },
         'shape_strokes': {
@@ -194,6 +204,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
             'membrane': '#D55E00',
             'plot_inset': '#0072B2',
             'specimen': '#0072B2',
+            'matrix': '#0072B2',
+            'conv_stack': '#0072B2',
             'compartment': '#0072B2',
         },
         'accents': {
@@ -247,10 +259,14 @@ THEMES: Dict[str, Dict[str, Any]] = {
         'shape_fills': {
             'plot_inset': '#FFFFFF',
             'specimen': '#FFFFFF',
+            'matrix': '#FFFFFF',
+            'conv_stack': '#F3F4F6',
         },
         'shape_strokes': {
             'plot_inset': '#374151',
             'specimen': '#374151',
+            'matrix': '#374151',
+            'conv_stack': '#374151',
         },
         'accents': {
             'data': '#111827',

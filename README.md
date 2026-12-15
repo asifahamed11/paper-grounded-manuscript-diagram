@@ -142,9 +142,9 @@ Every figure below was freshly rendered from reproducible JSON specifications in
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>26 Native Shapes &amp; 5 Specialized Layout Modes</h3>
+      <h3>28 Native Shapes &amp; 5 Specialized Layout Modes</h3>
       <ul>
-        <li><strong>Neural &amp; Tensor Architectures:</strong> <code>cuboid</code>, <code>pyramid</code>, <code>token_strip</code>, <code>layer</code>, <code>tensor</code>, <code>grid</code>, <code>operator</code> (with optional <code>+</code>/<code>-</code> quadrants)</li>
+        <li><strong>Neural &amp; Tensor Architectures:</strong> <code>cuboid</code>, <code>conv_stack</code>, directional <code>pyramid</code> (<code>up</code>/<code>down</code>/<code>left</code>/<code>right</code>), <code>matrix</code>, <code>token_strip</code>, <code>layer</code>, <code>tensor</code>, <code>grid</code>, <code>operator</code> (with optional <code>+</code>/<code>-</code> quadrants) &amp; two-zone <code>footer</code> loss/training bands</li>
         <li><strong>Workflow, Imaging &amp; Domain Roles:</strong> <code>process</code>, <code>data</code>, <code>input</code>, <code>decision</code>, <code>terminator</code>, <code>document</code>, <code>external</code>, <code>state</code>, <code>event</code>, <code>compartment</code>, <code>latent</code>, <code>lifeline</code>, <code>activation</code>, <code>timeline_bar</code>, <code>membrane</code>, <code>plot_inset</code>, <code>specimen</code> (sharp-framed local dataset, Grad-CAM &amp; prediction images with <code>scale_bar</code>, <code>roi_box</code> &amp; uniform <code>colorbar</code>)</li>
         <li><strong>Hierarchy &amp; Auto Modes:</strong> <code>group</code>, <code>header</code>, plus <code>plan_diagram.py --mode sequence|erd|timeline|venn|mindmap</code> (incl. SQL DDL parsing) and 13 UML/Crow's Foot/T-bar markers</li>
       </ul>
@@ -250,7 +250,8 @@ paper-grounded-manuscript-diagram/
 │   ├── extract_pdf_figures.py     # PyMuPDF page rendering & caption indexing
 │   ├── build_contact_sheet.py     # Labeled figure thumbnail sheet for visual review
 │   ├── figure_review.py           # Strict contract, source-ref, design-review & shape checks
-│   ├── node_shapes.py             # 26 native shapes + compressed Draw.io stencil encoder
+│   ├── node_shapes.py             # 28 native shapes + directional pyramids & Draw.io stencils
+│   ├── matrix_motifs.py           # Populated one-hot, sequence & weight matrices with contrast ink
 │   ├── specimen_panels.py         # Framed opaque specimen images, scale bars, ROI & colorbars
 │   ├── edge_markers.py            # 13 semantic markers (UML, Crow's Foot, T-bar) & curved Bezier routes
 │   ├── plot_insets.py             # Pure-vector inset plots (bar, curve, heatmap, gradient) & axes helper

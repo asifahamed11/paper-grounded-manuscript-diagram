@@ -56,7 +56,9 @@ the record. The figure and its caption establish what the source shows.
 | `state` | A persistent condition, construct, or state. Choose the line and arrow semantics from the evidence. |
 | `event` | A discrete trigger or milestone. Place a dated event on a scaled axis only when time spacing is supported. |
 | `cuboid` | A 3D volumetric tensor, spatial feature block, or multi-channel feature slab rendered in axonometric projection. |
-| `pyramid` | A tapered trapezoidal block for scale-changing encoders, decoders, bottlenecks, or projection heads. |
+| `pyramid` | A tapered trapezoidal block for scale-changing encoders, decoders, bottlenecks, or projection heads. Supports `orientation: "up" \| "down" \| "left" \| "right"` and `taper` (`0.02–0.38`) so encoders narrow inward and decoders widen outward. |
+| `conv_stack` | Layered 2.5D convolutional or neural feature stack with subtle flat depth shading across three offset slabs. |
+| `matrix` | Populated 2D grid, one-hot sequence, or weight matrix (`rows`, `cols`, `values`, `cell_text`, auto-contrast tiles) instead of empty placeholder boxes. |
 | `token_strip` | A 1D nucleotide/token sequence, patch array, or segmented vector with softly rounded corners (`4.5 pt`) and clean segmented boundaries; keep domain icons standalone outside the frame so inner text remains clean. |
 | `layer` | A compact, softly rounded neural or architectural module bar (`4.5 pt` cap radius; e.g., MLP, Norm, Attention, prediction head). |
 | `compartment` | Multi-section UML class, SysML block, or ERD entity table supporting `header_fill`, `sections` (or `\n---\n`), and Crow's Foot / UML markers. |

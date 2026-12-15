@@ -151,13 +151,18 @@ review per asset.
 
 ## 4. Rebuild and reconcile
 
-Carry the approved arrangement, hierarchy and visual conventions into the
-editable specification. Typeset text and math, draw semantic connectors, and
-place prepared assets by their role. Use the study evidence for the final
-labels and edges. Keep the concept as a design-review artifact. Verify each
-correction and icon in the final export alongside the standard scientific,
-print and native-app checks. Record any tool-use disclosure needed for the
-chosen venue.
+Carry the approved ImageGen arrangement, editorial openness, funnel taper
+directions, two-zone card/footer hierarchy, populated matrix/slab motifs,
+compact `( + )` operators, and beside-arrow label positions forward into the
+editable vector specification rather than flattening the composition back into
+a boxy dashed-container grid. Typeset text and math natively, draw semantic
+connectors (`routing: "straight"` or rounded orthogonal), and keep solid variant
+cards nested cleanly over an open `#FFFFFF` panel layout separated by hairline
+`dividers`. Apply every verified scientific, topological, and numerical fix from
+the code/manuscript review in the final vector build, keep the concept as a
+design-review artifact, and verify every correction and icon in the final export
+alongside print and Draw.io checks. Record any tool-use disclosure needed for
+the chosen venue.
 
 For a requested visual match, compare the final render and the reference at
 the same physical width. Check the recorded measurements and the visual

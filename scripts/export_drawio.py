@@ -47,11 +47,14 @@ def image_style_uri(data, media_type):
 
 
 def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=None, plot_images=None,
-                 specimen_images=None):
+                 specimen_images=None, matrix_layouts=None, footer_fills=None, footer_heights=None):
     """Create editable objects. The native editor can rewrap labels and reroute edges."""
     node_outlines = node_outlines or {}
     plot_images = plot_images or {}
     specimen_images = specimen_images or {}
+    matrix_layouts = matrix_layouts or {}
+    footer_fills = footer_fills or {}
+    footer_heights = footer_heights or {}
     canvas = spec['canvas']
     design = spec.get('style', {})
     bg_canvas = color(canvas.get('fill', '#FFFFFF'))
@@ -126,7 +129,12 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
         if shape == 'group':
             c_fill = node.get('container_fill')
             bg = color(c_fill) if c_fill else 'none'
-            dash_override = 'dashed=0;' if node.get('border_style') == 'solid' else 'dashed=1;'
+            b_style = node.get('border_style', 'dashed')
+            if b_style == 'none':
+                stroke = 'none'
+                dash_override = 'dashed=0;'
+            else:
+                dash_override = 'dashed=0;' if b_style == 'solid' else 'dashed=1;'
         else:
             bg = color(node.get('fill', 'white'))
             dash_override = ''
@@ -134,7 +142,7 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
         shadow_style = 'shadow=1;' if has_shadow else ''
         alpha_val = node.get('fill_alpha')
         alpha_style = f'fillOpacity={int(round(alpha_val * 100))};' if alpha_val is not None and alpha_val < 1.0 else ''
-        arc_style = f'absoluteArcSize=1;arcSize={arc_size_px};' if shape in ('process', 'header', 'group', 'compartment', 'timeline_bar', 'plot_inset') else ''
+        arc_style = f'absoluteArcSize=1;arcSize={arc_size_px};' if shape in ('process', 'header', 'group', 'compartment', 'timeline_bar', 'plot_inset', 'matrix') else ''
         drawio_box = list(node['box'])
         if identifier in node_outlines:
             base_shape = drawio_outline_stencil(shape, node['box'], node_outlines[identifier])
@@ -144,12 +152,14 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             hdr_px = pixels(node['box'][3])
             base_shape = f'shape=umlLifeline;perimeter=lifelinePerimeter;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;rounded=1;size={hdr_px};'
             drawio_box[3] = node['lifeline_height_pt']
-        elif shape == 'compartment':
-            base_shape = 'rounded=1;'
-        elif shape in ('activation', 'timeline_bar', 'plot_inset'):
+        elif shape in ('compartment', 'activation', 'timeline_bar', 'plot_inset', 'matrix'):
             base_shape = 'rounded=1;'
         elif shape == 'specimen':
             base_shape = 'rounded=0;'
+        elif shape == 'pyramid':
+            p_orient = node.get('orientation', 'up')
+            p_taper = node.get('taper', 0.12 if ('orientation' in node or 'taper' in node) else 0.10)
+            base_shape = drawio_stencil(shape, orientation=p_orient, taper=p_taper)
         else:
             base_shape = drawio_stencil(shape) if shape in SCIENTIFIC_SHAPES else SHAPES[shape]
         if shape == 'group' and dash_override:
@@ -185,7 +195,10 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             text_ids = [identifier + ':title', identifier + ':detail'] if identifier + ':detail' in fonts else [identifier + ':title']
         else:
             text_ids = [identifier] if identifier in fonts else []
-        separate_text = (shape in SCIENTIFIC_SHAPES or node.get('badge') or node.get('accent') or 'title_band_fill' in node
+        if f'{identifier}:footer' in fonts:
+            text_ids.append(f'{identifier}:footer')
+        separate_text = (shape in SCIENTIFIC_SHAPES or node.get('badge') or node.get('accent')
+                         or 'title_band_fill' in node or identifier in footer_heights
                          or any(fonts[text_id].get('math') for text_id in text_ids)
                          or any(icon.get('node_id') == identifier for icon in report['icons']))
         vertex(root, native_ids[identifier], '' if separate_text else label, style, node_bounds, parent=parent_id)
@@ -211,6 +224,30 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
                 vertex(root, native_ids[identifier] + f'-sep-{si}', '',
                        f'line;strokeWidth={line_width};strokeColor={stroke};fillColor=none;',
                        (0, sy - 0.5, w, 1), parent=native_ids[identifier])
+        if identifier in footer_heights:
+            fh = footer_heights[identifier]
+            ffill = footer_fills[identifier]
+            vertex(root, native_ids[identifier] + '-footer-bg', '',
+                   f'rounded=0;fillColor={ffill};strokeColor=none;', (1, h - fh, max(1.0, w - 2), max(1.0, fh - 1)),
+                   parent=native_ids[identifier])
+            vertex(root, native_ids[identifier] + '-footer-sep', '',
+                   f'line;strokeWidth={line_width};strokeColor={stroke};fillColor=none;',
+                   (0, h - fh - 0.5, w, 1), parent=native_ids[identifier])
+        if identifier in matrix_layouts:
+            mlayout = matrix_layouts[identifier]
+            tfont_px = pixels(mlayout['font_pt'])
+            for tidx, tile in enumerate(mlayout['tiles']):
+                tx_t, ty_t, tw_t, th_t = tile['box']
+                t_html = f'<div style="font-family:{font_stack};font-size:{tfont_px}px;">{escape(tile["text"])}</div>' if tile['text'] else ''
+                vertex(root, native_ids[identifier] + f'-mt-{tidx}', t_html,
+                       f'rounded=1;fillColor={tile["fill"]};strokeColor=#94A3B8;strokeWidth=0.6;html=1;fontColor={tile["text_color"]};align=center;verticalAlign=middle;spacing=0;',
+                       (tx_t - x, ty_t - y, tw_t, th_t), parent=native_ids[identifier])
+            afont_px = pixels(max(5.8, mlayout['font_pt']))
+            for ridx, (rx_r, ry_r, rlbl) in enumerate(mlayout['rows']):
+                vertex(root, native_ids[identifier] + f'-mr-{ridx}',
+                       f'<div style="font-family:{font_stack};font-size:{afont_px}px;font-weight:bold;">{escape(rlbl)}</div>',
+                       f'text;strokeColor=none;fillColor=none;html=1;align=right;verticalAlign=middle;spacing=0;fontColor={fg};',
+                       (rx_r - x - 12.0, ry_r - y - 5.0, 12.0, 10.0), parent=native_ids[identifier])
         if identifier in plot_images:
             p_path, (px_p, py_p, pw_p, ph_p) = plot_images[identifier]
             payload = image_style_uri(p_path.read_bytes(), 'image/png')
@@ -289,8 +326,11 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
         resolved = ports[identifier]
         stroke = color(edge.get('color', connector_color))
         is_curved = bool(edge.get('curved'))
+        edge_routing = edge.get('routing', 'straight' if design.get('connector_style') == 'direct' else 'orthogonal')
         if is_curved:
             style = f'edgeStyle=none;curved=1;rounded=0;strokeColor={stroke};strokeWidth={connector_width};html=1;'
+        elif edge_routing == 'straight':
+            style = f'edgeStyle=none;rounded=0;strokeColor={stroke};strokeWidth={connector_width};html=1;'
         else:
             style = (f'edgeStyle=segmentEdgeStyle;rounded={round_style};strokeColor={stroke};'
                      f'strokeWidth={connector_width};html=1;')
@@ -310,15 +350,19 @@ def write_drawio(spec, report, destination, icon_paths, color, *, node_outlines=
             style += f'{port_name}X={(px-x)/w:.5f};{port_name}Y={(py-y)/h:.5f};{port_name}Perimeter=0;'
         
         edge_value = ''
+        l_pos = edge.get('label_position', 'inline')
         if edge.get('label'):
             edge_text_id = f'edge:{identifier}:label'
             if edge_text_id in fonts:
                 edge_value = label_html(edge_text_id)
             else:
-                edge_font_size = pixels(max(canvas.get('min_font_pt', 8.5), canvas.get('font_pt', 9) - 0.5))
+                edge_font_size = pixels(edge.get('font_pt', max(canvas.get('min_font_pt', 8.5), canvas.get('font_pt', 9) - 0.5)))
                 edge_label_escaped = escape(edge['label']).replace('\n', '<br>')
                 edge_value = f'<div style="font-family:{font_stack};font-size:{edge_font_size}px;font-weight:normal">{edge_label_escaped}</div>'
-            style += 'labelBackgroundColor=#FFFFFF;'
+            if l_pos == 'inline':
+                style += 'labelBackgroundColor=#FFFFFF;'
+            else:
+                style += 'labelBackgroundColor=none;'
 
         cell = ET.SubElement(root, 'mxCell', id=f'edge-{i}', value=edge_value, edge='1', parent='1',
                              source=native_ids[edge['from']], target=native_ids[edge['to']], style=style)

@@ -24,7 +24,11 @@ try:
     from .figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
     from .export_review import check_exports
     from .edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
-    from .node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+    from .matrix_motifs import _lerp_hex, render_matrix_motif, validate_matrix_spec
+    from .node_shapes import (
+        NODE_SHAPES, SHAPES, compartment_sections, list_shapes, pyramid_geometry,
+        shape_swatch_size, text_box, text_fractions, transform_box,
+    )
     from .plot_insets import render_plot_inset, validate_chart_spec
     from .specimen_panels import (
         ROLE_DEFAULT_STROKES, audit_specimen_provenance, load_specimen_image,
@@ -37,7 +41,11 @@ except ImportError:
         from scripts.figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
         from scripts.export_review import check_exports
         from scripts.edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
-        from scripts.node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+        from scripts.matrix_motifs import _lerp_hex, render_matrix_motif, validate_matrix_spec
+        from scripts.node_shapes import (
+            NODE_SHAPES, SHAPES, compartment_sections, list_shapes, pyramid_geometry,
+            shape_swatch_size, text_box, text_fractions, transform_box,
+        )
         from scripts.plot_insets import render_plot_inset, validate_chart_spec
         from scripts.specimen_panels import (
             ROLE_DEFAULT_STROKES, audit_specimen_provenance, load_specimen_image,
@@ -49,7 +57,11 @@ except ImportError:
         from figure_review import METHOD_KINDS, paper_records, reported_inspections, validate_contract, validate_design_review
         from export_review import check_exports
         from edge_markers import curved_route, draw_connector_with_markers, normalize_marker, resolve_edge_markers
-        from node_shapes import NODE_SHAPES, SHAPES, compartment_sections, list_shapes, shape_swatch_size, text_box, text_fractions, transform_box
+        from matrix_motifs import _lerp_hex, render_matrix_motif, validate_matrix_spec
+        from node_shapes import (
+            NODE_SHAPES, SHAPES, compartment_sections, list_shapes, pyramid_geometry,
+            shape_swatch_size, text_box, text_fractions, transform_box,
+        )
         from plot_insets import render_plot_inset, validate_chart_spec
         from specimen_panels import (
             ROLE_DEFAULT_STROKES, audit_specimen_provenance, load_specimen_image,
@@ -317,8 +329,8 @@ def validate_spec(spec):
     for key in ('line_width_pt', 'connector_width_pt'):
         if number(style.get(key, .85), f'style.{key}') <= 0:
             raise ValueError(f'style.{key} must be positive')
-    if style.get('connector_style','rounded') not in ('rounded','orthogonal'):
-        raise ValueError('connector_style must be rounded or orthogonal')
+    if style.get('connector_style','rounded') not in ('rounded','orthogonal','direct'):
+        raise ValueError('connector_style must be rounded, orthogonal or direct')
     color(style.get('stroke_color', 'black'))
     color(style.get('connector_color', 'black'))
     gap=number(style.get('title_detail_gap_pt',3.5),'style.title_detail_gap_pt')
@@ -391,8 +403,34 @@ def validate_spec(spec):
         if 'border_style' in node:
             if node.get('shape') != 'group':
                 raise ValueError(f"Node {node['id']} border_style is only supported on group shapes")
-            if node['border_style'] not in ('solid', 'dashed'):
-                raise ValueError(f"Node {node['id']} border_style must be solid or dashed")
+            if node['border_style'] not in ('solid', 'dashed', 'none'):
+                raise ValueError(f"Node {node['id']} border_style must be solid, dashed or none")
+        if node.get('shape') == 'pyramid':
+            if 'orientation' in node and node['orientation'] not in ('up', 'down', 'left', 'right'):
+                raise ValueError(f"Node {node['id']} orientation must be up, down, left or right")
+            if 'taper' in node:
+                tp = number(node['taper'], f"Node {node['id']} taper")
+                if not 0.02 <= tp <= 0.38:
+                    raise ValueError(f"Node {node['id']} taper must lie in [0.02, 0.38]")
+        if 'footer' in node:
+            if n_shape not in ('process', 'layer', 'terminator', 'conv_stack'):
+                raise ValueError(f"Node {node['id']} footer is only supported on process, layer, terminator or conv_stack")
+            if not isinstance(node['footer'], str) or not node['footer'].strip():
+                raise ValueError(f"Node {node['id']} footer must be nonempty text")
+        if 'footer_fill' in node:
+            color(node['footer_fill'])
+        if 'footer_text_color' in node:
+            color(node['footer_text_color'])
+        if 'footer_font_pt' in node:
+            ff = number(node['footer_font_pt'], f"Node {node['id']} footer_font_pt")
+            if ff <= 0 or ff > 36:
+                raise ValueError(f"Node {node['id']} footer_font_pt must be positive and at most 36 pt")
+        if 'footer_height_pt' in node:
+            fh = number(node['footer_height_pt'], f"Node {node['id']} footer_height_pt")
+            if fh <= 0 or fh >= h:
+                raise ValueError(f"Node {node['id']} footer_height_pt must lie inside node height")
+        if 'footer_bold' in node and not isinstance(node['footer_bold'], bool):
+            raise ValueError(f"Node {node['id']} footer_bold must be true or false")
         if 'badge' in node:
             if node.get('shape') == 'group':
                 raise ValueError(f"Node {node['id']} group frames do not support badge")
@@ -422,6 +460,8 @@ def validate_spec(spec):
                 raise ValueError(f"Node {node['id']} quadrants keys must be left/right/top/bottom with text signs")
         if node.get('shape') == 'plot_inset':
             validate_chart_spec(node.get('chart'), node['id'])
+        if node.get('shape') == 'matrix':
+            validate_matrix_spec(node.get('matrix'), node['id'], color, number)
         if node.get('shape') == 'specimen':
             validate_specimen_node(node, color, number)
     edge_ids = set()
@@ -452,7 +492,10 @@ def validate_spec(spec):
         is_curved = edge.get('curved', False)
         if not isinstance(is_curved, bool):
             number(is_curved, f'Edge {eid} curved')
-        if is_curved:
+        edge_routing = edge.get('routing', 'straight' if style.get('connector_style') == 'direct' else 'orthogonal')
+        if edge_routing not in ('orthogonal', 'straight'):
+            raise ValueError(f"Edge {eid} routing must be orthogonal or straight")
+        if is_curved or edge_routing == 'straight':
             for a, b in zip(parsed, parsed[1:]):
                 if a == b:
                     raise ValueError(f"Edge {eid} cannot repeat identical consecutive points")
@@ -460,6 +503,15 @@ def validate_spec(spec):
             for a,b in zip(parsed, parsed[1:]):
                 if a == b or (a[0] != b[0] and a[1] != b[1]):
                     raise ValueError(f"Edge {eid} must use nonzero orthogonal segments")
+        if 'label_position' in edge and edge['label_position'] not in ('inline', 'above', 'below', 'left', 'right'):
+            raise ValueError(f"Edge {eid} label_position must be inline, above, below, left or right")
+        if 'label_offset_pt' in edge:
+            if number(edge['label_offset_pt'], f"Edge {eid} label_offset_pt") < 0:
+                raise ValueError(f"Edge {eid} label_offset_pt must be nonnegative")
+        if 'font_pt' in edge:
+            efp = number(edge['font_pt'], f"Edge {eid} font_pt")
+            if efp <= 0 or efp > 36:
+                raise ValueError(f"Edge {eid} font_pt must be positive and at most 36 pt")
         if edge.get("style", "solid") not in ("solid", "dashed", "dotted"):
             raise ValueError(f"Edge {eid} style must be solid, dashed or dotted")
         if 'color' in edge:
@@ -1169,6 +1221,18 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
         edge_routes_by_id = {}
         badges = []
         placed_specimens = {}
+        placed_matrices = {}
+        footer_heights = {}
+        footer_fills = {}
+
+        def _compute_footer_height(n_rec):
+            if 'footer' not in n_rec:
+                return 0.0
+            if 'footer_height_pt' in n_rec:
+                return float(n_rec['footer_height_pt'])
+            f_font = float(n_rec.get('footer_font_pt', max(minimum, base - 0.5)))
+            lines = max(1, len(str(n_rec['footer']).splitlines()))
+            return round(min(0.42 * n_rec['box'][3], max(13.0, lines * (f_font * 1.18) + 6.0)), 2)
         def plot_path(commands):
             codes={'M':PlotPath.MOVETO,'L':PlotPath.LINETO,'Q':PlotPath.CURVE3,'Z':PlotPath.CLOSEPOLY}
             return PlotPath([p for cmd,p in commands],[codes[cmd] for cmd,p in commands])
@@ -1200,12 +1264,19 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
             elif shape == 'compartment' and node is not None and w > 0 and h > 0:
                 body_geoms = (('rect', (0, 0, 1, 1)),)
                 lines = ()
+            elif shape == 'pyramid' and node is not None and ('orientation' in node or 'taper' in node):
+                pts, _ = pyramid_geometry(node.get('orientation', 'up'), node.get('taper', 0.12))
+                body_geoms = (('polygon', pts),)
+                lines = ()
             else:
                 body_geoms = SHAPES[shape]['body']
-            rounded_rect_shapes = ('layer', 'tensor', 'grid', 'token_strip', 'compartment',
-                                   'lifeline', 'activation', 'timeline_bar', 'membrane', 'plot_inset')
-            for kind, geometry in body_geoms:
-                kwargs = dict(facecolor=fill, edgecolor=stroke, lw=linewidth, zorder=zorder,
+            rounded_rect_shapes = ('layer', 'tensor', 'conv_stack', 'grid', 'token_strip', 'matrix',
+                                   'compartment', 'lifeline', 'activation', 'timeline_bar', 'membrane', 'plot_inset')
+            for idx_b, (kind, geometry) in enumerate(body_geoms):
+                plate_fill = fill
+                if shape == 'conv_stack' and len(body_geoms) == 3 and idx_b < 2 and fill != 'none':
+                    plate_fill = _lerp_hex(fill, '#FFFFFF', 0.45 if idx_b == 0 else 0.22)
+                kwargs = dict(facecolor=plate_fill, edgecolor=stroke, lw=linewidth, zorder=zorder,
                               joinstyle='round', alpha=alpha)
                 if kind == 'polygon':
                     points = [(x+a*w, y+b*h) for a,b in geometry]
@@ -1315,8 +1386,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     g_face = color(c_fill) if c_fill else 'none'
                     g_border = n.get('border_style', 'dashed')
                     g_ls = (0, (3, 2)) if g_border == 'dashed' else 'solid'
+                    g_edge = 'none' if g_border == 'none' else stroke
+                    g_lw = 0.0 if g_border == 'none' else line_width
                     patch = FancyBboxPatch((x, y), w, h, boxstyle=f'round,pad=0,rounding_size={rad}',
-                                           facecolor=g_face, edgecolor=stroke, lw=line_width,
+                                           facecolor=g_face, edgecolor=g_edge, lw=g_lw,
                                            linestyle=g_ls, zorder=0.5)
                     ax.add_patch(patch)
                 elif shape in {'process', 'terminator', 'header'}:
@@ -1363,6 +1436,25 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     outline.set_zorder(.7)
                     ax.add_patch(outline)
                     backdrops.insert(0, (band.get_path().transformed(band.get_patch_transform()), band_fill))
+
+                if shape != 'group' and 'footer' in n:
+                    fh = _compute_footer_height(n)
+                    if 0 < fh < h:
+                        footer_heights[n['id']] = fh
+                        default_f_fill = '#F1F5F9' if fill.upper() == '#FFFFFF' else _lerp_hex(fill, stroke if stroke != 'none' else '#334155', 0.18)
+                        f_fill = color(n.get('footer_fill', default_f_fill))
+                        footer_fills[n['id']] = f_fill
+                        f_band = Rectangle((x, y + h - fh), w, fh, facecolor=f_fill, edgecolor='none', zorder=2.12)
+                        f_band.set_clip_path(patch)
+                        ax.add_patch(f_band)
+                        if stroke != 'none':
+                            sep = ax.plot([x, x + w], [y + h - fh, y + h - fh], color=stroke,
+                                          lw=max(0.5, line_width * 0.65), zorder=2.2)[0]
+                            sep.set_clip_path(patch)
+                            f_out = copy.copy(patch)
+                            f_out.set_facecolor('none')
+                            f_out.set_zorder(2.25)
+                            ax.add_patch(f_out)
 
                 if shape != 'group' and n.get('accent') in ('left', 'top'):
                     accent_side = n['accent']
@@ -1530,8 +1622,11 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     except ValueError as exc:
                         report['errors'].append(f'Edge {eid}: {exc}')
                 ctrl_pt = None
+                edge_routing = e.get('routing', 'straight' if design.get('connector_style') == 'direct' else 'orthogonal')
                 if e.get('curved'):
                     commands, samples, ctrl_pt = curved_route(points, e['curved'])
+                elif edge_routing == 'straight':
+                    commands, samples = rounded_route(points, 0)
                 else:
                     commands, samples = rounded_route(points, bend)
                 port_entry = {'id': eid, 'start': list(points[0]), 'end': list(points[-1])}
@@ -1560,7 +1655,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 if e.get('label') and e['label'].strip():
                     raw_edge_label = e['label'].strip()
                     edge_label_text, edge_use_math = _resolve_math(raw_edge_label, e, canvas.get('math') is True)
-                    edge_label_size = max(minimum, base - 0.5)
+                    edge_label_size = e.get('font_pt', max(minimum, base - 0.5))
                     if ctrl_pt is not None and len(points) == 2:
                         mid_x = 0.25 * points[0][0] + 0.5 * ctrl_pt[0] + 0.25 * points[1][0]
                         mid_y = 0.25 * points[0][1] + 0.5 * ctrl_pt[1] + 0.25 * points[1][1]
@@ -1570,8 +1665,20 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         mid_a, mid_b = points[longest_idx], points[longest_idx+1]
                         mid_x = (mid_a[0] + mid_b[0]) / 2
                         mid_y = (mid_a[1] + mid_b[1]) / 2
+                    l_pos = e.get('label_position', 'inline')
+                    l_off = float(e.get('label_offset_pt', 4.0 if l_pos != 'inline' else 0.0))
+                    lbl_x, lbl_y, l_ha, l_va = {
+                        'inline': (mid_x, mid_y, 'center', 'center'),
+                        'above': (mid_x, mid_y - l_off, 'center', 'bottom'),
+                        'below': (mid_x, mid_y + l_off, 'center', 'top'),
+                        'left': (mid_x - l_off, mid_y, 'right', 'center'),
+                        'right': (mid_x + l_off, mid_y, 'left', 'center'),
+                    }[l_pos]
+                    edge_lbl_bg = canvas_fill if l_pos == 'inline' else next(
+                        (bf for outline, bf in backdrops if outline.contains_point((lbl_x, lbl_y))), canvas_fill
+                    )
                     edge_text_color = color(e.get('label_color', e.get('text_color', '#334155')))
-                    if contrast(edge_text_color, '#FFFFFF') < 4.5:
+                    if contrast(edge_text_color, edge_lbl_bg) < 4.5:
                         edge_text_color = '#000000'
                     if not edge_use_math:
                         missing = sorted({ord(c) for c in raw_edge_label if not c.isspace() and ord(c) not in supported_codepoints})
@@ -1583,18 +1690,20 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         missing = sorted({ord(c) for part in plain_parts for c in part if not c.isspace() and ord(c) not in supported_codepoints})
                         if missing:
                             report['errors'].append(f'Edge {eid} label has missing glyphs in {font}: ' + ', '.join(f'U+{c:04X}' for c in missing))
-                    edge_text_artist = ax.text(mid_x, mid_y, edge_label_text, ha='center', va='center',
+                    lbl_bbox = dict(boxstyle='round,pad=0.25', facecolor=canvas_fill, edgecolor='none', alpha=1.0) if l_pos == 'inline' else None
+                    edge_text_artist = ax.text(lbl_x, lbl_y, edge_label_text, ha=l_ha, va=l_va,
                                                fontsize=edge_label_size, color=edge_text_color, linespacing=1.13,
-                                               zorder=6, parse_math=edge_use_math,
-                                               bbox=dict(boxstyle='round,pad=0.25', facecolor='white', edgecolor='none', alpha=1.0))
+                                               zorder=6, parse_math=edge_use_math, bbox=lbl_bbox)
                     try:
                         eb = edge_text_artist.get_window_extent(measurement_renderer).transformed(ax.transData.inverted())
                         edge_bounds = (min(eb.x0, eb.x1), min(eb.y0, eb.y1), max(eb.x0, eb.x1), max(eb.y0, eb.y1))
                     except ValueError as exc:
                         report['errors'].append(f'Edge {eid} label has invalid math syntax: {exc}')
-                        edge_bounds = (mid_x, mid_y, mid_x, mid_y)
+                        edge_bounds = (lbl_x, lbl_y, lbl_x, lbl_y)
                     if edge_bounds[0] < 0 or edge_bounds[1] < 0 or edge_bounds[2] > width or edge_bounds[3] > height:
                         report['errors'].append(f'Edge label edge:{eid}:label lies outside the canvas')
+                    if edge_label_size < minimum:
+                        report['errors'].append(f'Edge label edge:{eid}:label is below the minimum font size')
                     report['text'].append({
                         'id': f'edge:{eid}:label',
                         'node_id': None,
@@ -1603,7 +1712,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         'math': edge_use_math,
                         'font_pt': edge_label_size,
                         'bounds_pt': list(edge_bounds),
-                        'contrast': round(contrast(edge_text_color, '#FFFFFF'), 3)
+                        'contrast': round(contrast(edge_text_color, edge_lbl_bg), 3)
                     })
                     labels.append((f'edge:{eid}:label', edge_bounds, edge_text_artist))
                     for node in spec['nodes']:
@@ -1661,7 +1770,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     report['errors'].append(f"Route {meeting['kind']} between edges {pair[0]} and {pair[1]} at {meeting['point_pt']}")
             def add_label(record, identifier, *, annotation=False):
                 x,y,w,h=record['box'];shape=record.get('shape','process');padding=record.get('padding_pt',5)
-                x,y,w,h=text_box(shape,(x,y,w,h))
+                if not annotation and identifier == record.get('id') and record.get('id') in footer_heights:
+                    h = max(4.0, h - footer_heights[record['id']])
+                x,y,w,h=text_box(shape,(x,y,w,h),node=record)
                 if shape != 'group' and not annotation and ('detail' not in record or identifier == record.get('id')):
                     if record.get('accent') == 'left':
                         x += 3.5
@@ -1675,6 +1786,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 if shape=='data':padding=max(padding,7)
                 if shape=='input':padding=max(padding,10)
                 if shape=='membrane' and 'padding_pt' not in record:padding=1.5
+                if shape=='operator' and 'padding_pt' not in record:padding=min(2.0, 0.1*min(w,h))
                 if shape=='decision':
                     # Inscribed rectangle, not the diamond's wider bounding rectangle.
                     x+=w/4;y+=h/4;w/=2;h/=2
@@ -1735,7 +1847,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                                        'font_pt':size,'bounds_pt':list(b),'contrast':round(ratio,3)})
             def content_box(n):
                 x,y,w,h=n['box'];pad=n.get('padding_pt',5);shape=n.get('shape','process')
-                x,y,w,h=text_box(shape,(x,y,w,h))
+                if n.get('id') in footer_heights:
+                    h = max(4.0, h - footer_heights[n['id']])
+                x,y,w,h=text_box(shape,(x,y,w,h),node=n)
                 if shape=='decision':x+=w/4;y+=h/4;w/=2;h/=2
                 left=max(pad,10 if shape=='input' else 6 if shape=='data' else pad)
                 top=max(pad,8 if shape=='data' else pad)
@@ -1820,7 +1934,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     mode = attached[0][1].get('placement', 'left')
                     n = copy.deepcopy(n)
                     orig_shape = n.get('shape', 'process')
-                    tx, ty, tw, th = text_box(orig_shape, n['box'])
+                    tx, ty, tw, th = text_box(orig_shape, n['box'], node=n)
                     reserve = n['icon_space_pt']
                     n['box'] = {
                         'left': [tx + reserve, ty, tw - reserve, th],
@@ -1835,6 +1949,26 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     if n.get('label', '').strip():
                         add_label(dict(n, box=[px, py, pw, hdr_h], shape='process', bold=True, padding_pt=2), n['id'])
                     render_plot_inset(fig, width, height, (px, py + hdr_h, pw, ph - hdr_h), n, design, color)
+                    continue
+                if n.get('shape') == 'matrix':
+                    mx, my, mw, mh = n['box']
+                    has_detail = bool(n.get('detail'))
+                    hdr_h = n.get('title_height_pt', min(18.0, 0.22 * mh)) if str(n.get('label', '')).strip() else 0.0
+                    dtl_h = n.get('detail_height_pt', min(16.0, 0.20 * mh)) if has_detail else 0.0
+                    if hdr_h + dtl_h >= mh - 8.0:
+                        report['errors'].append(f'Matrix {n["id"]} box too short for label and grid viewport')
+                        continue
+                    if str(n.get('label', '')).strip():
+                        add_label(dict(n, box=[mx, my, mw, hdr_h], shape='process', bold=True, padding_pt=2),
+                                  n['id'] + ':title' if has_detail else n['id'])
+                    if has_detail:
+                        add_label(dict(n, box=[mx, my + mh - dtl_h, mw, dtl_h], shape='process',
+                                       label=n['detail'], bold=False, padding_pt=2,
+                                       font_pt=n.get('detail_font_pt', design.get('detail_font_pt', base)),
+                                       text_color=n.get('detail_color', design.get('detail_color', n.get('text_color', 'black')))),
+                                  n['id'] + ':detail')
+                    m_view = (mx + 4.0, my + hdr_h + 1.5, mw - 8.0, mh - hdr_h - dtl_h - 4.0)
+                    placed_matrices[n['id']] = render_matrix_motif(ax, n, m_view, color, base)
                     continue
                 if n.get('shape') == 'specimen':
                     sx, sy, sw, sh = n['box']
@@ -1921,7 +2055,10 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         move_label(j,label_x,cursor+lh/2)
                         cursor+=lh+gap
                     continue
-                x,y,w,h=text_box(n.get('shape','process'),n['box'])
+                ux, uy, uw, uh = n['box']
+                if n['id'] in footer_heights:
+                    uh = max(4.0, uh - footer_heights[n['id']])
+                x,y,w,h=text_box(n.get('shape','process'),(ux, uy, uw, uh),node=n)
                 split=n.get('title_height_pt',22 if n.get('shape')=='data' else 18)
                 if not 0 < split < h:
                     raise ValueError(f"Node {n['id']} title_height_pt must lie within its box")
@@ -1949,6 +2086,22 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     title['box']=[bx+6,by+2,bw-12,max(1.0,bsplit-2)]
                     detail['box']=[dx+6,dy,dw-12,dh-2]
                 add_label(title,n['id']+':title');add_label(detail,n['id']+':detail')
+            for fid, fh in footer_heights.items():
+                fn = nodes[fid]
+                fx, fy, fw, f_total_h = fn['box']
+                f_rec = {
+                    'box': [fx, fy + f_total_h - fh, fw, fh],
+                    'shape': 'process',
+                    'label': fn['footer'],
+                    'fill': footer_fills[fid],
+                    'bold': fn.get('footer_bold', False),
+                    'align': fn.get('align', 'center'),
+                    'font_pt': fn.get('footer_font_pt', max(minimum, base - 0.5)),
+                    'text_color': fn.get('footer_text_color', fn.get('text_color', 'black')),
+                    'padding_pt': 3,
+                    'math': fn.get('math', False),
+                }
+                add_label(f_rec, f'{fid}:footer')
             audit_specimen_provenance(report['specimens'], report['warnings'])
             for i,n in enumerate(spec.get('annotations',[])):add_label(n,f'annotation-{i}',annotation=True)
             for ann_idx, note in enumerate(spec.get('annotations', [])):
@@ -2371,7 +2524,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                                     sp_file = asset_output / f'{sn["id"]}.png'
                                     specimen_images[sn['id']] = (sp_file, (ix0, iy0, ix1 - ix0, iy1 - iy0))
                     write_drawio(spec, report, target, icon_paths, color, node_outlines=node_outlines,
-                                 plot_images=plot_images, specimen_images=specimen_images)
+                                 plot_images=plot_images, specimen_images=specimen_images,
+                                 matrix_layouts=placed_matrices, footer_fills=footer_fills,
+                                 footer_heights=footer_heights)
                     report['exports'].append(target.name)
                 report['status'] = 'complete'
             else:

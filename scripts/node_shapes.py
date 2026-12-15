@@ -80,6 +80,21 @@ SHAPES = {
         'lines': (),
         'text': (.10, 0, .80, 1),
     },
+    'conv_stack': {
+        'meaning': 'Layered 2.5D convolutional or multi-slice neural feature block',
+        'palette': 'data',
+        'body': (('rect', (.16, 0, .84, .78)), ('rect', (.08, .11, .84, .78)),
+                 ('rect', (0, .22, .84, .78))),
+        'lines': (),
+        'text': (0, .22, .84, .78),
+    },
+    'matrix': {
+        'meaning': 'Populated sequence, one-hot, or weight matrix with colored grid cells and labels',
+        'palette': 'data',
+        'body': (('rect', (0, 0, 1, 1)),),
+        'lines': (),
+        'text': (0, 0, 1, .26),
+    },
     'token_strip': {
         'meaning': 'Token sequence, patch array, or 1D embedding vector',
         'palette': 'data',
@@ -177,7 +192,36 @@ def palette_role(shape):
     return SHAPES[shape]['palette'] if shape in SHAPES else shape
 
 
-def text_fractions(shape):
+def pyramid_geometry(orientation='up', taper=0.12):
+    """Return normalized body vertices and inscribed text box for a tapered funnel."""
+    t = max(0.02, min(0.38, float(taper)))
+    geoms = {
+        'up': (
+            ((t, 0.0), (1.0 - t, 0.0), (1.0, 1.0), (0.0, 1.0)),
+            (t, 0.0, 1.0 - 2.0 * t, 1.0),
+        ),
+        'down': (
+            ((0.0, 0.0), (1.0, 0.0), (1.0 - t, 1.0), (t, 1.0)),
+            (t, 0.0, 1.0 - 2.0 * t, 1.0),
+        ),
+        'right': (
+            ((0.0, 0.0), (1.0, t), (1.0, 1.0 - t), (0.0, 1.0)),
+            (0.0, t, 1.0, 1.0 - 2.0 * t),
+        ),
+        'left': (
+            ((0.0, t), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0 - t)),
+            (0.0, t, 1.0, 1.0 - 2.0 * t),
+        ),
+    }
+    if orientation not in geoms:
+        raise ValueError(f"Unknown pyramid orientation '{orientation}'; use up, down, left or right")
+    return geoms[orientation]
+
+
+def text_fractions(shape, node=None):
+    if shape == 'pyramid' and isinstance(node, dict) and ('orientation' in node or 'taper' in node):
+        _, rect = pyramid_geometry(node.get('orientation', 'up'), node.get('taper', 0.12))
+        return rect
     return SHAPES[shape]['text'] if shape in SHAPES else (0, 0, 1, 1)
 
 
@@ -187,8 +231,8 @@ def transform_box(bounds, fractions):
     return x + left * width, y + top * height, w * width, h * height
 
 
-def text_box(shape, bounds):
-    return transform_box(bounds, text_fractions(shape))
+def text_box(shape, bounds, node=None):
+    return transform_box(bounds, text_fractions(shape, node=node))
 
 
 def list_shapes():
@@ -228,16 +272,21 @@ def _stencil_body(parent, part):
         ET.SubElement(parent, kind, **{key: f'{value*100:g}' for key, value in zip('xywh', points)})
 
 
-@lru_cache(maxsize=len(SHAPES))
-def drawio_stencil(shape):
+@lru_cache(maxsize=64)
+def drawio_stencil(shape, *, orientation='up', taper=0.12):
     """Encode an inline diagrams.net stencil with its standard file encoding."""
     design = SHAPES[shape]
+    if shape == 'pyramid' and (orientation != 'up' or abs(float(taper) - 0.10) > 1e-6):
+        pts, _ = pyramid_geometry(orientation, taper)
+        body = (('polygon', pts),)
+    else:
+        body = design['body']
     root = ET.Element('shape', name=shape, w='100', h='100', aspect='variable', strokewidth='inherit')
     background = ET.SubElement(root, 'background')
-    _stencil_body(background, design['body'][0])
+    _stencil_body(background, body[0])
     foreground = ET.SubElement(root, 'foreground')
     ET.SubElement(foreground, 'fillstroke')
-    for part in design['body'][1:]:
+    for part in body[1:]:
         _stencil_body(foreground, part)
         ET.SubElement(foreground, 'fillstroke')
     for points in design['lines']:

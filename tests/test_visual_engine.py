@@ -395,6 +395,86 @@ class VisualEngineTests(unittest.TestCase):
         self.assertEqual(nodes_by_id['lane-b'].get('align'), 'center')
         self.assertEqual(nodes_by_id['reference'].get('fill'), '#FFFFFF')
 
+    @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
+    def test_directional_pyramids_conv_stack_matrix_footer_open_group_and_offset_edges(self):
+        spec = {
+            'title': 'ImageGen-Grade Vector Architecture Primitives',
+            'canvas': {'width_pt': 515, 'height_pt': 210, 'font_pt': 8.5, 'min_font_pt': 7.5, 'math': True},
+            'style': {'theme': 'okabe-ito'},
+            'nodes': [
+                {'id': 'panel_a', 'shape': 'group', 'box': [6, 6, 360, 198], 'border_style': 'none',
+                 'label': 'A  Multi-Scale Architecture', 'align': 'left', 'bold': True, 'font_pt': 10, 'label_height_pt': 18},
+                {'id': 'panel_b', 'shape': 'group', 'box': [376, 6, 133, 198], 'border_style': 'solid',
+                 'container_fill': '#F0F7FC', 'label': 'B  Variant', 'bold': True, 'font_pt': 9.5, 'label_height_pt': 20},
+                {'id': 'seq', 'shape': 'matrix', 'box': [14, 34, 88, 102], 'label': 'DNA Sequence',
+                 'detail': 'GRCh38 [4, L]',
+                 'matrix': {
+                     'rows': ['A', 'C', 'G', 'T'],
+                     'values': [[1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]],
+                     'palette': 'blue',
+                 }},
+                {'id': 'enc', 'shape': 'pyramid', 'orientation': 'down', 'taper': 0.14, 'box': [128, 34, 72, 40],
+                 'label': 'Encoder', 'detail': 'Stride 4'},
+                {'id': 'dec', 'shape': 'pyramid', 'orientation': 'up', 'taper': 0.14, 'box': [128, 98, 72, 40],
+                 'label': 'Decoder', 'detail': 'Up 4x'},
+                {'id': 'sum', 'shape': 'operator', 'box': [214, 72, 18, 18], 'label': '+'},
+                {'id': 'slab', 'shape': 'conv_stack', 'box': [210, 146, 86, 46], 'label': 'ConvBlock',
+                 'detail': 'GN + SiLU'},
+                {'id': 'head', 'shape': 'layer', 'box': [246, 34, 112, 82], 'label': 'Base Methy',
+                 'detail': '1x1 Conv -> [B, T, L]', 'footer': 'Focal Loss (alpha=8)', 'footer_fill': '#D6EEFA'},
+                {'id': 'var_card', 'shape': 'process', 'box': [388, 42, 108, 66], 'label': '1D U-Net',
+                 'detail': 'Shared trunk', 'footer': 'Two-Stage G1 -> G2', 'footer_fill': '#F7D994'},
+            ],
+            'edges': [
+                {'id': 'e_seq_enc', 'from': 'seq', 'to': 'enc', 'points': [[102, 54], [128, 54]],
+                 'label': '4 ch', 'label_position': 'above', 'label_offset_pt': 3.5},
+                {'id': 'e_enc_dec', 'from': 'enc', 'to': 'dec', 'points': [[164, 74], [164, 98]],
+                 'label': 's=4', 'label_position': 'right', 'label_offset_pt': 4.0},
+                {'id': 'e_enc_sum', 'from': 'enc', 'to': 'sum', 'points': [[200, 54], [223, 72]],
+                 'routing': 'straight'},
+                {'id': 'e_enc_head', 'from': 'enc', 'to': 'head', 'points': [[200, 48], [246, 48]]},
+            ],
+        }
+        report = self.draw(spec, drawio=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        text_ids = {t['id'] for t in report['text']}
+        self.assertIn('head:footer', text_ids)
+        self.assertIn('var_card:footer', text_ids)
+        self.assertIn('edge:e_seq_enc:label', text_ids)
+        self.assertIn('edge:e_enc_dec:label', text_ids)
+        drawio_xml = (self.out / 'test-fig.drawio').read_text(encoding='utf-8')
+        self.assertIn('strokeColor=none', drawio_xml)
+        self.assertIn('node-7-footer-bg', drawio_xml)
+        self.assertIn('node-2-mt-0', drawio_xml)
+
+    @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
+    def test_plan_diagram_compact_operator_matrix_and_footer_cards(self):
+        from scripts import plan_diagram
+
+        method = {
+            'title': 'Auto-Planned Rich Neural Method',
+            'canvas': {'width_pt': 460, 'font_pt': 8.5, 'min_font_pt': 7.5},
+            'direction': 'horizontal',
+            'nodes': [
+                {'id': 'inp', 'shape': 'matrix', 'label': 'Input Grid', 'detail': '4x4 One-Hot',
+                 'matrix': {'rows': ['A', 'C', 'G', 'T'], 'values': [[1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]]}},
+                {'id': 'enc', 'shape': 'pyramid', 'orientation': 'down', 'label': 'Encoder', 'detail': 'Conv1D'},
+                {'id': 'op', 'shape': 'operator', 'label': '+'},
+                {'id': 'out', 'shape': 'layer', 'label': 'Predict', 'detail': '1x1 Conv',
+                 'footer': 'Focal Loss', 'footer_fill': '#D6EEFA'},
+            ],
+            'edges': [
+                {'id': 'e1', 'from': 'inp', 'to': 'enc'},
+                {'id': 'e2', 'from': 'enc', 'to': 'op'},
+                {'id': 'e3', 'from': 'op', 'to': 'out'},
+            ],
+        }
+        planned = plan_diagram.choose_layout(method, dpi=150)
+        nodes_by_id = {n['id']: n for n in planned['nodes']}
+        self.assertLessEqual(nodes_by_id['op']['box'][2], 24.0)
+        report = self.draw(planned, drawio=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -16,7 +16,7 @@ The whole renderer defaults to soft corners and smooth connector bends. Process 
 }
 ```
 
-Connectors follow the supplied orthogonal corridors but replace each bend with a quadratic fillet. Short segments automatically limit the radius to half the adjacent segment lengths. Caps and joins are rounded. If a venue explicitly requires hard elbows, set `connector_style` to `orthogonal`; set `corner_radius_pt` to zero only for a deliberate square-shape override. Do not mix arbitrary per-node styles.
+Connectors follow the supplied orthogonal corridors and replace bends with quadratic fillets unless `connector_style` is `orthogonal`, `direct` (`routing: "straight"` per edge for clean angled/stepped connections), or `curved`. Set `corner_radius_pt` to zero only for a deliberate square-shape override. Do not mix arbitrary per-node styles.
 
 Use `style.connector_width_pt` to adjust connector weight independently of box borders. Omit it to use `style.line_width_pt` for both. Use `style.connector_color` for the main paths and set optional `edge.color` to a palette name or `#RRGGBB` when an accent clarifies a route. Pair colour with visible labels, route geometry or line style. The renderer checks each route at 3:1 against the white canvas or filled group. The native Draw.io export carries both overrides.
 
@@ -37,11 +37,13 @@ Specify ports on the named bounding-box edges. The renderer intersects that corr
 ```
 
 Use `--list-shapes` and the [shape selection guide](scientific-shapes.md) for
-the 26 native shapes (`7` standard flowchart/container roles plus `19` scientific and domain roles including `cuboid`, `pyramid`, `token_strip`, `layer`, `compartment`, `latent`, `lifeline`, `activation`, `timeline_bar`, `membrane`, `plot_inset`, and sharp-framed real-image `specimen`). See [domain diagram recipes](domain-diagram-recipes.md) for UML/Crow's Foot `start_marker`/`end_marker` options, `curved` arcs, `operator` quadrants, and deterministic `--mode` layouts. `process` is the default. The renderer reserves a text
+the 28 native shapes (`7` standard flowchart/container roles plus `21` scientific and domain roles including `cuboid`, `conv_stack`, directional `pyramid`, `token_strip`, `matrix`, `layer`, `compartment`, `latent`, `lifeline`, `activation`, `timeline_bar`, `membrane`, `plot_inset`, and sharp-framed real-image `specimen`). See [domain diagram recipes](domain-diagram-recipes.md) for UML/Crow's Foot `start_marker`/`end_marker` options, `curved` arcs, `operator` quadrants, and deterministic `--mode` layouts. `process` is the default. The renderer reserves a text
 area for new silhouettes and attaches routes to the visible outline. Groups
-are transparent dashed containers. Their label occupies the top 34 points by
-default, adjustable with `label_height_pt`. Other nodes may sit inside that
-container. Keep clearance around group labels and unrelated child nodes.
+support `border_style: "solid" | "dashed" | "none"` (`none` creates open borderless panels paired with `dividers`). Keep clearance around group labels and unrelated child nodes.
+
+Card nodes (`process`, `layer`, `terminator`, `conv_stack`) also support a two-zone bottom band via `footer`, `footer_fill`, `footer_text_color`, `footer_font_pt`, `footer_height_pt`, and `footer_bold` for separating model specs from shaded Loss or Training Schedule zones.
+
+Edges support `label_position: "inline" | "above" | "below" | "left" | "right"`, `label_offset_pt`, `routing: "orthogonal" | "straight"`, and `font_pt` so micro-annotations (`s=4`, `enc + out`) sit beside the shaft without punching white holes through the arrow.
 
 Optional node fields: `fill`, `text_color` (palette name or `#RRGGBB`), `font_pt`, `bold`, `padding_pt`. Supported colours: black, white, blue, sky_blue, orange, green, purple, yellow, vermillion. Palette names are convenient, not scientific meaning. Contrast is checked at 4.5:1 as a conservative local default; this is not a journal compliance certificate.
 

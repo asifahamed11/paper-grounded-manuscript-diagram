@@ -345,26 +345,32 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
         for identifier in row:
             node = nodes[identifier]
             shape = node.get('shape', 'process')
-            pad = number(node.get('padding_pt', 5), 'node padding')
+            pad = number(node.get('padding_pt', 1.5 if shape == 'operator' else 5), 'node padding')
             side = max(pad, 10 if shape == 'input' else 7 if shape == 'data' else pad)
             top = max(pad, 8 if shape == 'data' else pad)
             node_size = number(node.get('font_pt', size), 'node font size')
             detail_size = number(node.get('detail_font_pt', default_detail_size), 'detail font size')
             max_width = slot_width if lanes or len(row) > 1 else min(width - 2 * MARGIN, slot_width * 1.4)
-            _, _, width_fraction, height_fraction = text_fractions(shape)
+            _, _, width_fraction, height_fraction = text_fractions(shape, node=node)
             if shape == 'decision':
                 width_fraction = height_fraction = .5
-            min_width = 32 if shape == 'operator' else MIN_COLUMN
+            min_width = 18 if shape == 'operator' else MIN_COLUMN
             cb = node.get('colorbar') if shape == 'specimen' else None
             cb_reserve = (28.0 if cb and cb.get('label') else 20.0) if cb else 0.0
             if shape == 'specimen':
                 validate_specimen_node(node, color, number)
                 min_width = max(min_width, 74.0 + cb_reserve)
+            elif shape == 'matrix':
+                m_spec = node.get('matrix') or {}
+                m_vals = m_spec.get('values') or m_spec.get('cell_text') or [[0]]
+                m_cols = len(m_vals[0]) if m_vals else 4
+                min_width = max(min_width, m_cols * 14.0 + (22.0 if m_spec.get('rows') else 12.0))
             natural = max(measure.box(node['label'], node_size, node.get('bold', True), math=node.get('math'))[0],
                           measure.box(node.get('detail',''), detail_size, math=node.get('math'))[0])
             if horizontal:
                 max_width = column_width
-            box_width = min(max_width, max(min_width, (natural + 2 * side + 14) / width_fraction))
+            pad_extra = 4 if shape == 'operator' else 14
+            box_width = min(max_width, max(min_width, (natural + 2 * side + pad_extra) / width_fraction))
             if shape == 'specimen' and cb_reserve:
                 box_width = min(max_width, max(box_width, 64.0 + cb_reserve))
             if (horizontal and shape != 'operator') or (lanes and shape not in ('decision', 'operator')):
@@ -397,6 +403,23 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                     node['detail_height_pt'] = round(dtl_h, 2)
                 node['box'] = [0, 0, box_width, sp_height]
                 continue
+            if shape == 'matrix':
+                m_spec = node.get('matrix') or {}
+                m_vals = m_spec.get('values') or m_spec.get('cell_text') or [[0]]
+                m_rows = len(m_vals)
+                text_w = max(8.0, box_width - 4.0)
+                t_lines, t_w, t_h = measure.wrapped(node['label'], node_size, node.get('bold', True), text_w, math=node.get('math'))
+                d_lines, d_w, d_h = (0, 0.0, 0.0)
+                if 'detail' in node:
+                    d_lines, d_w, d_h = measure.wrapped(node['detail'], detail_size, False, text_w, math=node.get('math'))
+                hdr_h = float(node.get('title_height_pt', round(max(13.0, t_h + 4.5), 2)))
+                dtl_h = float(node.get('detail_height_pt', round(max(12.0, d_h + 4.0), 2))) if 'detail' in node else 0.0
+                grid_h = max(32.0, m_rows * 13.0 + (10.0 if m_spec.get('cols') else 2.0))
+                node['title_height_pt'] = round(hdr_h, 2)
+                if 'detail' in node:
+                    node['detail_height_pt'] = round(dtl_h, 2)
+                node['box'] = [0, 0, box_width, round(hdr_h + grid_h + dtl_h + 5.0, 2)]
+                continue
             inner = box_width * width_fraction - side * 2
             if inner <= 0:
                 raise ValueError(f'Node {identifier} is too narrow for its shape and padding')
@@ -420,6 +443,12 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                 if 'detail' in node:
                     detail_lines, detail_w, detail_h = measure.wrapped(node['detail'], detail_size, False, detail_width,
                                                                        math=node.get('math'))
+                footer_h = 0.0
+                if 'footer' in node:
+                    f_font = number(node.get('footer_font_pt', max(minimum, node_size - 0.5)), 'node footer_font_pt')
+                    f_lines, f_w, f_h = measure.wrapped(node['footer'], f_font, node.get('footer_bold', False), detail_width,
+                                                        math=node.get('math'))
+                    footer_h = max(13.0, f_h + 6.0)
                 if title_w > title_width or detail_w > detail_width:
                     continue
                 body_h = (max(title_h, ih) if position == 'title' else title_h)
@@ -428,7 +457,7 @@ def plan(method, asset_dir=None, theme=None, *, row_order="parent-position", ski
                     body_h += ih + 8
                 if position in ('left','right'):
                     body_h = max(body_h, ih)
-                height = max(25, (body_h + top + pad + 4) / height_fraction)
+                height = max(18 if shape == 'operator' else 25, (body_h + top + pad + 4) / height_fraction + footer_h)
                 if shape == 'operator':
                     height = max(height, box_width)
                     if height > max_width:
