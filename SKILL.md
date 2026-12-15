@@ -143,13 +143,26 @@ the affected step and label any interim deliverable as a draft.
   `nature-editorial`, or `print-mono` only when requested), flat hierarchy, and
   uncluttered cards. **Do NOT add a
   `legend` strip by default**—convey meaning directly on node labels,
-  annotations, and captions, emitting a `legend` block **only when the user
-  explicitly requests a legend**. For biological/domain icons in multi-block
-  architectures, follow Q1 *Nature* / *Cell* convention: place crisp
-  **standalone (`fixed`) icons outside container borders** beside the input,
-  modality anchor, or output readout so inner box shapes and typography stay
-  symmetric and aligned (rather than cramming inline glyphs into `token_strip`
-  cards or single sibling heads).
+  badges, annotations, and captions, emitting a `legend` block **only when the
+  user explicitly requests one** or when unlabelled line dashes/shapes strictly
+  require a decoding key. Apply **strict iconography discipline** across all
+  diagrams (matching *Nature*, *BioRender*, *DeSAM*, and *Med-SA* practice):
+  - **No orphan decorative icons:** Never stamp a large generic glyph floating
+    inside the middle of a single module while sibling blocks remain bare; omit
+    icons entirely on pure tensor/math stages unless an icon carries repeated
+    semantic state across peers.
+  - **Status pill icons (`badge_icon`, ~`1.15x` badge font):** Use leading
+    inline icons inside compact pill badges (`snowflake` for `FROZEN`, `flame`
+    for `TRAINABLE`) across *all* parameter-state modules symmetrically rather
+    than floating standalone emblems.
+  - **Biological / apparatus anchors (`title` at `1.0x–1.25x` font height or
+    outside `fixed` at `4–8 pt` margin):** Keep line strokes matched to node
+    borders (`0.85–1.25 pt`), never mix 3D shaded clipart with flat vector
+    cards, and keep labels authoritative.
+  - **Font & Draw.io 1:1 parity:** Set `"canvas": {"font_family": "auto"}` (or a
+    host-installed sans-serif like `"Arial"` / `"Segoe UI"`) whenever exporting
+    `--drawio` alongside 600 DPI PNG so native Draw.io Desktop typography matches
+    Matplotlib glyph metrics identically.
 - When a layout is crowded or routing fails, keep the evidence-backed
   connections. Check the diagnostic and attempt JSON, then choose a different
   arrangement, draw explicit routes, or split the explanation into linked

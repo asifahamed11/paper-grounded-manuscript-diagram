@@ -440,6 +440,13 @@ def validate_spec(spec):
             color(node['badge_fill'])
         if 'badge_text_color' in node:
             color(node['badge_text_color'])
+        if 'badge_icon' in node:
+            if not node.get('badge'):
+                raise ValueError(f"Node {node['id']} badge_icon requires badge text")
+            if not isinstance(node['badge_icon'], str) or node['badge_icon'] not in list_icons():
+                raise ValueError(f"Node {node['id']} unknown badge_icon '{node.get('badge_icon')}'; valid: {list_icons()}")
+        if 'badge_icon_color' in node:
+            color(node['badge_icon_color'])
         if 'fill_alpha' in node:
             fa = number(node['fill_alpha'], f"Node {node['id']} fill_alpha")
             if not 0.0 < fa <= 1.0:
@@ -1483,32 +1490,58 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     t_badge = ax.text(0, 0, badge_str, fontsize=badge_font, fontweight='bold')
                     tb = t_badge.get_window_extent(measurement_renderer).transformed(ax.transData.inverted())
                     t_badge.remove()
-                    tbw = max(tb.x1 - tb.x0 + 8.0, 18.0)
-                    tbh = max(tb.y1 - tb.y0 + 3.0, 9.0)
+                    b_icon_name = n.get('badge_icon')
+                    b_icon_s = round(max(6.5, min(11.0, badge_font * 1.15)), 2) if b_icon_name else 0.0
+                    b_icon_gap = 2.5 if b_icon_name else 0.0
+                    b_txt_w = tb.x1 - tb.x0
+                    tbw = max(b_txt_w + 8.0 + b_icon_s + b_icon_gap, 18.0)
+                    tbh = max(tb.y1 - tb.y0 + 3.0, (b_icon_s + 2.5) if b_icon_name else 9.0, 9.0)
                     bx_offset = 10.0 if shape in ('input', 'terminator') else 4.0
-                    tx, ty, tw, th = text_box(shape, (x, y, w, h))
+                    tx, ty, tw, th = text_box(shape, (x, y, w, h), node=n)
                     if shape in SHAPES and (bx_offset + tbw > tw or 3.5 + tbh > th):
                         report['errors'].append(f'Badge {n["id"]}:badge does not fit its text area')
                     bx, by = tx + bx_offset, ty + 3.5
                     badge_pill = FancyBboxPatch((bx, by), tbw, tbh, boxstyle='round,pad=0,rounding_size=2.5',
                                                facecolor=badge_bg, edgecolor='none', zorder=3.5)
                     ax.add_patch(badge_pill)
-                    ax.text(bx + tbw / 2, by + tbh / 2, badge_str, ha='center', va='center',
-                            fontsize=badge_font, fontweight='bold', color=badge_fg, zorder=3.6)
+                    badge_icon_meta = None
+                    badge_text_box = [bx + 4.0, by, bx + tbw - 4.0, by + tbh]
+                    if b_icon_name:
+                        b_icon_col = color(n.get('badge_icon_color', badge_fg))
+                        ibx = bx + 3.8
+                        iby = by + (tbh - b_icon_s) / 2.0
+                        draw_vector_icon(ax, (ibx, iby, b_icon_s, b_icon_s), b_icon_name,
+                                         color=b_icon_col, line_width=max(0.85, badge_font * 0.13), zorder=3.65)
+                        badge_icon_meta = {
+                            'vector_icon': b_icon_name,
+                            'bounds_pt': [ibx, iby, ibx + b_icon_s, iby + b_icon_s],
+                            'color': b_icon_col,
+                        }
+                        txt_left = ibx + b_icon_s + b_icon_gap
+                        ax.text(txt_left + b_txt_w / 2.0, by + tbh / 2.0, badge_str, ha='center', va='center',
+                                fontsize=badge_font, fontweight='bold', color=badge_fg, zorder=3.6)
+                        badge_text_box = [txt_left - 1.0, by, bx + tbw - 3.0, by + tbh]
+                    else:
+                        ax.text(bx + tbw / 2, by + tbh / 2, badge_str, ha='center', va='center',
+                                fontsize=badge_font, fontweight='bold', color=badge_fg, zorder=3.6)
                     b_ratio = contrast(badge_fg, badge_bg)
                     if b_ratio < 4.5:
                         report['errors'].append(f'Badge {n["id"]}:badge contrast is {b_ratio:.2f}, below 4.5')
                     badge_bounds = (bx, by, bx + tbw, by + tbh)
                     badges.append((f'{n["id"]}:badge', badge_bounds))
-                    report['text'].append({
+                    b_entry = {
                         'id': f'{n["id"]}:badge',
                         'node_id': n['id'],
                         'text': badge_str,
                         'font_pt': badge_font,
                         'bounds_pt': list(badge_bounds),
                         'badge_colors': {'fill': badge_bg, 'text': badge_fg},
+                        'text_box_pt': badge_text_box,
                         'contrast': round(b_ratio, 3)
-                    })
+                    }
+                    if badge_icon_meta is not None:
+                        b_entry['badge_icon'] = badge_icon_meta
+                    report['text'].append(b_entry)
 
             placed_icons=[];icon_artists={}
             for icon in spec.get('icons', []):
@@ -1711,6 +1744,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                         'display_text': edge_label_text,
                         'math': edge_use_math,
                         'font_pt': edge_label_size,
+                        'color': edge_text_color,
                         'bounds_pt': list(edge_bounds),
                         'contrast': round(contrast(edge_text_color, edge_lbl_bg), 3)
                     })
@@ -1861,8 +1895,9 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                     inner[1] += 3.5
                     inner[3] -= 3.5
                 if n.get('badge'):
-                    inner[1] += 12.0
-                    inner[3] -= 12.0
+                    b_clear = 14.0 if n.get('badge_icon') else 12.0
+                    inner[1] += b_clear
+                    inner[3] -= b_clear
                 if min(inner[2:])<=0:raise ValueError('Node too small for compact title/detail text')
                 return inner
             def move_label(j,cx,cy):
@@ -2545,6 +2580,7 @@ def render_figure(spec, output_dir, stem, dpi, asset_dir, *, preview_only, drawi
                 expected_drawio_images = (
                     len(report['icons'])
                     + sum(1 for n in spec['nodes'] if n.get('shape') in ('plot_inset', 'specimen'))
+                    + sum(1 for t in report['text'] if t.get('badge_icon'))
                 )
                 if drawio and report['export_checks'][f'{stem}.drawio']['embedded_images'] != expected_drawio_images:
                     raise ValueError('Draw.io image cell count does not match the rendered icons')

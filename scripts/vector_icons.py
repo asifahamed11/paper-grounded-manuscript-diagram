@@ -2,7 +2,7 @@
 
 Normalized on a 24x24 grid. 100% free, local, stdlib + matplotlib.
 Provides:
-  - 60 curated scientific icons (Data, AI/Compute, Science, Bio/Chem, Circuits, Systems)
+  - 61 curated scientific icons (Data, AI/Compute, Science, Bio/Chem, Circuits, Systems)
   - Direct Matplotlib vector rendering (PathPatch / Line2D)
   - Standalone SVG export & data URI for Draw.io
 """
@@ -514,6 +514,14 @@ ICONS: Dict[str, Dict[str, Any]] = {
         'paths': [
             'M 12 3 V 21 M 4.2 7.5 L 19.8 16.5 M 19.8 7.5 L 4.2 16.5',
             'M 10 5 L 12 7 L 14 5 M 10 19 L 12 17 L 14 19',
+            'M 5.3 10.1 L 7.6 9.5 L 6.7 7.3 M 18.7 13.9 L 16.4 14.5 L 17.3 16.7',
+        ],
+    },
+    'flame': {
+        'category': 'systems',
+        'paths': [
+            'M 12 2.5 C 15.2 6.8 18.2 10.0 18.2 14.0 C 18.2 17.6 15.4 20.8 12.0 20.8 C 8.6 20.8 5.8 17.6 5.8 14.0 C 5.8 11.2 7.2 8.8 8.8 7.4 C 8.8 9.6 9.9 10.6 10.6 10.6 C 11.2 8.0 11.8 4.8 12 2.5 Z',
+            'M 12.0 13.2 C 13.5 14.5 14.1 16.2 13.5 17.8 C 13.0 18.8 11.1 18.8 10.6 17.7 C 10.1 16.4 10.8 14.7 12.0 13.2 Z',
         ],
     },
     'git_branch': {

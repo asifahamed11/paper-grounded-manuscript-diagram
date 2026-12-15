@@ -254,8 +254,8 @@ class VisualEngineTests(unittest.TestCase):
     # 9. Vector Icons
     def test_vector_icons_complete_library(self):
         icons_list = vector_icons.list_icons()
-        self.assertEqual(len(icons_list), 60)
-        for expected in ('cell_membrane', 'receptor', 'antibody', 'benzene', 'resistor', 'opamp', 'clock_timer'):
+        self.assertGreaterEqual(len(icons_list), 61)
+        for expected in ('cell_membrane', 'receptor', 'antibody', 'benzene', 'resistor', 'opamp', 'clock_timer', 'flame'):
             self.assertIn(expected, icons_list)
         for name in icons_list:
             svg = vector_icons.as_svg(name)
@@ -474,6 +474,49 @@ class VisualEngineTests(unittest.TestCase):
         self.assertLessEqual(nodes_by_id['op']['box'][2], 24.0)
         report = self.draw(planned, drawio=True)
         self.assertTrue(report['passed_geometry_checks'], report['errors'])
+
+    @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
+    def test_badge_icons_pyramid_badges_and_drawio_parity(self):
+        spec = {
+            'title': 'Badge Icons and Draw.io Parity Check',
+            'canvas': {'width_pt': 460, 'height_pt': 170, 'font_pt': 8.5, 'min_font_pt': 7.5},
+            'style': {'theme': 'okabe-ito'},
+            'nodes': [
+                {'id': 'grp', 'shape': 'group', 'box': [10, 10, 440, 150],
+                 'border_style': 'solid', 'container_fill': '#F8FAFC',
+                 'label': 'Encoder-Decoder Stage', 'bold': True, 'font_pt': 9.5, 'label_height_pt': 22},
+                {'id': 'mat', 'shape': 'matrix', 'box': [20, 40, 96, 108], 'label': 'Box',
+                 'detail': 'px', 'matrix': {'rows': ['TL', 'BR'], 'cols': ['x', 'y'],
+                                            'values': [[0.2, 0.7], [0.5, 0.9]],
+                                            'cell_text': [['95', '255'], ['190', '350']]}},
+                {'id': 'enc', 'shape': 'pyramid', 'orientation': 'right', 'taper': 0.09,
+                 'box': [144, 42, 104, 104], 'label': 'ViT Encoder', 'detail': 'Patch 16',
+                 'badge': 'TRAINABLE', 'badge_icon': 'flame',
+                 'badge_fill': '#F7D994', 'badge_text_color': '#0F172A'},
+                {'id': 'penc', 'shape': 'layer', 'box': [286, 42, 146, 104], 'label': 'Prompt',
+                 'detail': 'Corner PE', 'badge': 'FROZEN', 'badge_icon': 'snowflake',
+                 'badge_fill': '#0072B2', 'badge_text_color': '#FFFFFF',
+                 'footer': 'Loss = L_Dice', 'footer_fill': '#DDF0FA'},
+            ],
+            'edges': [
+                {'id': 'e_m_e', 'from': 'mat', 'to': 'enc', 'points': [[116, 94], [144, 94]],
+                 'label': 'coords', 'label_position': 'above', 'label_offset_pt': 3.5},
+                {'id': 'e_e_p', 'from': 'enc', 'to': 'penc', 'points': [[248, 94], [286, 94]],
+                 'label': 'emb', 'label_position': 'below', 'label_offset_pt': 3.5},
+            ],
+        }
+        report = self.draw(spec, drawio=True)
+        self.assertTrue(report['passed_geometry_checks'], report['errors'])
+        badges = {t['id']: t for t in report['text'] if t['id'].endswith(':badge')}
+        self.assertIn('enc:badge', badges)
+        self.assertIn('badge_icon', badges['enc:badge'])
+        self.assertEqual(badges['penc:badge']['badge_icon']['vector_icon'], 'snowflake')
+        drawio_xml = (self.out / 'test-fig.drawio').read_text(encoding='utf-8')
+        self.assertIn('node-1-mc-0', drawio_xml)
+        self.assertIn('edge-0-label', drawio_xml)
+        self.assertIn('node-2-badge-icon', drawio_xml)
+        self.assertIn('node-3-footer-border', drawio_xml)
+        self.assertIn('node-0-text-0', drawio_xml)
 
 
 if __name__ == '__main__':

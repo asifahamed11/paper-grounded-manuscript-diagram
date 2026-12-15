@@ -264,10 +264,14 @@ def _path(parent, points, close=False):
         ET.SubElement(path, 'close')
 
 
-def _stencil_body(parent, part):
+def _stencil_body(parent, part, *, rounded_rects=False):
     kind, points = part
     if kind == 'polygon':
         _path(parent, points, close=True)
+    elif kind == 'rect' and rounded_rects:
+        attrs = {key: f'{value*100:g}' for key, value in zip('xywh', points)}
+        attrs['arcsize'] = '10'
+        ET.SubElement(parent, 'roundrect', **attrs)
     else:
         ET.SubElement(parent, kind, **{key: f'{value*100:g}' for key, value in zip('xywh', points)})
 
@@ -281,13 +285,14 @@ def drawio_stencil(shape, *, orientation='up', taper=0.12):
         body = (('polygon', pts),)
     else:
         body = design['body']
+    is_conv_stack = shape == 'conv_stack'
     root = ET.Element('shape', name=shape, w='100', h='100', aspect='variable', strokewidth='inherit')
     background = ET.SubElement(root, 'background')
-    _stencil_body(background, body[0])
+    _stencil_body(background, body[0], rounded_rects=is_conv_stack)
     foreground = ET.SubElement(root, 'foreground')
     ET.SubElement(foreground, 'fillstroke')
     for part in body[1:]:
-        _stencil_body(foreground, part)
+        _stencil_body(foreground, part, rounded_rects=is_conv_stack)
         ET.SubElement(foreground, 'fillstroke')
     for points in design['lines']:
         _path(foreground, points)

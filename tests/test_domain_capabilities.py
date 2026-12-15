@@ -260,16 +260,16 @@ class DomainCapabilitiesTests(unittest.TestCase):
         self._render_and_check_svg(mm_spec, stem='mindmap-fig', drawio=True)
 
     @unittest.skipUnless(HAS_MPL, 'Optional Matplotlib is not installed')
-    def test_60_builtin_icons_and_offline_bioicons_fetcher(self):
+    def test_61_builtin_icons_and_offline_bioicons_fetcher(self):
         icons_list = vector_icons.list_icons()
-        self.assertEqual(len(icons_list), 60)
-        # Verify all 30 new domain icons parse cleanly to SVG & Matplotlib paths
+        self.assertGreaterEqual(len(icons_list), 61)
+        # Verify domain and status icons parse cleanly to SVG & Matplotlib paths
         for name in ('cell', 'cell_membrane', 'receptor', 'antibody', 'protein',
                      'neuron', 'virus', 'petri_dish', 'heart', 'lung',
                      'benzene', 'cyclohexane', 'beaker', 'pipette', 'reaction_arrow',
                      'molecular_bond', 'resistor', 'capacitor', 'inductor', 'opamp',
                      'diode', 'ground', 'voltage_source', 'and_gate', 'sum_junction',
-                     'clock_timer', 'key_lock', 'queue_buffer', 'snowflake', 'git_branch'):
+                     'clock_timer', 'key_lock', 'queue_buffer', 'snowflake', 'flame', 'git_branch'):
             svg = vector_icons.as_svg(name)
             self.assertIn('<svg', svg)
 

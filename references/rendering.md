@@ -114,14 +114,14 @@ The renderer includes four flat academic themes with verified WCAG contrast chec
 
 Specify a theme in the spec via `"style": {"theme": "okabe-ito"}` or on the CLI via `--theme <name>`. An explicit CLI theme selects the preset (`okabe-ito`, `nature-editorial`, `tol-muted`, `print-mono`). Explicit per-node and style values in the JSON continue to override preset defaults. Set `style.detail_color` and `style.detail_font_pt` to tune subtitles. Unknown keys in `style` are rejected.
 
-Set `"canvas": {"font_family": "auto"}` to automatically detect and select the best installed sans-serif font from `['Helvetica', 'Arial', 'Liberation Sans', 'Inter', 'IBM Plex Sans', 'Segoe UI', 'DejaVu Sans']`.
+Set `"canvas": {"font_family": "auto"}` to automatically detect and select the best system-installed sans-serif font from `['Helvetica', 'Arial', 'Liberation Sans', 'Inter', 'IBM Plex Sans', 'Segoe UI', 'DejaVu Sans']` (matching Chromium / Draw.io Desktop metrics cleanly 1:1 on Windows/macOS/Linux exports).
 
 ## Visual polish: cards, containers, and badges
 
 - **Card Elevation (`style.shadow` or `node.shadow: true`)**: Draws a restrained vector shadow patch (+1.2 pt x, +1.4 pt y) in solid cool gray `#E8EEF2` (zorder 1.5) behind non-group nodes. 100% vector, zero transparency warnings in EPS/PDF.
 - **Role Accent Stripes (`node.accent: "left" | "top"`, `node.accent_color`)**: Renders a crisp 3.0 pt saturated indicator stripe along the node edge, shifting content padding +3.5 pt to avoid text crowding.
 - **Tinted Group Containers (`node.container_fill`, `node.border_style: "solid" | "dashed"`)**: Allows group nodes to have a soft tinted background (e.g. `#F8FAFC`). When `container_fill` is omitted, group containers remain completely transparent.
-- **Stage Pill Badges (`node.badge`, `node.badge_fill`, `node.badge_text_color`)**: Displays a compact metadata pill badge (e.g. `STAGE 1`, `INPUT`) anchored at the top-left of the node. Contrast is strictly verified against 4.5:1 ratio and logged in the QA report as `<node_id>:badge`.
+- **Stage & Status Pill Badges (`node.badge`, `node.badge_icon`, `node.badge_icon_color`, `node.badge_fill`, `node.badge_text_color`)**: Displays a compact metadata pill badge (e.g. `FROZEN` with `badge_icon: "snowflake"`, `TRAINABLE` with `badge_icon: "flame"`, `STAGE 1`) anchored inside the node's top-left `text_box` area (automatically respecting directional pyramid taper). Leading `badge_icon` scales proportionally (`~1.15×` badge font) and exports natively inside Draw.io as vector SVG; contrast is verified against 4.5:1 ratio and logged in QA as `<node_id>:badge`.
 
 ## Connectors and crossing jumps
 

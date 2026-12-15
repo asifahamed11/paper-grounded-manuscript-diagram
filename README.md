@@ -258,7 +258,7 @@ paper-grounded-manuscript-diagram/
 │   ├── domain_layouts.py          # Deterministic sequence, SQL ERD, timeline, Venn & mindmap builders
 │   ├── fetch_bioicons.py          # Bioicons CC-0/MIT/BSD SVG search/fetcher & optional RDKit helper
 │   ├── themes.py                  # nature-editorial, tol-muted, okabe-ito & print-mono presets
-│   ├── vector_icons.py            # 60 pure-vector icons + sanitized local SVG loader
+│   ├── vector_icons.py            # 61 pure-vector icons + sanitized local SVG loader
 │   ├── prepare_icon.py            # Local RGBA matte cleanup & sprite cutout helper
 │   ├── plan_diagram.py            # Layered DAG/feedback & --mode domain auto-planner
 │   ├── render_diagram.py          # Explicit renderer, geometry QA & SVG/PDF/EPS/PNG/TIFF export

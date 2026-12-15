@@ -87,10 +87,10 @@ Supported `chart.kind` presets (defined in `scripts/plot_insets.py`):
 
 ## 4. Biology, Chemistry & Circuit Tooling (100% Free Local + CC-0/MIT)
 
-- **60 Built-In Pure-Vector Icons** (`scripts/vector_icons.py`, list with `python scripts/render_diagram.py --list-icons`):
+- **61 Built-In Pure-Vector Icons** (`scripts/vector_icons.py`, list with `python scripts/render_diagram.py --list-icons`):
   - **Biology & Medicine**: `cell`, `cell_membrane`, `receptor`, `antibody`, `protein`, `neuron`, `virus`, `petri_dish`, `heart`, `lung`, plus `microscope`, `dna`, `flask`
   - **Chemistry**: `benzene`, `cyclohexane`, `beaker`, `pipette`, `reaction_arrow`, `molecular_bond`
-  - **Hardware & Circuits**: `resistor`, `capacitor`, `inductor`, `opamp`, `diode`, `ground`, `voltage_source`, `and_gate`, `sum_junction`
+  - **Hardware, Systems & ML Status**: `resistor`, `capacitor`, `inductor`, `opamp`, `diode`, `ground`, `voltage_source`, `and_gate`, `sum_junction`, plus `snowflake`, `flame`, `shield`, `cpu`, `layers`, `neural_net`
   - **Control Junctions & Membranes**: Use `"shape": "operator"` with `"quadrants": {"left": "+", "bottom": "-"}` for feedback summing junctions, `"shape": "membrane"` for lipid bilayers, and `"end_marker": "tbar"` for pathway inhibition.
 - **Bioicons Fetcher (`scripts/fetch_bioicons.py`)**: Query 2,800+ community scientific SVGs with strict license filtering (`cc-0`, `mit`, `bsd` by default; `--allow-ccby` auto-generates `attribution.md`) and security validation via `load_local_svg`:
   ```sh
